@@ -248,7 +248,7 @@ fi
 # 회차마다 폴더 하나를 둔다(#191). 측정 3회를 한 버전 폴더에 모아도 회차 폴더로 갈려 겹치지 않는다.
 # 진단 회차는 그 회차 이름(--diag), 측정 회차는 --label 이 폴더 이름이다.
 #
-stamp=$(date -u +%Y-%m-%dT%H-%M-%SZ)
+stamp=$(TZ=Asia/Seoul date +%Y-%m-%dT%H-%M-%S+0900)
 run="${DIAG:-$LABEL}"
 if [ -n "$OUT_GIVEN" ]; then
   dir="$OUT_ROOT/${run:-$stamp}"
@@ -260,8 +260,9 @@ mkdir -p "$dir"
 # 무엇을 자른 구간인지 남긴다. 파일 이름만으로는 나중에 회차를 못 짚는다.
 {
   printf 'label   %s\n' "${LABEL:-없음}"
-  printf 'from    %s  (%s)\n' "$FROM" "$(date -u -r $((FROM/1000)) +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '-')"
-  printf 'to      %s  (%s)\n' "$TO" "$(date -u -r $((TO/1000)) +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo '-')"
+  # 대시보드 그림(tz=Asia/Seoul)과 같은 한국 시각으로 적는다. 한국 시각은 일광 절약이 없어 +09:00 으로 고정한다
+  printf 'from    %s  (%s)\n' "$FROM" "$(TZ=Asia/Seoul date -r $((FROM/1000)) +%Y-%m-%dT%H:%M:%S+09:00 2>/dev/null || echo '-')"
+  printf 'to      %s  (%s)\n' "$TO" "$(TZ=Asia/Seoul date -r $((TO/1000)) +%Y-%m-%dT%H:%M:%S+09:00 2>/dev/null || echo '-')"
   printf 'size    %sx%s\n' "$WIDTH" "${HEIGHT:-대시보드 높이}"
 } > "$dir/구간.txt"
 
