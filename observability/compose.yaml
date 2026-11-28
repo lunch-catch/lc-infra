@@ -63,6 +63,8 @@ services:
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # 대시보드와 Explore 의 시각을 한국 시각으로 보인다. 앱 로그와 영업일도 한국 시각이다
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: "Asia/Seoul"
       # 값은 SSM grafana-admin-password 에서 온다. 밖에 열려 있는데 비어 있으면 refresh 가 막는다.
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       # 패널의 Export as image 가 이 주소로 렌더러를 부른다
