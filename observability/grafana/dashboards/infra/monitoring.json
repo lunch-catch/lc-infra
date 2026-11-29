@@ -1,7 +1,7 @@
 {
   "uid": "lc-monitoring",
   "title": "2. 모니터링 상태",
-  "description": "Prometheus 가 앱과 배치의 지표를 제대로 모으는지 본다. 부하 시험만이 아니라 운영에서도 모니터링이 돌고 있는지 확인한다. 수집이 빠진 칸이 있으면 그 구간의 다른 대시보드를 덜 믿는다",
+  "description": "Prometheus 가 API 서버와 배치 서버의 지표를 제대로 모으는지 본다. 부하 시험만이 아니라 운영에서도 모니터링이 돌고 있는지 확인한다. 수집이 빠진 칸이 있으면 그 구간의 다른 대시보드를 덜 믿는다",
   "tags": [
     "lunchcatch",
     "인프라"
@@ -146,12 +146,12 @@
   "panels": [
     {
       "type": "timeseries",
-      "title": "앱과 배치의 지표 수집 시간",
+      "title": "API 서버와 배치 서버의 지표 수집 시간",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Prometheus 가 앱과 배치의 지표를 받는 데 걸린 시간을 서버마다 그린다. 빨간 점선은 수집 제한 15초이고, 넘은 칸은 지표가 통째로 빈다. 부하로 CPU 가 바닥나면 이 값이 함께 오른다",
+      "description": "Prometheus 가 API 서버와 배치 서버의 지표를 받는 데 걸린 시간을 서버마다 그린다. 빨간 점선은 수집 제한 15초이고, 넘은 칸은 지표가 통째로 빈다. 부하로 CPU 가 바닥나면 이 값이 함께 오른다",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -210,7 +210,7 @@
     },
     {
       "type": "stat",
-      "title": "앱과 배치의 지표 수집 실패(칸)",
+      "title": "API 서버와 배치 서버의 지표 수집 실패(칸)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -282,7 +282,7 @@
     {
       "type": "timeseries",
       "title": "모니터링 구성 요소가 살아 있는지",
-      "description": "지표, 경보, 로그를 받는 구성 요소와 익스포터마다 수집이 되는지(1)와 안 되는지(0)다. 한 종류에 대상이 여럿이면(앱 서버마다의 Alloy 같은 것) 하나라도 수집이 안 되면 0 이다. 어느 대상인지는 Prometheus 의 Targets 화면이나 경보 TargetDown 의 instance 로 본다. 0 이 5분 이어지면 TargetDown 이 울리고, 그 구성 요소가 받는 신호는 그동안 빠진다. Tempo 는 추적을 켠 환경에서만 수집해 끈 환경에서는 여기에 없다. Pyroscope 는 켠 환경에서만 떠 여기서 보지 않는다",
+      "description": "지표, 경보, 로그를 받는 구성 요소와 익스포터마다 수집이 되는지(1)와 안 되는지(0)다. 한 종류에 대상이 여럿이면(애플리케이션 서버마다의 Alloy 같은 것) 하나라도 수집이 안 되면 0 이다. 어느 대상인지는 Prometheus 의 Targets 화면이나 경보 TargetDown 의 instance 로 본다. 0 이 5분 이어지면 TargetDown 이 울리고, 그 구성 요소가 받는 신호는 그동안 빠진다. Tempo 는 추적을 켠 환경에서만 수집해 끈 환경에서는 여기에 없다. Pyroscope 는 켠 환경에서만 떠 여기서 보지 않는다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -379,7 +379,7 @@
     {
       "type": "timeseries",
       "title": "판정 전에 버린 트레이스 (분당)",
-      "description": "앱 서버의 Alloy 가 테일 샘플링 판정을 기다리던 트레이스를 판정 전에 버린 수다. 0 이 정상이다. 판정 버퍼(num_traces, 기본 50,000)가 들어오는 트레이스에 비해 작으면 가장 오래된 것부터 버려, 오류나 느린 요청이어도 남지 않는다. 0 이 아니면 경보 TraceDroppedBeforeDecision 이 울린다",
+      "description": "애플리케이션 서버의 Alloy 가 테일 샘플링 판정을 기다리던 트레이스를 판정 전에 버린 수다. 0 이 정상이다. 판정 버퍼(num_traces, 기본 50,000)가 들어오는 트레이스에 비해 작으면 가장 오래된 것부터 버려, 오류나 느린 요청이어도 남지 않는다. 0 이 아니면 경보 TraceDroppedBeforeDecision 이 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -427,7 +427,7 @@
     {
       "type": "timeseries",
       "title": "Alloy 가 거절한 스팬 (분당)",
-      "description": "앱 서버의 Alloy 가 메모리 한도(memory_limiter)에 닿아 받기를 거절한 스팬 수다. 0 이 정상이다. 거절된 스팬은 앱의 에이전트가 다시 보내고, 다시 보내기도 실패하면 빠진다. 0 이 아니면 경보 TraceSpansRefused 가 울린다",
+      "description": "애플리케이션 서버의 Alloy 가 메모리 한도(memory_limiter)에 닿아 받기를 거절한 스팬 수다. 0 이 정상이다. 거절된 스팬은 앱의 에이전트가 다시 보내고, 다시 보내기도 실패하면 빠진다. 0 이 아니면 경보 TraceSpansRefused 가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -475,7 +475,7 @@
     {
       "type": "timeseries",
       "title": "Tempo 가 거절한 스팬 (분당)",
-      "description": "Tempo 가 받기를 거절한 스팬 수를 까닭(reason)마다 그린다. 0 이 정상이다. 기본 한도(초당 30MB, 살아 있는 트레이스 10,000)를 넘으면 거절하고, 앱 서버의 Alloy 가 다시 보내려고 쌓는다. 처음 거절할 때 생기는 지표라 거절이 없으면 비어 있다. 0 이 아니면 경보 TempoSpansDiscarded 가 울린다",
+      "description": "Tempo 가 받기를 거절한 스팬 수를 까닭(reason)마다 그린다. 0 이 정상이다. 기본 한도(초당 30MB, 살아 있는 트레이스 10,000)를 넘으면 거절하고, 애플리케이션 서버의 Alloy 가 다시 보내려고 쌓는다. 처음 거절할 때 생기는 지표라 거절이 없으면 비어 있다. 0 이 아니면 경보 TempoSpansDiscarded 가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

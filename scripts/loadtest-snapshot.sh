@@ -26,7 +26,7 @@
 #     traces.txt                      고른 트레이스 목록. 번호가 traces/ 의 폴더 번호다
 #     dashboards/2._서비스/2._API.png
 #     traces/01-api-v1-feed/          trace.png, logs.png, logs.txt
-#     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png).
+#     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch-api, #247 전의 회차는 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png).
 #                                   종류는 wall, cpu, alloc 이다. alloc(메모리 할당)은 #241 부터 뜬 회차에만 있다
 #     calltree/batch-wall.png, ...  진단 회차에 배치 프로파일(lunchcatch-batch)이 있을 때만(lc-infra #204)
 #     diff/api-wall.png, ...        진단 회차에 --baseline 을 주었을 때만. 배치는 diff/batch-*.png, 기준 회차에도 배치가 있을 때만
@@ -427,7 +427,7 @@ fi
 
 #
 # 진단 회차의 지표, 로그, 트레이스 원본을 회차 폴더에 남긴다 (#203). 환경을 내린 뒤 scripts/loadtest-replay.sh 로 로컬 그라파나에서 다시 본다.
-# 트레이스는 고른 것(traces.txt)만, 지표는 우리 대시보드의 식이 쓰는 이름만, 로그는 앱과 배치의 경고와 오류만이다
+# 트레이스는 고른 것(traces.txt)만, 지표는 우리 대시보드의 식이 쓰는 이름만, 로그는 API 서버와 배치 서버의 경고와 오류만이다
 #
 if [ -n "$DIAG" ]; then
   log "2-4. 지표, 로그, 트레이스 원본 ($DIAG)"

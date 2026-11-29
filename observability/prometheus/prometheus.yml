@@ -42,7 +42,7 @@ scrape_configs:
     file_sd_configs:
       - files: ["/etc/prometheus/targets/tempo.yml"]
 
-  # 모니터링 서버와 앱, 배치 서버의 Alloy 다. 앱과 배치는 Role 태그로 골라 Alloy 가 없는 부하 생성기를 빼고, instance 는 node 와 같은 꼴로 붙인다
+  # 모니터링 서버와 API 서버, 배치 서버의 Alloy 다. API 서버와 배치 서버는 Role 태그로 골라 Alloy 가 없는 부하 생성기를 빼고, instance 는 node 와 같은 꼴로 붙인다
   - job_name: alloy
     static_configs:
       - targets: ["alloy:12345"]

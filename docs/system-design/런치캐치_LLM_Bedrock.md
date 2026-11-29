@@ -154,7 +154,7 @@ aws bedrock-runtime converse --model-id global.openai.gpt-5.6-sol --region ap-no
 
 | 역할 | 어디 | 이유 |
 |---|---|---|
-| 운영 앱 서버 (`instance["app"]`) | `modules/compute/iam.tf` | 템플릿 API 는 앱 서버가 받는다 |
+| 운영 API 서버 (`instance["app"]`) | `modules/compute/iam.tf` | 템플릿 API 는 API 서버가 받는다 |
 | 개발 서버 | `dev/main.tf` | 개발에서 먼저 시험한다 |
 | 배치 서버 | 주지 않는다 | 배치는 LLM 을 부르지 않는다 |
 
@@ -168,7 +168,7 @@ arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-4-6
 (추론 프로필일 때만) arn:aws:bedrock:ap-northeast-1:762794225116:inference-profile/jp.anthropic.claude-sonnet-4-6
 ```
 
-`bedrock:*` 나 모든 모델로 넓히지 않는다. 앱 서버가 털리면 비싼 모델을 마음대로 부를 수 있다.
+`bedrock:*` 나 모든 모델로 넓히지 않는다. API 서버가 털리면 비싼 모델을 마음대로 부를 수 있다.
 
 ### 4.2 환경변수
 
@@ -192,7 +192,7 @@ arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-4-6
 
 개발 서버는 user-data 변경을 무시한다 (개발 서버 문서 7장). 템플릿을 고치고, 떠 있는 서버의 compose 파일에도 같은 두 줄을 넣고 재시작했다. 권한은 역할 정책이라 apply 만으로 붙었다.
 
-운영은 시작 템플릿에 들어갔다. 앱 서버는 다음 배포로 교체될 때 환경변수를 받는다. 권한은 이미 붙었다.
+운영은 시작 템플릿에 들어갔다. API 서버는 다음 배포로 교체될 때 환경변수를 받는다. 권한은 이미 붙었다.
 
 ### 4.5 권한 확인
 

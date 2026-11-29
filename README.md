@@ -76,7 +76,7 @@ modules/         운영 AWS 리소스 정의. 아래 다섯 모듈로 나눈다
   network/         VPC, 서브넷, NAT, S3 엔드포인트, 보안 그룹
   data/            RDS, ElastiCache
   edge/            ALB, 인증서, DNS 레코드, 이미지 버킷과 CloudFront
-  compute/         시작 템플릿, 앱과 배치 ASG, 모니터링과 부하 생성기, ECR, IAM, 런타임 SSM 값, 부팅 템플릿
+  compute/         시작 템플릿, API 서버와 배치 서버의 ASG, 모니터링과 부하 생성기, ECR, IAM, 런타임 SSM 값, 부팅 템플릿
   observability/   CloudWatch 알람, SNS, 예산
 envs/            모듈을 조립하는 루트. 상태가 루트마다 따로다
   prod/            운영. 파괴 가드와 삭제 보호를 켠다

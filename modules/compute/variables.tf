@@ -311,7 +311,7 @@ variable "profiling_enabled" {
 }
 
 variable "tracing_enabled" {
-  description = "모니터링 서버에 추적 저장소(Tempo)를 띄우고 앱과 배치 서버의 Alloy 가 스팬을 받게 할지 여부. 부하 시험 환경과 운영이 켠다(#177)"
+  description = "모니터링 서버에 추적 저장소(Tempo)를 띄우고 API 서버와 배치 서버의 Alloy 가 스팬을 받게 할지 여부. 부하 시험 환경과 운영이 켠다(#177)"
   type        = bool
   nullable    = false
   default     = false

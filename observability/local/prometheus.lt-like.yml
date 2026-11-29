@@ -32,7 +32,7 @@ scrape_configs:
         labels:
           instance: local-batch
 
-  # 테일 샘플링의 판정 전에 버린 트레이스와 거절한 스팬, Tempo 의 거절을 로컬에서도 본다(lc-infra #207). 운영은 앱 서버의 Alloy 와 모니터링 서버의 Tempo 를 긁는다
+  # 테일 샘플링의 판정 전에 버린 트레이스와 거절한 스팬, Tempo 의 거절을 로컬에서도 본다(lc-infra #207). 운영은 애플리케이션 서버의 Alloy 와 모니터링 서버의 Tempo 를 긁는다
   - job_name: alloy
     static_configs:
       - targets: ["alloy:12345"]

@@ -11,7 +11,7 @@
 # 그라파나 비밀번호는 환경변수 GRAFANA_PASSWORD 로 받는다. 없으면 인증 없이 묻는다.
 #
 # 앱은 10초씩 떠서 그 묶음을 시작 시각(초) 한 점으로 보낸다(lunch-catch/lc-backend 의 loadtest/lib/common.sh, PROFILE_SH).
-# 그래서 묶음이 찍힌 초를 시계열 질의로 찾고, 그 초를 1ms 앞뒤로 걸친 창으로 물어 묶음 하나씩 꺼낸다. 앱 서버가 여럿이면 같은 초에 찍힌 묶음은 합쳐진다.
+# 그래서 묶음이 찍힌 초를 시계열 질의로 찾고, 그 초를 1ms 앞뒤로 걸친 창으로 물어 묶음 하나씩 꺼낸다. 애플리케이션 서버가 여럿이면 같은 초에 찍힌 묶음은 합쳐진다.
 # 시계열이 돌려주는 시각은 시작 시각을 맞추는 방식에 따라 한 칸 어긋나, 그 앞뒤 한 초도 함께 묻는다. 빈 초는 버린다.
 # 한 초 안에서 끝나는 창은 Pyroscope 가 경계를 초로 맞추며 "시작이 끝보다 늦다" 로 막기도 해서 초 경계를 걸친다.
 # 옛 질의(/pyroscope/render)는 시각을 초와 밀리초로 어림해 읽어 쓰지 않는다.
@@ -28,8 +28,11 @@ import time
 import urllib.parse
 import urllib.request
 
-# 프로파일의 서비스다. 앱은 lunchcatch, 배치는 lunchcatch-batch 다(#204). 배치 서버의 프로파일링은 lunch-catch/lc-backend#1318 부터 붙는다
-SERVICES = ("lunchcatch", "lunchcatch-batch")
+# 프로파일의 서비스다. 앱은 lunchcatch-api, 배치는 lunchcatch-batch 다(#204, #247). 배치 서버의 프로파일링은 lunch-catch/lc-backend#1318 부터 붙는다.
+# 앱의 이름은 #247 전에 lunchcatch 였다. 그 회차도 보관하게 둘 다 묻는다
+SERVICES = ("lunchcatch-api", "lunchcatch", "lunchcatch-batch")
+# 다시 올릴 때 바꾸기 전의 앱 이름을 지금 이름으로 올린다. 비교 화면은 두 쪽에 서비스 이름 하나만 써, 이름이 다르면 두 회차를 견줄 수 없다
+RENAMED = {"lunchcatch": "lunchcatch-api"}
 # 종류마다 Pyroscope 의 프로파일 종류, 보낼 때의 초당 표본 수, 보낼 이름의 끝말, 단위다. PROFILE_SH 의 send 와 같아야 한다.
 # 할당(#241)은 표본 수가 아니라 할당한 바이트라 초당 표본 수가 없다(None). 값을 바꾸지 않고 그대로 남긴다
 KINDS = {
@@ -117,7 +120,7 @@ def settled_total(base, service, kind, run, start_ms, end_ms, rate, wait=15, tri
 def read_batches(path):
     # 앱이 Pyroscope 로 묶음을 보낼 때 남긴 줄이다(lunch-catch/lc-backend#1343). "batch <서비스> <종류> <from> <until>" 이다.
     # Pyroscope 는 묶음을 from 한 점에 찍고 until 은 돌려주지 않아, 원래 until 은 이 파일에서만 안다.
-    # 앱 서버 여럿이 같은 초에 보낸 묶음은 Pyroscope 안에서 합쳐져 그 가운데 가장 늦은 until 을 쓴다
+    # 애플리케이션 서버 여럿이 같은 초에 보낸 묶음은 Pyroscope 안에서 합쳐져 그 가운데 가장 늦은 until 을 쓴다
     until = {}
     try:
         lines = open(path, encoding="utf-8").read().splitlines()
@@ -189,16 +192,17 @@ def restore(args):
         else:
             layout = {"lunchcatch": (manifest["kinds"], "")}
         for service, (kinds, prefix) in layout.items():
+            name = RENAMED.get(service, service)
             for kind, meta in kinds.items():
                 for b in meta["batches"]:
                     data = tar.extractfile(f"{prefix}{kind}/{b['at']}.folded").read()
                     # 할당은 초당 표본 수가 없다. 이름의 끝말과 단위로 Pyroscope 가 메모리 할당으로 받는다
                     _, _, suffix, units = KINDS[kind]
-                    q = urllib.parse.urlencode({"name": f"{service}.{suffix}{{run={run}}}", "from": b["at"], "until": b.get("until", b["at"] + 10),
+                    q = urllib.parse.urlencode({"name": f"{name}.{suffix}{{run={run}}}", "from": b["at"], "until": b.get("until", b["at"] + 10),
                                                 "format": "folded", "sampleRate": meta["sample_rate"] or 100, "spyName": "javaspy",
                                                 "units": units, "aggregationType": "sum"})
                     request(args.pyroscope, "/ingest?" + q, data)
-                print(f"restore {run} {service} {kind} {len(meta['batches'])} 묶음 {meta['samples']} {'표본' if meta['sample_rate'] else '바이트'}")
+                print(f"restore {run} {name} {kind} {len(meta['batches'])} 묶음 {meta['samples']} {'표본' if meta['sample_rate'] else '바이트'}")
     return 0
 
 
