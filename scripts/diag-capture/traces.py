@@ -25,6 +25,8 @@ SEARCH_LIMIT = 500
 LOG_QUERY = '{{container=~"lunchcatch.*"}} |= "{trace_id}"'
 LOG_LIMIT = 1000
 FIELD_LABEL = re.compile(r"\$\{__field\.labels\.([A-Za-z_][A-Za-z0-9_]*)(?::[a-z]+)?\}")
+# 링크가 누른 점의 값(초)을 쓰는 자리다. 캡처에는 누를 점이 없어 그 줄의 판정 값(구간 최댓값)으로 채운다
+VALUE_RAW = "${__value.raw}"
 
 
 class Grafana:
@@ -92,12 +94,12 @@ def judges(dashboard):
         yield dashboard.get("uid", ""), panel["title"], exprs, traceql_of(links[0])
 
 
-def fill(template, labels):
+def fill(template, labels, value):
     # 링크의 ${__field.labels.X:percentencode} 를 그 줄의 라벨 값으로 채운다. TraceQL 에 넣으므로 인코딩하지 않는다
     missing = [name for name in FIELD_LABEL.findall(template) if name not in labels]
     if missing:
         return None
-    return FIELD_LABEL.sub(lambda m: labels[m.group(1)].replace('"', '\\"'), template)
+    return FIELD_LABEL.sub(lambda m: labels[m.group(1)].replace('"', '\\"'), template).replace(VALUE_RAW, repr(value))
 
 
 def span_seconds(trace):
@@ -125,7 +127,7 @@ def pick(judged, search, top):
     """
     chosen, seen = [], set()
     for uid, title, labels, value, template in judged:
-        query = fill(template, labels)
+        query = fill(template, labels, value)
         if query is None:
             continue
         found = sorted(search(query), key=span_seconds, reverse=True)
