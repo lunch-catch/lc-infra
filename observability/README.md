@@ -210,7 +210,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 |---|---|---|---|
 | `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), 요청률, 5xx 비율, 응답시간 분위수. Grafana 의 홈 대시보드다 |
 | `service/sli.json` | 2. 서비스 | 1. SLI | API별 5xx 가 아닌 요청의 비율과 그 API 의 목표 안에 끝난 비율. 기록 규칙은 `prometheus/sli.yml` 이다 |
-| `service/api.json` | 2. 서비스 | 2. API | 로드밸런서(ALB)가 잰 5xx 와 응답 시간, 대상 그룹의 정상과 비정상 대상 수, ALB 가 받지 못한 연결, 기준을 넘은 API, API별 요청률, 5xx 비율, p99, 성공과 실패의 처리 시간 |
+| `service/api.json` | 2. 서비스 | 2. API | 로드밸런서(ALB)가 잰 5xx 와 응답 시간, 대상 그룹의 정상과 비정상 대상 수, ALB 가 받지 못한 연결, `기준을 넘은 그래프: API마다 응답 시간 p99`, API별 요청률, 5xx 비율, p99, 성공과 실패의 처리 시간 |
 | `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 배치의 기준 초과와 밀린 양, 배치 마지막 성공과 그 기준 대비 |
 | `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실, 정산 청크, 캐시 장애로 건너뛴 규칙, 서빙 로그, 경고 로그 |
 | `domain/billing.json` | 3. 도메인 | 2. 정산 | 결제 승인, 재조회, 웹훅, PG 대사, 노출 차감 |
@@ -230,7 +230,7 @@ CPU 크레딧 173 과 58(알람이 아니라 시험 전 참고선이다. 알람�
 5xx 비율의 1시간 전의 2배, 배치 서버 2대, GC 뒤에 남은 힙 70%, Valkey 메모리 상한의 70%, 노출과 서빙 로그 유실률 0.1%, 분석의 밀린 날짜 3일,
 기계 메모리 90%, MySQL 연결 상한의 90%, RDS 여유 메모리 256MiB, RDS 남은 저장 공간 2GiB 다.
 경보가 0 보다 크면 울리는 값(OOM 거절, 커넥션 시간 제한, 실행 실패 같은 것)은 선을 긋지 않고 0 이 정상이라고 패널 설명에 적는다.
-API 의 응답 시간 패널(전체 분위수, 느린 엔드포인트, API별 p99)에는 경보가 아니라 앱의 기본 상한 0.5초(`overrun_threshold_seconds{kind="api", name="default"}`)를 긋는다. API마다의 목표는 기준을 넘은 API 패널이 견준다.
+API 의 응답 시간 패널(전체 분위수, 느린 엔드포인트, API별 p99)에는 경보가 아니라 앱의 기본 상한 0.5초(`overrun_threshold_seconds{kind="api", name="default"}`)를 긋는다. API마다의 목표는 `기준을 넘은 그래프: API마다 응답 시간 p99` 패널이 견준다.
 배치 작업은 작업마다 BatchNotRun 기준이 달라(300초, 1800초, 90000초, 180000초) 선 하나를 긋지 않는다. 기준은 `prometheus/thresholds.yml` 의 `batch_job_not_run_threshold_seconds` 가 작업마다 갖고, 경보와 백그라운드 작업 대시보드의 기준 대비 패널(100% 선)이 같은 값을 읽는다.
 알람이 울리기 전에 어디쯤 와 있는지 화면에서 먼저 보라고 맞춰 둔 것이다.
 
