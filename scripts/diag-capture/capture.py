@@ -96,7 +96,10 @@ def main():
                         continue
                     path = out / "calltree" / f"{prefix}{kind}.png"
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    found |= capture_call_tree(page, args.grafana, service, args.run, args.frm, args.to, metric, args.expand, fallback, path)
+                    # wall 과 cpu 는 나란히 견주게 같은 진입점을 펼친다. alloc 은 그 진입점에 alloc 이 큰 진입점을 더한다.
+                    # 느리지 않아도 메모리를 많이 만들어 GC 로 다른 요청을 늦추는 일을 놓치지 않으려는 것이다(작성자가 2026-11-29 대화에서 정했다)
+                    extra = top_entries(api_base, auth, service, args.run, args.frm, args.to, kind="alloc") if kind == "alloc" else ()
+                    found |= capture_call_tree(page, args.grafana, service, args.run, args.frm, args.to, metric, args.expand, fallback, path, extra)
                     print(f"calltree/{path.name}")
             missing = [name for name in args.expand if name not in found]
             if missing:
@@ -203,9 +206,9 @@ def present_kinds(api_base, auth, service, run, frm, to):
 TOP_ENTRIES = 3
 
 
-def top_entries(api_base, auth, service, run, frm, to, n=TOP_ENTRIES):
-    # 그 회차 wall 의 맨 위 줄(전체 바로 아래)이 진입점이다. TRIM_PY 가 우리 코드가 일을 시작한 자리부터 남긴다
-    body = json.dumps({"profileTypeID": PROFILES["wall"], "labelSelector": '{service_name="%s",run="%s"}' % (service, run),
+def top_entries(api_base, auth, service, run, frm, to, n=TOP_ENTRIES, kind="wall"):
+    # 그 회차 그 종류의 맨 위 줄(전체 바로 아래)이 진입점이다. TRIM_PY 가 우리 코드가 일을 시작한 자리부터 남긴다
+    body = json.dumps({"profileTypeID": PROFILES[kind], "labelSelector": '{service_name="%s",run="%s"}' % (service, run),
                        "start": int(frm), "end": int(to)}).encode()
     req = urllib.request.Request(api_base.rstrip("/") + "/api/datasources/proxy/uid/pyroscope/querier.v1.QuerierService/SelectMergeStacktraces",
                                  data=body, headers={"Authorization": auth, "Content-Type": "application/json"})
@@ -219,8 +222,9 @@ def top_entries(api_base, auth, service, run, frm, to, n=TOP_ENTRIES):
     return [name for name, _ in sorted(nodes, key=lambda kv: -kv[1])[:n]]
 
 
-# 펼친 진입점의 이름을 돌려준다. 받은 함수 가운데 이 Call Tree 의 진입점에 있는 것을 펼치고, 하나도 없으면 fallback 을 펼친다
-def capture_call_tree(page, grafana, service, run, frm, to, metric, expand, fallback, path):
+# 펼친 진입점의 이름을 돌려준다. 받은 함수 가운데 이 Call Tree 의 진입점에 있는 것을 펼치고, 하나도 없으면 fallback 을 펼친다.
+# extra 는 그 뒤에 더 펼칠 진입점이다. 이미 펼친 것은 빼고 더한다
+def capture_call_tree(page, grafana, service, run, frm, to, metric, expand, fallback, path, extra=()):
     page.set_viewport_size(dict(VIEWPORT))
     query = {"explorationType": "flame-graph", "var-dataSource": "pyroscope", "var-serviceName": service,
              "var-profileMetricId": metric, "from": frm, "to": to, "var-filters": f"run|=|{run}"}
@@ -236,6 +240,10 @@ def capture_call_tree(page, grafana, service, run, frm, to, metric, expand, fall
     given = [name for name in expand if name in entries]
     names = given or [name for name in fallback if name in entries]
     print(f"  {service} 펼친 진입점: {', '.join(names) or '없음'}" + ("" if given else " (wall 이 큰 순)"), flush=True)
+    more = [name for name in extra if name in entries and name not in names]
+    if more:
+        print(f"  {service} 더 펼친 진입점: {', '.join(more)} (alloc 이 큰 순)", flush=True)
+        names = names + more
     for name in names:
         expand_hot_branches(page, name)
     page.evaluate("window.scrollTo(0, 0)")
