@@ -1858,7 +1858,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(rate(http_client_failures_total[$__rate_interval])) / sum(rate(http_client_requests_seconds_count[$__rate_interval]))) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(sum(rate(http_client_failures_total[$__rate_interval])) / (sum(rate(http_client_requests_seconds_count[$__rate_interval])) > 0)) or (sum(rate(http_client_requests_seconds_count[$__rate_interval])) * 0) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "외부 HTTP 실패율",
           "datasource": {
             "type": "prometheus",
@@ -1868,7 +1868,7 @@
         },
         {
           "refId": "B",
-          "expr": "(max(histogram_quantile(0.99, sum by (client_name, uri, le) (rate(http_client_requests_histogram_seconds_bucket[$__rate_interval]))))) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(max(histogram_quantile(0.99, sum by (client_name, uri, le) (rate(http_client_requests_histogram_seconds_bucket[$__rate_interval]))) > -Inf)) or (sum(rate(http_client_requests_histogram_seconds_bucket{le=\"+Inf\"}[$__rate_interval])) * 0) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "외부 HTTP p99",
           "datasource": {
             "type": "prometheus",
@@ -1878,7 +1878,7 @@
         },
         {
           "refId": "C",
-          "expr": "(max(histogram_quantile(0.99, sum by (service, operation, le) (rate(aws_sdk_calls_seconds_bucket[$__rate_interval]))))) or (vector(0) and on() absent(aws_sdk_calls_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(max(histogram_quantile(0.99, sum by (service, operation, le) (rate(aws_sdk_calls_seconds_bucket[$__rate_interval]))) > -Inf)) or (sum(rate(aws_sdk_calls_seconds_bucket{le=\"+Inf\"}[$__rate_interval])) * 0) or (vector(0) and on() absent(aws_sdk_calls_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "AWS SDK p99",
           "datasource": {
             "type": "prometheus",
