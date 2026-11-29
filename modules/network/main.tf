@@ -34,7 +34,7 @@ resource "aws_internet_gateway" "main" {
 
 /*
  * ALB, NAT, 부하 생성기가 여기 있다.
- * 앱과 배치와 모니터링은 사설로 옮겼다.
+ * API 서버, 배치 서버, 모니터링은 사설로 옮겼다.
  */
 resource "aws_subnet" "public" {
   for_each = var.public_subnet_cidrs

@@ -70,7 +70,7 @@ DESIRED=$(aws autoscaling describe-auto-scaling-groups \
 ```
 입력   13분, 목표 부하 100%
   ->
-조회   현재 앱 인스턴스와 타입, RDS 인스턴스와 클래스
+조회   현재 API 서버와 타입, RDS 인스턴스와 클래스
   ->
 계산   대상별 필요 잔량과 현재 잔량
   ->

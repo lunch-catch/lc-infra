@@ -8,7 +8,7 @@
  * 켜면 띄운 사람이 down 을 잊어도 member_expires_at 에 돈이 드는 것을 AWS 가 스스로 지운다.
  * 노트북을 닫아도 돈다. EventBridge Scheduler 가 AWS API 를 직접 부르므로 Lambda 코드가 없다.
  *
- * 지우는 것: 앱과 배치 ASG(0대로), 모니터링과 부하 생성기, NAT, ALB, 캐시, RDS, NAT 고정 IP.
+ * 지우는 것: API 서버와 배치 서버의 ASG(0대로), 모니터링과 부하 생성기, NAT, ALB, 캐시, RDS, NAT 고정 IP.
  * 남는 것: VPC, 보안 그룹, S3, CloudFront, SSM. 켜 두어도 돈이 거의 들지 않는다.
  * 남은 것은 다음 down 이 지운다. 이미 지워진 자원은 Terraform 이 새로 고침에서 알아서 뺀다.
  *

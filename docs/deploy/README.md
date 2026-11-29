@@ -356,7 +356,7 @@ done
 
 ```bash
 ./scripts/stop.sh     # 앱 ASG desired 0 -> 모니터링 중지, 배치 ASG desired 0 -> RDS 중지
-./scripts/start.sh    # RDS 와 모니터링 시작 -> 엔드포인트 갱신 -> 앱과 배치 ASG min 2 회복 -> healthy 대기
+./scripts/start.sh    # RDS 와 모니터링 시작 -> 엔드포인트 갱신 -> API 서버와 배치 서버의 ASG min 2 회복 -> healthy 대기
 ```
 
 **재가동에 502초가 든다** (`OPS-1-14` 실측, 2026-09-24). 그중 492초가 RDS 가 `available` 이

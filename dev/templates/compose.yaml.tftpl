@@ -254,7 +254,7 @@ services:
       GOMEMLIMIT: 230MiB
     mem_limit: 256m
 
-  # 컨테이너 로그를 Loki 로, 앱의 스팬을 테일 샘플링 뒤 Tempo 로 보낸다(lc-infra #177). 운영 앱 서버의 Alloy 와 같은 설정이다
+  # 컨테이너 로그를 Loki 로, 앱의 스팬을 테일 샘플링 뒤 Tempo 로 보낸다(lc-infra #177). 운영 애플리케이션 서버의 Alloy 와 같은 설정이다
   alloy:
     image: grafana/alloy:v1.12.1
     restart: unless-stopped

@@ -13,7 +13,7 @@
 #
 #   트레이스  traces/<번호>-<대상>/trace.json  traces.txt 에 고른 트레이스의 Tempo 원본이다. 다시 볼 때 traces 명령이 OTLP 로 다시 넣는다(#219)
 #   지표      metrics.json.gz                  우리 대시보드의 식이 쓰는 지표 이름만, 회차 구간의 표본 그대로다
-#   로그      logs.jsonl.gz                    앱과 배치의 경고와 오류 로그다. 한 줄이 흐름 하나(꼬리표와 값들)다
+#   로그      logs.jsonl.gz                    API 서버와 배치 서버의 경고와 오류 로그다. 한 줄이 흐름 하나(꼬리표와 값들)다
 #
 import argparse
 import base64

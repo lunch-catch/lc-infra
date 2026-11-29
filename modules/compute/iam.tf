@@ -192,7 +192,7 @@ resource "aws_iam_role_policy" "media" {
 
 /*
  * 포스터 자동 검수가 업로드 이미지 속 글자 영역을 잰다 (명세서 57행, lc-backend #535).
- * 검수는 캠페인 활성화 API 에서 돌아 앱 서버에만 준다. 이미지는 위 media 권한으로 읽힌다.
+ * 검수는 캠페인 활성화 API 에서 돌아 API 서버에만 준다. 이미지는 위 media 권한으로 읽힌다.
  * DetectText 는 리소스로 좁힐 수 없어 "*" 로 두고 리전으로 좁힌다.
  */
 data "aws_iam_policy_document" "moderation" {
@@ -267,7 +267,7 @@ resource "aws_iam_role_policy" "ec2_discovery" {
 }
 
 /*
- * 관리자 템플릿 생성이 LLM 을 부른다 (LLM 문서 4.1절). 템플릿 API 는 앱 서버만 받아 배치에는 주지 않는다.
+ * 관리자 템플릿 생성이 LLM 을 부른다 (LLM 문서 4.1절). 템플릿 API 는 API 서버만 받아 배치에는 주지 않는다.
  * 추론 프로필과 그것이 가리키는 모델 둘(리전 없는 global, 리전별)을 모두 적어야 호출이 통과한다.
  * 모델을 넓히지 않는다. 서버가 털려도 정한 모델 하나만 부를 수 있다.
  */

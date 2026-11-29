@@ -513,7 +513,7 @@
     {
       "type": "timeseries",
       "title": "판정별 노출 수 (분당)",
-      "description": "유효 노출을 과금 판정별로 쌓아 그린다. BILLED 는 과금했다. NOT_BILLED_BUDGET 은 그날 예약액에 닿았다. NOT_BILLED_PAUSED 는 캠페인이 중단된 뒤 도착했다. NOT_BILLED_NO_PLAN 은 노출을 받은 날의 예산 계획이 없었다(00:00 예약 전, 자정 직후 30분 안). NOT_BILLED_CLOSED 는 정산이 승인할 때 노출 영업일의 자정 마감이 지났다. NOT_BILLED_SOLD_OUT 은 쿠폰이 다 나간 뒤 도착해 정산에 넘기지 않았다. 앞의 다섯은 배치 서버의 릴레이가, 마지막은 앱 서버의 노출 저장이 센다",
+      "description": "유효 노출을 과금 판정별로 쌓아 그린다. BILLED 는 과금했다. NOT_BILLED_BUDGET 은 그날 예약액에 닿았다. NOT_BILLED_PAUSED 는 캠페인이 중단된 뒤 도착했다. NOT_BILLED_NO_PLAN 은 노출을 받은 날의 예산 계획이 없었다(00:00 예약 전, 자정 직후 30분 안). NOT_BILLED_CLOSED 는 정산이 승인할 때 노출 영업일의 자정 마감이 지났다. NOT_BILLED_SOLD_OUT 은 쿠폰이 다 나간 뒤 도착해 정산에 넘기지 않았다. 앞의 다섯은 배치 서버의 릴레이가, 마지막은 API 서버의 노출 저장이 센다",
       "gridPos": {
         "x": 12,
         "y": 18,
@@ -930,7 +930,7 @@
     {
       "type": "logs",
       "title": "광고 서빙 경고와 오류 로그",
-      "description": "지표가 오른 순간의 원인을 본다. 광고 서빙의 로그(event=ADSERVING_...) 가운데 WARN 과 ERROR 를 앱과 배치 서버에서 모두 고른다. 한 줄에 하나씩 보이게 message 만 보인다. 스택 트레이스는 Explore 에서 같은 쿼리의 line_format 을 빼고 본다.",
+      "description": "지표가 오른 순간의 원인을 본다. 광고 서빙의 로그(event=ADSERVING_...) 가운데 WARN 과 ERROR 를 API 서버와 배치 서버에서 모두 고른다. 한 줄에 하나씩 보이게 message 만 보인다. 스택 트레이스는 Explore 에서 같은 쿼리의 line_format 을 빼고 본다.",
       "id": 10,
       "gridPos": {
         "x": 0,
