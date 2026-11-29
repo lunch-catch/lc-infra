@@ -41,6 +41,7 @@
 
 스케일 인은 인스턴스를 종료하는데, 그 인스턴스가 배치를 실행 중일 수 있다.
 ASG는 어느 인스턴스가 배치를 돌리는지 알지 못한다.
+배치를 돌리지 않는 그룹이나 대수가 고정이라 스케일 인이 없는 그룹에는 이 장의 항목이 해당하지 않는다.
 
 출처: 오토스케일링 설계 5장
 
@@ -272,7 +273,7 @@ ASG가 인스턴스를 교체할 때 시작 템플릿의 태그가 고정되어 
 * `INF-12-04` API 서버 ASG 에 `ignore_changes = [desired_capacity]` 가 걸려 있는가
   배포 중 desired 가 일시적으로 desired + 1(평소 2면 3)이 되고, 오토스케일링 정책도 desired 를 바꾼다. 이 줄이 없으면 `apply` 가 배포와 확장을 되돌린다.
 * `INF-12-05` API 서버 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 3, `health_check_type` `ELB` 인가
-  `min_size` 가 1이면 한산한 구간에 앱이 단일 장애점이다. `max_size` 3 이 확장 상한이자 배포 여유를 겸한다. 배포가 desired + 1 로 신규를 띄우므로 상한이 desired 보다 커야 배포 절차가 성립한다.
+  `min_size` 가 1이면 한산한 구간에 앱이 단일 장애점이다. `max_size` 3 은 확장 상한이다. 배포가 desired + 1 로 신규를 띄우므로 desired 가 상한에 닿아 있으면 배포 동안만 상한을 하나 올렸다가 되돌린다.
   2026-10 이전 기준은 0, 1, 2 였다. 오토스케일링(`INF-39`)을 넣으며 바꿨다.
 * `INF-12-06` ALB 의 `enable_deletion_protection` 이 `deletion_protection` 변수를 따르고, `envs/prod` 에 `prevent_destroy` 가 걸린 파괴 가드(`terraform_data.destroy_guard`)가 있는가
   IaC 도입으로 오히려 커진 위험이다. 잘못된 변수 파일로 destroy 를 돌리면 ALB 가 사라지고 DNS 이름이 바뀐다. AWS 쪽 삭제 보호와 Terraform 쪽 파괴 가드 두 겹으로 막는다.
@@ -312,10 +313,10 @@ ASG가 인스턴스를 교체할 때 시작 템플릿의 태그가 고정되어 
   stateless JWT 가 헤더로 오가므로 평문 구간을 둘 수 없다 (INF-17).
 * `INF-12-23` 배치 ASG 의 `min_size`, `max_size`, `desired_capacity` 가 모두 2이고 두 AZ 서브넷에 걸쳐 있는가
   한 대면 00:00 장애에 사람이 넘겨야 하고, 한 AZ 에 몰리면 AZ 장애에 둘 다 잃는다. 대수가 늘면 점유 경쟁만 는다.
-* `INF-12-24` 배치 ASG 의 instance refresh 가 `min_healthy_percentage` 50 이고 시작 템플릿 버전을 숫자로 거는가
-  두 대를 한꺼번에 교체하면 그 사이 작업을 이어받을 서버가 없다. `$Latest` 로 걸면 Terraform 이 템플릿 변경을 몰라 교체가 시작되지 않는다.
+* `INF-12-24` 배치 ASG 에 instance refresh 가 없고 시작 템플릿 버전을 숫자로 거는가
+  교체는 배포가 새 인스턴스를 먼저 띄우고 앱 준비를 확인한 뒤 옛 것을 내린다. instance refresh 는 EC2 헬스 체크만 보고 옛 것을 내려 앱이 뜨지 않은 채 준비된 서버가 1대가 될 수 있다. `$Latest` 로 걸면 다음 배포가 띄우는 인스턴스가 어느 템플릿인지 Terraform 상태로 가릴 수 없다.
 * `INF-12-25` 배치 시작 템플릿에 `ignore_changes = [image_id]` 가 걸려 있는가
-  `most_recent` AMI 가 바뀔 때마다 새 버전이 생겨 무관한 apply 가 배치를 교체한다.
+  `most_recent` AMI 가 바뀔 때마다 새 버전이 생겨, 고친 것이 없는데도 다음 배포가 배치를 새 AMI 로 교체한다.
 * `INF-12-26` `LUNCHCATCH_SCHEDULER_ENABLED` 를 배치 역할의 컨테이너에만 넘기고 그 값을 SSM 에서 읽는가
   앱에 넘기면 앱 스케줄러가 켜질 길이 생긴다. 인스턴스의 `.env` 에 두면 다음 배포의 `refresh-env` 가 덮어써 끈 스케줄러가 다시 켜진다.
 * `INF-12-27` 배치에 서버 식별자(`LUNCHCATCH_BATCH_OWNER_ID`)를 고정값으로 주지 않는가

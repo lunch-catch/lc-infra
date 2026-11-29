@@ -50,10 +50,12 @@ API 서버 -> NAT Gateway -> Bedrock, Rekognition, 카카오, 토스
 
 ```
 lc-backend main 병합 -> GitHub Actions 빌드 -> ECR push -> deploy.sh
-  -> API 서버를 한 대 늘려 새 버전을 띄움 -> 헬스체크와 스모크 통과 -> 구 서버를 하나씩 내림 -> 배치 서버를 한 대씩 재시작
+  -> 사전 점검(배치 서버 준비 포함)
+  -> API 서버: 새 서버 1대 띄움 -> 헬스체크와 스모크 통과 -> 옛 서버 1대 내림, 대수만큼 되풀이
+  -> 배치 서버: 새 서버 1대 띄움 -> readiness 통과 -> 옛 서버 1대 내림, 두 번
 ```
 
-**lc-backend `main` 에 병합하면 바로 운영에 배포된다.** 배포 중 약 3분은 API 서버가 1대로 줄어든다. 시연이나 촬영 중에는 병합하지 않는다.
+**lc-backend `main` 에 병합하면 바로 운영에 배포된다.** 배포는 새 API 서버를 한 대씩 띄워 옛 서버를 한 대씩 바꿔 대수가 줄지 않지만, 대수만큼 기동과 종료를 기다려 2대면 약 7분, 3대면 약 10분 걸린다. 3대까지 늘어 있으면 배포 동안만 ASG 최대를 4 로 올린다. 시연이나 촬영 중에는 병합하지 않는다.
 
 **장애 알림**
 
@@ -116,7 +118,7 @@ Terraform 쪽에 `ignore_changes` 를 걸어 두었다. 자세한 것은 [`docs/
 - `scripts/` 는 `AWS_PROFILE` 이 비어 있으면 `lunchcatch` 프로필을 쓰고, 운영 계정이 아니면 시작 전에 멈춘다. CI 처럼 자격증명이 환경변수로 오면 프로필을 건드리지 않는다.
 - `destroy.sh` 는 대상 계정 ID 를 사람이 직접 입력해야 진행한다.
 
-**apply 는 plan 을 본 뒤에 한다.** `apply.sh` 는 `-auto-approve` 로 돈다. 공유 템플릿(`common-bootstrap.sh`, alloy 설정)을 고치면 배치 서버 교체와 모니터링 재시작이 함께 일어나므로 `terraform plan` 으로 범위를 먼저 확인한다.
+**apply 는 plan 을 본 뒤에 한다.** `apply.sh` 는 `-auto-approve` 로 돈다. 공유 템플릿(`common-bootstrap.sh`, alloy 설정)을 고치면 모니터링 재시작이 함께 일어나고, 배치 서버는 다음 배포가 새 템플릿으로 교체하므로 `terraform plan` 으로 범위를 먼저 확인한다.
 
 ## 스크립트
 

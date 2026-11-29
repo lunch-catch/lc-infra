@@ -223,6 +223,8 @@ data "aws_iam_policy_document" "deploy" {
 
     actions = [
       "autoscaling:SetDesiredCapacity",
+      # API 서버가 최대(3)까지 늘어 있으면 배포 동안만 최대를 하나 올렸다가 되돌린다 (deploy.sh 4번, #255)
+      "autoscaling:UpdateAutoScalingGroup",
       # 배포 동안 스케일링 알람을 멈춘다. 저부하면 스케일 인이 올린 desired 를 바로 되돌린다 (deploy.sh 4번)
       "autoscaling:SuspendProcesses",
       "autoscaling:ResumeProcesses",
@@ -246,8 +248,9 @@ data "aws_iam_policy_document" "deploy" {
    * 같은 조건을 걸면 실제 호출이 AccessDenied 로 막힌다. 배포 9단계가 여기서 죽었다.
    * IAM 시뮬레이터는 태그 컨텍스트를 사람이 넣어 주므로 allowed 로 나와 차이가 드러나지 않는다.
    *
-   * 대신 범위는 좁게 유지된다. 이 계정에는 ASG 가 하나뿐이고,
-   * 이 역할은 lc-backend 의 main 브랜치에서만 맡을 수 있다.
+   * 대신 범위는 좁게 유지된다. 이 계정의 ASG 는 이 프로젝트의 API 서버와 배치 서버 둘뿐이고,
+   * 이 역할은 lc-backend 의 main 브랜치에서만 맡을 수 있다. 배포는 두 ASG 모두에서 새 인스턴스를 먼저 띄운 뒤
+   * 옛 인스턴스를 이 권한으로 내린다(deploy.sh 9번, 10번).
    */
   statement {
     sid       = "TerminateRolledInstance"
@@ -257,8 +260,8 @@ data "aws_iam_policy_document" "deploy" {
   }
 
   /*
-   * 배치 인스턴스를 교체하는 데 쓴다.
-   * 배치는 ASG 밖이라 desired 로 다룰 수 없고, SSM 으로 서비스를 재시작한다.
+   * 인스턴스 안에서 확인하는 데 쓴다. API 서버의 스모크(deploy.sh 6번), 배치 서버의 준비 점검(0-1번, 10번)이다.
+   * 배치 서버는 ALB 대상이 아니라 8081 의 readiness 를 인스턴스 안에서 찌른다(#253).
    * 대상을 이 프로젝트의 인스턴스로 좁힌다.
    */
   statement {

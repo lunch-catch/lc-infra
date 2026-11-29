@@ -232,12 +232,11 @@ resource "aws_launch_template" "app" {
  * desired_capacity 를 고쳐도 ignore_changes 때문에 이미 있는 ASG 에는 안 먹는다.
  * 실제로 대수를 끌어올리는 것은 min_size 다.
  *
- * max_size 3 이 확장 상한이자 배포 여유를 겸한다. deploy.sh 가 desired + 1 로 신규를 띄우므로,
- * 3 대까지 올라간 상태에서는 배포가 막힌다. 드문 경우이고 스케일 인을 기다리면 풀린다.
- *
- * 4 로 올리지 않는 것은 정한 상한이 3 이기 때문이다 (INF-39). 커넥션이 아니다.
- * 백엔드가 앱 풀을 8 로 낮춘 뒤로 4 대도 예산에 든다. 배포 중 53 이 하드 리밋 60 안이다.
- * 배포 막힘을 풀어야 할 만큼 아프면 4 로 올릴 수 있다는 뜻이다.
+ * max_size 3 은 오토 스케일링의 상한이다 (INF-39). 커넥션이 아니라 정한 상한이다.
+ * deploy.sh 가 desired + 1 로 신규를 띄우므로, 3 대까지 늘어 있으면 배포 동안만 max 를 4 로 올렸다가
+ * 되돌린다 (#255). 그동안 스케일링 알람을 멈춰 정책이 4 까지 늘리지 않는다.
+ * 4 대일 때 커넥션은 앱 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다 (lc-backend 의 application-batch.yml).
+ * Terraform 은 max 를 3 으로 되돌리지만, 배포가 끝나면 이미 3 이라 어긋나지 않는다.
  *
  * desired_capacity 는 배포 스크립트와 정책이 조절한다. Terraform 이 되돌리면 배포가 깨진다.
  */
@@ -321,19 +320,6 @@ resource "aws_autoscaling_group" "app" {
 }
 
 /*
- * 스케일 인 때 배치가 돌고 있으면 기다린다 (OPS-1-04).
- * heartbeat_timeout 은 배치 최대 실행 시간 + 여유여야 하는데 아직 측정 전이다.
- * 부하 시험 후 실제 값으로 줄인다.
- */
-resource "aws_autoscaling_lifecycle_hook" "app_terminating" {
-  name                   = "${var.project}-drain"
-  autoscaling_group_name = aws_autoscaling_group.app.name
-  lifecycle_transition   = "autoscaling:EC2_INSTANCE_TERMINATING"
-  heartbeat_timeout      = 300
-  default_result         = "CONTINUE"
-}
-
-/*
  * 트래픽으로 앱을 늘린다.
  *
  * 스케일 인을 막지 않는다. 상시 서비스라 부하가 빠지면 내려가는 것이 맞다.
@@ -408,10 +394,9 @@ resource "aws_launch_template" "batch" {
   /*
    * AMI 변경을 무시한다.
    *
-   * 아래 ASG 는 템플릿 버전이 바뀌면 인스턴스를 교체한다. 그런데 image_id 는 most_recent 라
-   * Canonical 이 새 AMI 를 올릴 때마다 무관한 apply 가 새 버전을 만들어 배치를 갈아엎는다.
-   * 돌던 작업은 다른 배치가 이어받지만, 우리가 고친 것이 없는데 교체가 일어날 이유가 없다.
-   * 템플릿(user-data)을 고친 교체는 의도한 것이라 그대로 일어난다.
+   * image_id 는 most_recent 라, 무시하지 않으면 Canonical 이 새 AMI 를 올릴 때마다 무관한 apply 가 새 템플릿 버전을
+   * 만든다. 배치 ASG 는 버전을 숫자로 걸어, 우리가 고친 것이 없는데도 다음 배포가 새 AMI 로 갈아엎게 된다.
+   * 템플릿(user-data)을 고친 새 버전은 의도한 것이라 다음 배포가 그대로 반영한다(#253).
    */
   lifecycle {
     create_before_destroy = true
@@ -430,6 +415,14 @@ resource "aws_launch_template" "batch" {
  *
  * 대수는 고정이다. 스케일링 정책이 없다. 배치는 부하에 따라 늘릴 일이 없고, 늘려도 점유 경쟁만 는다.
  * 세션을 끝낼 때는 stop.sh 가 min 과 desired 를 0 으로 내리고 start.sh 가 2 로 되돌린다.
+ *
+ * 교체는 배포(deploy.sh 10번)만 한다(#253). 배포가 max 를 잠시 3 으로 올려 새 인스턴스를 먼저 띄우고,
+ * 8081 readiness 를 본 뒤 옛 것을 내리고 max 를 2 로 되돌린다. 그래서 교체 중에도 준비된 배치 서버가 2대 아래로
+ * 내려가지 않고, 그 사이 한 대가 죽어도 0대가 되지 않는다.
+ *
+ * ASG 의 instance refresh 는 두지 않는다. EC2 헬스 체크만 보고 옛 것을 내려 앱이 뜨지 않은 채 준비된 서버가
+ * 1대가 될 수 있고, max 2 에서는 새 것을 먼저 띄울 자리도 없다. 시작 템플릿(user-data)을 고치면 새 버전은
+ * 다음 배포가 교체하며 반영한다. 기다릴 수 없으면 deploy.sh 를 같은 SHA 로 다시 돌린다.
  */
 resource "aws_autoscaling_group" "batch" {
   name                = "${var.project}-batch"
@@ -449,22 +442,6 @@ resource "aws_autoscaling_group" "batch" {
   launch_template {
     id      = aws_launch_template.batch.id
     version = aws_launch_template.batch.latest_version
-  }
-
-  /*
-   * 템플릿을 고치면 한 대씩 교체한다. 버전을 $Latest 가 아니라 숫자로 걸어야 Terraform 이
-   * 바뀐 것을 알고 교체를 시작한다.
-   *
-   * 50% 는 두 대 중 한 대다. 한 대가 교체되는 동안 다른 한 대가 작업을 맡는다.
-   * 둘을 한꺼번에 내리면 그 사이 00:00 묶음이 비고 이어받을 서버도 없다.
-   */
-  instance_refresh {
-    strategy = "Rolling"
-
-    preferences {
-      min_healthy_percentage = 50
-      instance_warmup        = 180
-    }
   }
 
   /*
