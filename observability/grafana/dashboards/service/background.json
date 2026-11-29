@@ -149,7 +149,7 @@
       "keepTime": true,
       "icon": "external link",
       "tooltip": "",
-      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=wall:wall:nanoseconds:cpu:nanoseconds"
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch-api&var-profileMetricId=wall:wall:nanoseconds:cpu:nanoseconds"
     },
     {
       "title": "Profiling CPU Time (CPU 연산 시간)",
@@ -158,7 +158,7 @@
       "keepTime": true,
       "icon": "external link",
       "tooltip": "",
-      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=process_cpu:cpu:nanoseconds:cpu:nanoseconds"
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch-api&var-profileMetricId=process_cpu:cpu:nanoseconds:cpu:nanoseconds"
     },
     {
       "title": "Profiling Allocation (메모리 할당 바이트)",
@@ -167,7 +167,7 @@
       "keepTime": true,
       "icon": "external link",
       "tooltip": "",
-      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=memory:alloc_in_new_tlab_bytes:bytes::"
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch-api&var-profileMetricId=memory:alloc_in_new_tlab_bytes:bytes::"
     }
   ],
   "panels": [
@@ -592,7 +592,7 @@
                 "value": [
                   {
                     "title": "이 워커 스레드의 SQL 트레이스 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch%5C%22%20%26%26%20span.thread.name%20%3D%20%5C%22${__field.labels.thread_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D~%20%5C%22lunchcatch-api%7Clunchcatch%5C%22%20%26%26%20span.thread.name%20%3D%20%5C%22${__field.labels.thread_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
                     "targetBlank": true
                   }
                 ]

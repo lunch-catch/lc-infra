@@ -45,7 +45,8 @@ DIFF_FLOOR_SHARE = 0.05
 # 프로파일의 서비스와 그 그림 이름 앞에 붙는 말이다(#204). API 서버는 calltree/api-wall.png, 배치는 calltree/batch-wall.png 다.
 # API 서버의 앞말은 #217 부터 붙는다. 그 전의 회차 폴더는 calltree/wall.png 라 lunch-catch/lc-backend 의 진단 절이 두 이름을 다 찾는다
 # 배치 서버의 프로파일링은 lunch-catch/lc-backend#1318 부터 붙는다. 그 회차에 그 서비스가 없으면 건너뛴다
-SERVICES = {"api-": "lunchcatch", "batch-": "lunchcatch-batch"}
+# API 서버의 서비스 이름은 lunchcatch-api 다(#247). 그 전의 회차는 lunchcatch 라, 앞의 이름이 없으면 뒤의 이름을 쓴다
+SERVICES = {"api-": ("lunchcatch-api", "lunchcatch"), "batch-": ("lunchcatch-batch",)}
 PROFILES = {
     "wall": "wall:wall:nanoseconds:cpu:nanoseconds",
     "cpu": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
@@ -127,6 +128,10 @@ def main():
                 if prefix not in base_services:
                     print(f"diff {service}: 기준 회차 {args.baseline} 에 없어 건너뛴다")
                     continue
+                # 비교 화면은 두 쪽에 서비스 이름 하나만 쓴다. 기준 회차가 바꾸기 전의 이름이면 보관 파일로 이름을 맞춰 올리는 scripts/loadtest-diff.sh 가 찍는다
+                if base_services[prefix] != service:
+                    print(f"diff {service}: 기준 회차 {args.baseline} 는 서비스 이름이 {base_services[prefix]} 라 건너뛴다. scripts/loadtest-diff.sh 가 찍는다")
+                    continue
                 # 고친 함수를 주고 펼칠 함수를 주지 않았으면 그 서비스의 맨 위 진입점에서 wall 이 큰 것을 고른다(#209)
                 expand = args.expand or (top_entries(api_base, auth, service, args.run, args.frm, args.to) if args.fixed else [])
                 kinds = present_kinds(api_base, auth, service, args.run, args.frm, args.to) & \
@@ -186,7 +191,14 @@ def present_services(api_base, auth, run, frm, to, keep_app=True):
                                  data=body, headers={"Authorization": auth, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as res:
         names = set(json.load(res).get("names", []))
-    return {prefix: service for prefix, service in SERVICES.items() if (keep_app and prefix == "api-") or service in names}
+    found = {}
+    for prefix, candidates in SERVICES.items():
+        name = next((c for c in candidates if c in names), None)
+        if name:
+            found[prefix] = name
+        elif keep_app and prefix == "api-":
+            found[prefix] = candidates[0]
+    return found
 
 
 def present_kinds(api_base, auth, service, run, frm, to):
