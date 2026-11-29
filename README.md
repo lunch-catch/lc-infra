@@ -12,6 +12,12 @@
 
 ![개발 AWS 아키텍처](docs/architecture/aws-dev.png)
 
+### 부하 시험 환경
+
+![부하 시험 환경 AWS 아키텍처](docs/architecture/aws-lt.png)
+
+운영과 같은 모듈을 `envs/lt` 로 띄워 서버, DB, 캐시의 크기와 대수가 운영과 같다. 다른 것은 진입(부하 생성기가 ALB 주소를 HTTP 로 부른다), 앱 이미지(GHCR), 관측(Pyroscope)이다. 자세한 차이는 [`docs/architecture/README.md`](docs/architecture/README.md#부하-시험-환경)에 있다.
+
 그림의 draw.io 원본과 고치는 법은 [`docs/architecture/`](docs/architecture/) 에 있다.
 
 ## 한눈에 보기
