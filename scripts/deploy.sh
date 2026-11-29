@@ -205,7 +205,12 @@ raise_max() {
 on_exit() {
   rc=$?
   restore_max "$ASG" app_max_restore
-  resume_alarms
+  # max 를 되돌리지 못했으면 알람을 재개하지 않는다. 정책이 올린 max 까지 늘려 상한을 넘긴 채 남는다
+  if [ -z "$app_max_restore" ]; then
+    resume_alarms
+  else
+    log "$ASG 의 max 를 $app_max_restore 로 되돌린 뒤 손으로 resume-processes(AlarmNotification)를 돌려라"
+  fi
   restore_max "$BATCH_ASG" batch_max_restore
   if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
     log "current-sha 를 $prev_sha 로 되돌린다"
@@ -302,6 +307,9 @@ old_in_service() {
 aws autoscaling suspend-processes --auto-scaling-group-name "$ASG" \
   --scaling-processes AlarmNotification --region "$REGION"
 alarm_suspended=1
+
+# 알람을 멈추기 전에 정책이 desired 를 바꿨을 수 있어 멈춘 뒤 다시 읽는다. 교체 대수와 max 는 이 값으로 정한다
+desired=$(current_desired)
 
 # 트래픽으로 최대(3)까지 늘어 있으면 새 인스턴스가 설 자리가 없다. 배포 동안만 최대를 하나 올린다(#255).
 # 평소 오토 스케일링의 상한은 3 그대로다(INF-39). 스케일링 알람을 멈췄으므로 그동안 정책이 4 까지 늘리지 않는다.
@@ -405,18 +413,27 @@ for old in $old_ids; do
 
   # 9. 옛 인스턴스 하나를 desired 를 줄이며 내린다. desired 는 원래 대수로 돌아온다.
   #    첫 옛 인스턴스를 내리는 순간부터는 앱이 새 버전으로 넘어간 것이라 실패해도 current-sha 를 되돌리지 않는다
-  app_switched=1
+  #    종료 요청이 받아들여진 뒤에만 전환으로 본다. 요청이 실패하면 옛 인스턴스의 상태로 판단한다.
+  #    종료로 들어갔으면 받아들여진 것이고, 아니면 신규만 desired 를 줄이며 내리고 멈춘다
   log "9. [$round] 옛 인스턴스 종료 $old (desired -1)"
-  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$old" \
-    --should-decrement-desired-capacity --region "$REGION" > /dev/null
+  if ! aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$old" \
+      --should-decrement-desired-capacity --region "$REGION" > /dev/null; then
+    case "$(asg_state "$old")" in
+      None|Terminating*|Terminated) log "   종료 요청의 응답은 실패였지만 $old 는 종료로 들어갔다" ;;
+      *) abort_new "$ASG" "$new_id" "옛 인스턴스 $old 를 내리지 못했다." ;;
+    esac
+  fi
+  app_switched=1
 
   # 종료하는 동안 앱이 커넥션을 쥐므로 ASG 에서 사라질 때까지 기다린 뒤 다음 차례로 간다
   log "   $old 가 사라지기를 기다린다 (상한 ${TERMINATE_TIMEOUT}초)"
   wait_gone "$old"
 done
 
-# 최대를 먼저 되돌리고 알람을 재개한다. 알람이 먼저 살아나면 정책이 desired 를 올려 되돌릴 수 없게 된다
+# 최대를 먼저 되돌리고 알람을 재개한다. 알람이 먼저 살아나면 정책이 desired 를 올려 되돌릴 수 없게 된다.
+# 되돌리지 못했으면 배치를 늘리기 전에 멈춘다. 알람 재개는 EXIT 트랩이 max 를 되돌린 뒤에만 한다
 restore_max "$ASG" app_max_restore
+[ -z "$app_max_restore" ] || die "$ASG 의 max 를 $app_max_restore 로 되돌리지 못해 배치 교체 전에 멈춘다"
 resume_alarms
 
 # 10. 배치 서버를 교체한다(#253).
@@ -508,6 +525,14 @@ for _ in $old_batch; do
     wait_gone "$new_batch"
     break
   fi
+  # 옛 배치를 내린 뒤 남을 서버(새 배치 포함)가 want 대 모두 준비됐는지 본다. 모자라면 내리지 않고 늘린 것만 정리한다
+  remain_ready=0
+  for id in $(batch_in_service); do
+    [ "$id" = "$victim" ] && continue
+    batch_ready "$id" && remain_ready=$((remain_ready + 1))
+  done
+  [ "$remain_ready" -ge "$want" ] || abort_new "$BATCH_ASG" "$new_batch" "$victim 를 내리면 준비된 배치가 $remain_ready 대뿐이다."
+
   log "    옛 배치 종료 $victim (desired -1)"
   aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$victim" \
     --should-decrement-desired-capacity --region "$REGION" > /dev/null \
