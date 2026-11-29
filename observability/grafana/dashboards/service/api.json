@@ -149,7 +149,7 @@
       "keepTime": true,
       "icon": "external link",
       "tooltip": "",
-      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=wall:wall:nanoseconds:cpu:nanoseconds"
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch-api&var-profileMetricId=wall:wall:nanoseconds:cpu:nanoseconds"
     },
     {
       "title": "Profiling CPU Time (CPU 연산 시간)",
@@ -158,7 +158,7 @@
       "keepTime": true,
       "icon": "external link",
       "tooltip": "",
-      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=process_cpu:cpu:nanoseconds:cpu:nanoseconds"
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch-api&var-profileMetricId=process_cpu:cpu:nanoseconds:cpu:nanoseconds"
     },
     {
       "title": "Profiling Allocation (메모리 할당 바이트)",
@@ -167,7 +167,7 @@
       "keepTime": true,
       "icon": "external link",
       "tooltip": "",
-      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=memory:alloc_in_new_tlab_bytes:bytes::"
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch-api&var-profileMetricId=memory:alloc_in_new_tlab_bytes:bytes::"
     }
   ],
   "panels": [
