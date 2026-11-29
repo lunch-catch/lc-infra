@@ -95,7 +95,7 @@ gh run list -R lunch-catch/lc-backend --workflow 배포 --status success --limit
 gh run rerun <배포 run id> -R lunch-catch/lc-backend
 ```
 
-**시연 전후에는 main 에 병합하지 않는다.** 배포마다 앱 정상 대수가 약 3분 동안 1대로 줄어든다(`deploy.sh` 9번, 두 번째 구 인스턴스를 min 때문에 줄이지 못하고 교체한다).
+**시연 전후에는 main 에 병합하지 않는다.** 배포는 새 API 서버를 한 대씩 띄워 옛 서버를 한 대씩 바꾼다(`deploy.sh` 4~9번, #255). 정상 대수는 줄지 않지만, 차례마다 새 서버의 기동(약 160초)과 옛 서버의 종료 hook(최대 300초)을 기다려 2대면 약 15분, 3대면 약 23분 걸린다. 예전에는 새 서버를 한 대만 띄우고 옛 것을 모두 내려 약 3분 동안 1대였다.
 
 ## 배치 스케줄러를 끈다
 

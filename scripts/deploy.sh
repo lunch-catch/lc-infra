@@ -35,6 +35,9 @@ BACKEND_REPO="${BACKEND_REPO:-lunch-catch/lc-backend}"
 # 신규가 healthy 가 될 때까지 기다리는 상한. 실측 기동이 약 160초라(2026-10-06) 두 배 넘게 둔다.
 HEALTHY_TIMEOUT=360
 
+# 내린 옛 인스턴스가 ASG 에서 사라질 때까지 기다리는 상한. 종료 hook(app_terminating) 300초에 종료 시간을 더했다
+TERMINATE_TIMEOUT=480
+
 # 스모크로 찌를 경로다. 6번은 인스턴스 안에서, 7번은 ALB 를 거쳐 같은 경로를 본다.
 # 호스트는 정하지 않는다. ALB 주소는 재구축마다 바뀌므로 7번에서 그때 조회한다.
 # 기본값이 API 문서인 것은 lunchcatch 에서 인증 없이 열린 GET 이 그것뿐이기 때문이다.
@@ -198,22 +201,54 @@ aws ssm put-parameter --name "/$PROJECT/current-sha" --value "$SHA" \
 old_ids=$(instance_ids)
 log "3. 구 인스턴스: $old_ids"
 
-before=$(healthy_count)
 desired=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
   --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text)
 
-# 4. desired 를 하나 올린다. 신규는 2번에서 갱신한 SHA 로 뜬다.
+current_desired() {
+  aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+    --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text
+}
+
+# 그 인스턴스의 ASG 수명 상태. ASG 에서 빠졌으면 None 이다
+asg_state() {
+  aws autoscaling describe-auto-scaling-instances --instance-ids "$1" --region "$REGION" \
+    --query 'AutoScalingInstances[0].LifecycleState' --output text 2>/dev/null || echo None
+}
+
+# 대상 그룹에서 그 인스턴스가 healthy 인가
+target_healthy() {
+  [ "$(aws elbv2 describe-target-health --target-group-arn "$tg_arn" --targets "Id=$1" --region "$REGION" \
+    --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text 2>/dev/null)" = healthy ]
+}
+
+# ASG 에 남아 서비스 중인 구 인스턴스. 종료 대기(Terminating:Wait)는 대상 그룹에서 빠졌으므로 세지 않는다.
+old_in_service() {
+  local id
+  for id in $old_ids; do
+    case "$(asg_state "$id")" in None|Terminating*|Terminated) ;; *) echo "$id" ;; esac
+  done
+}
+
+# 4. 새 인스턴스를 한 대씩 띄워 옛 인스턴스를 한 대씩 바꾼다(#255).
+#
+#    차례마다 desired 를 하나 올려 새 인스턴스를 띄우고(2번에서 갱신한 SHA 로 뜬다), healthy 와 스모크를 본 뒤
+#    옛 인스턴스 하나를 desired 를 줄이며 내린다. 그래서 배포 내내 healthy 가 원래 대수 아래로 내려가지 않는다.
+#    예전에는 새 인스턴스를 한 대만 띄우고 옛 것을 모두 내려, 마지막 옛 것을 min 때문에 줄이지 않고 내린 뒤
+#    ASG 가 채우는 약 3분 동안 healthy 가 1대였다. 3대에서 배포하면 3대가 1대로 줄었다.
+#
+#    옛 인스턴스를 내리면 종료 hook(app_terminating, 300초) 동안 대상 그룹에서는 빠지지만 앱은 살아 DB 커넥션을 쥔다.
+#    그래서 그 인스턴스가 ASG 에서 사라진 뒤 다음 차례로 간다. 앱 프로세스는 어느 때든 원래 대수 + 1 을 넘지 않아,
+#    3대에서도 커넥션이 앱 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다. 대신 차례마다 기동(약 160초)과 hook 을 기다린다.
 #
 #    그 전에 스케일링 알람을 멈춘다. 트래픽이 적으면 대상 추적의 스케일 인 알람이 늘 ALARM 이라,
 #    올린 desired 를 정책이 곧바로 min 으로 되돌려 신규가 뜨지 않는다 (2026-10-08 실제로 그랬다).
-#    9번에서 desired 를 원래대로 돌린 뒤 재개한다. 실패로 끝나도 on_exit 가 재개한다.
+#    끝나면 재개한다. 실패로 끝나도 on_exit 가 재개한다.
 aws autoscaling suspend-processes --auto-scaling-group-name "$ASG" \
   --scaling-processes AlarmNotification --region "$REGION"
 alarm_suspended=1
 
 # 트래픽으로 최대(3)까지 늘어 있으면 새 인스턴스가 설 자리가 없다. 배포 동안만 최대를 하나 올린다(#255).
 # 평소 오토 스케일링의 상한은 3 그대로다(INF-39). 스케일링 알람을 멈췄으므로 그동안 정책이 4 까지 늘리지 않는다.
-# 커넥션은 API 서버 4대에서 API 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다(lc-backend 의 application-batch.yml).
 app_max=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
   --region "$REGION" --query 'AutoScalingGroups[0].MaxSize' --output text)
 if [ "$((desired + 1))" -gt "$app_max" ]; then
@@ -223,71 +258,12 @@ if [ "$((desired + 1))" -gt "$app_max" ]; then
   app_max_restore="$app_max"
 fi
 
-log "4. desired $desired -> $((desired + 1))"
-aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" \
-  --desired-capacity "$((desired + 1))" --region "$REGION"
-
-# 5. 신규가 healthy 가 될 때까지 기다린다.
-log "5. healthy 대기 (상한 ${HEALTHY_TIMEOUT}초)"
-deadline=$(( $(date +%s) + HEALTHY_TIMEOUT ))
-while [ "$(healthy_count)" -le "$before" ]; do
-  if [ "$(date +%s)" -ge "$deadline" ]; then
-    log "실패. 신규가 healthy 가 되지 않았다. 구 버전은 그대로 서비스 중이다."
-    log "desired 를 되돌린다."
-    aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" \
-      --desired-capacity "$desired" --region "$REGION"
-    exit 1
-  fi
-  sleep 10
-done
-log "   healthy $(healthy_count)"
-
-# 6, 7. 스모크 테스트.
-#      신규 인스턴스를 지목해 찌르고 도메인으로도 찌른다.
-#      지목하는 이유는 ALB 를 거치면 어느 인스턴스가 답했는지 알 수 없기 때문이다.
-#
-#      인스턴스 안에서 돌린다. 이 스크립트는 GitHub Actions 러너에서 도는데
-#      러너는 VPC 밖이라 사설 IP 에 닿지 못하고, 보안 그룹도 8081 을 ALB 와 모니터링에만 연다.
-#      밖에서 찌를 방법이 없으므로 SSM 으로 명령을 보내 localhost 를 찌르게 한다.
-#
-#      8080 을 본다. 8081 readiness 는 ALB 헬스체크가 이미 보고 있어(5번이 그것을 기다린다)
-#      같은 것을 두 번 확인하는 셈이고, 실제로 요청을 받는 포트는 8080 이다.
-new_ids=$(comm -13 <(echo "$old_ids" | tr '\t' '\n' | sort) <(instance_ids | tr '\t' '\n' | sort))
-for id in $new_ids; do
-  log "6. 스모크 (인스턴스 안에서) $id"
-  smoke_cmd=$(aws ssm send-command \
-    --instance-ids "$id" \
-    --document-name AWS-RunShellScript \
-    --region "$REGION" \
-    --parameters "commands=[\"curl -fsS --max-time 5 http://localhost:8080$SMOKE_PATH > /dev/null\"]" \
-    --query 'Command.CommandId' --output text)
-
-  smoke_status=Pending
-  for _ in $(seq 1 20); do
-    sleep 3
-    smoke_status=$(aws ssm get-command-invocation --command-id "$smoke_cmd" \
-      --instance-id "$id" --region "$REGION" --query 'Status' --output text 2>/dev/null || echo Pending)
-    case "$smoke_status" in Success|Failed|TimedOut|Cancelled) break ;; esac
-  done
-
-  if [ "$smoke_status" != "Success" ]; then
-    log "실패($smoke_status). 신규만 종료하고 구 버전을 유지한다."
-    aws ssm get-command-invocation --command-id "$smoke_cmd" --instance-id "$id" \
-      --region "$REGION" --query 'StandardErrorContent' --output text 2>/dev/null || true
-    aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$id" \
-      --should-decrement-desired-capacity --region "$REGION" > /dev/null
-    exit 1
-  fi
-done
-
-# 7. ALB 를 경유해 한 번 더 찌른다. 6번이 인스턴스 직접이라 경로 전체를 보지 못한다.
+# 7번 스모크(ALB 경유)에 쓸 주소다.
 #
 # 주소를 밖에서 받지 않고 여기서 조회한다.
 # ALB 를 다시 만들면 DNS 이름이 바뀌는데, 그 값을 GitHub 변수에 박아 두면
 # 재구축마다 사람이 고쳐야 하고 안 고치면 여기서 호스트가 풀리지 않아 배포가 죽는다.
 # 배포 역할에 elasticloadbalancing:DescribeLoadBalancers 가 이미 있어 그냥 물어보면 된다.
-#
-# 밖에서 정하는 것은 경로뿐이다. 경로는 재구축과 무관하게 안정적이다.
 #
 # 도메인이 있으면 그 주소로 HTTPS 를 찌른다. 그때 80 은 443 으로 리다이렉트하는데, curl -f 는
 # 301 을 성공으로 본다. ALB 주소로 계속 찌르면 앱이 죽어 있어도 스모크가 통과한다.
@@ -301,74 +277,99 @@ else
     --region "$REGION" --query 'LoadBalancers[0].DNSName' --output text)
   smoke_url="http://$alb_dns$SMOKE_PATH"
 fi
-log "7. 스모크 (ALB 경유) $smoke_url"
-curl -fsS --max-time 10 "$smoke_url" > /dev/null
 
-# 9. 3번에서 기록한 구 인스턴스만 종료한다.
-#    desired 를 함께 줄여 원래 대수로 돌아간다.
-#
-#    줄이면 min 아래가 되는 마지막 구 인스턴스는 줄이지 않고 종료한다. AWS 가 min 아래로의 감소를
-#    거부하기 때문이다. 그러면 ASG 가 빈 자리를 채우는데, 2번에서 current-sha 를 갱신했으므로 새 버전이다.
-#    예전에는 이 거부를 "이미 없다" 로 읽고 넘어가 구 버전이 한 대 남은 채 완료로 보고될 수 있었다
-#    (2026-10-08. 그때는 AZ 균형 맞추기가 우연히 그 인스턴스를 지웠다).
-#
-#    그 인스턴스가 이미 없을 수 있다. 구 버전이 unhealthy 인 상태로 배포를 시작하면
-#    (재구축 직후 current-sha 가 bootstrap 이라 이미지를 못 받는 경우가 그렇다)
-#    ASG 가 5번 대기 중에 자기 판단으로 먼저 교체해 버린다.
-#    그때 뜬 교체분은 이미 새 이미지라 지울 이유가 없고, 4번에서 올린 desired 만 되돌린다.
-min_size=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
-  --region "$REGION" --query 'AutoScalingGroups[0].MinSize' --output text)
+round=0
+for old in $old_ids; do
+  round=$((round + 1))
 
-current_desired() {
-  aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
-    --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text
-}
+  # 그새 ASG 가 이 옛 인스턴스를 먼저 바꿨으면(구 버전이 unhealthy 인 채로 배포를 시작한 경우) 채운 것은 이미 새 SHA 다
+  case "$(asg_state "$old")" in
+    None|Terminating*|Terminated) log "4. [$round] $old 이미 없다. ASG 가 먼저 교체했다"; continue ;;
+  esac
 
-# ASG 에 남아 서비스 중인 구 인스턴스. 종료 대기(Terminating:Wait)는 대상 그룹에서 빠졌으므로 세지 않는다.
-old_in_service() {
-  local id state
-  for id in $old_ids; do
-    state=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$id" --region "$REGION" \
-      --query 'AutoScalingInstances[0].LifecycleState' --output text 2>/dev/null || echo None)
-    case "$state" in None|Terminating*|Terminated) ;; *) echo "$id" ;; esac
-  done
-}
+  before_ids=$(instance_ids)
+  log "4. [$round] desired $desired -> $((desired + 1))"
+  aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" \
+    --desired-capacity "$((desired + 1))" --region "$REGION"
 
-app_switched=1
-for id in $old_ids; do
-  state=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$id" --region "$REGION" \
-    --query 'AutoScalingInstances[0].LifecycleState' --output text 2>/dev/null || echo None)
-  case "$state" in
-    None|Terminating*|Terminated)
-      log "9. $id 이미 없다. ASG 가 먼저 교체했다"
-      if [ "$(current_desired)" -gt "$desired" ]; then
-        log "   desired 만 $desired 로 되돌린다"
+  # 5. 새 인스턴스가 대상 그룹에서 healthy 가 될 때까지 기다린다.
+  log "5. [$round] healthy 대기 (상한 ${HEALTHY_TIMEOUT}초)"
+  deadline=$(( $(date +%s) + HEALTHY_TIMEOUT ))
+  new_id=""
+  while :; do
+    [ -n "$new_id" ] || new_id=$(comm -13 <(echo "$before_ids" | tr '\t' '\n' | sort) <(instance_ids | tr '\t' '\n' | sort) | head -1)
+    if [ -n "$new_id" ] && target_healthy "$new_id"; then
+      break
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      log "실패. 새 인스턴스가 healthy 가 되지 않았다. 옛 인스턴스는 그대로 서비스 중이다."
+      if [ -n "$new_id" ]; then
+        aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_id" \
+          --should-decrement-desired-capacity --region "$REGION" > /dev/null
+      else
         aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" \
           --desired-capacity "$desired" --region "$REGION"
       fi
-      continue ;;
-  esac
+      exit 1
+    fi
+    sleep 10
+  done
+  log "   healthy $new_id"
 
-  if [ "$(current_desired)" -gt "$min_size" ]; then
-    log "9. 구 인스턴스 종료 $id (desired -1)"
-    aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$id" \
+  # 6. 스모크(인스턴스 안에서).
+  #    신규 인스턴스를 지목해 찌른다. ALB 를 거치면 어느 인스턴스가 답했는지 알 수 없기 때문이다.
+  #
+  #    인스턴스 안에서 돌린다. 이 스크립트는 GitHub Actions 러너에서 도는데
+  #    러너는 VPC 밖이라 사설 IP 에 닿지 못하고, 보안 그룹도 8081 을 ALB 와 모니터링에만 연다.
+  #    밖에서 찌를 방법이 없으므로 SSM 으로 명령을 보내 localhost 를 찌르게 한다.
+  #
+  #    8080 을 본다. 8081 readiness 는 ALB 헬스체크가 이미 보고 있어(5번이 그것을 기다린다)
+  #    같은 것을 두 번 확인하는 셈이고, 실제로 요청을 받는 포트는 8080 이다.
+  log "6. [$round] 스모크 (인스턴스 안에서) $new_id"
+  smoke_cmd=$(aws ssm send-command \
+    --instance-ids "$new_id" \
+    --document-name AWS-RunShellScript \
+    --region "$REGION" \
+    --parameters "commands=[\"curl -fsS --max-time 5 http://localhost:8080$SMOKE_PATH > /dev/null\"]" \
+    --query 'Command.CommandId' --output text)
+
+  smoke_status=Pending
+  for _ in $(seq 1 20); do
+    sleep 3
+    smoke_status=$(aws ssm get-command-invocation --command-id "$smoke_cmd" \
+      --instance-id "$new_id" --region "$REGION" --query 'Status' --output text 2>/dev/null || echo Pending)
+    case "$smoke_status" in Success|Failed|TimedOut|Cancelled) break ;; esac
+  done
+
+  if [ "$smoke_status" != "Success" ]; then
+    log "실패($smoke_status). 신규만 종료하고 옛 인스턴스를 유지한다."
+    aws ssm get-command-invocation --command-id "$smoke_cmd" --instance-id "$new_id" \
+      --region "$REGION" --query 'StandardErrorContent' --output text 2>/dev/null || true
+    aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_id" \
       --should-decrement-desired-capacity --region "$REGION" > /dev/null
-  else
-    log "9. 구 인스턴스 종료 $id (desired 가 min $min_size 이라 줄이지 않는다. ASG 가 새 버전으로 채운다)"
-    aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$id" \
-      --no-should-decrement-desired-capacity --region "$REGION" > /dev/null
+    exit 1
   fi
-done
 
-# 채운 인스턴스가 붙을 때까지 기다린다. 이 구간에 healthy 가 하나 모자랄 수 있으나 서비스는 이어진다.
-final_desired=$(current_desired)
-log "9. healthy $final_desired 대기 (상한 ${HEALTHY_TIMEOUT}초)"
-deadline=$(( $(date +%s) + HEALTHY_TIMEOUT ))
-while [ "$(healthy_count)" -lt "$final_desired" ]; do
-  if [ "$(date +%s)" -ge "$deadline" ]; then
-    die "채운 인스턴스가 healthy 가 되지 않았다. healthy $(healthy_count) / desired $final_desired. 구 버전은 이미 내렸다"
+  # 7. ALB 를 경유해 한 번 더 찌른다. 6번이 인스턴스 직접이라 경로 전체를 보지 못한다. 첫 차례에만 본다
+  if [ "$round" = 1 ]; then
+    log "7. 스모크 (ALB 경유) $smoke_url"
+    curl -fsS --max-time 10 "$smoke_url" > /dev/null
   fi
-  sleep 10
+
+  # 9. 옛 인스턴스 하나를 desired 를 줄이며 내린다. desired 는 원래 대수로 돌아온다.
+  #    첫 옛 인스턴스를 내리는 순간부터는 앱이 새 버전으로 넘어간 것이라 실패해도 current-sha 를 되돌리지 않는다
+  app_switched=1
+  log "9. [$round] 옛 인스턴스 종료 $old (desired -1)"
+  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$old" \
+    --should-decrement-desired-capacity --region "$REGION" > /dev/null
+
+  # 종료 hook 동안 앱이 커넥션을 쥐므로 ASG 에서 사라질 때까지 기다린 뒤 다음 차례로 간다
+  log "   $old 가 사라지기를 기다린다 (상한 ${TERMINATE_TIMEOUT}초)"
+  deadline=$(( $(date +%s) + TERMINATE_TIMEOUT ))
+  while case "$(asg_state "$old")" in None|Terminated) false ;; *) true ;; esac; do
+    [ "$(date +%s)" -lt "$deadline" ] || die "$old 가 ${TERMINATE_TIMEOUT}초 안에 사라지지 않았다. 새 인스턴스 $new_id 는 서비스 중이다"
+    sleep 10
+  done
 done
 
 resume_alarms
