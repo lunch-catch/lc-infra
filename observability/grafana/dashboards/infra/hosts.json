@@ -198,7 +198,8 @@
                 "value": 58
               }
             ]
-          }
+          },
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
         "overrides": []
       },
@@ -236,7 +237,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
         "overrides": []
       },

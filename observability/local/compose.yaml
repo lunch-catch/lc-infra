@@ -144,13 +144,19 @@ services:
       - /:/host:ro
     command: [--path.rootfs=/host]
 
-  # 맥의 Docker Desktop 에서는 컨테이너 이름을 읽지 못해 컨테이너 메모리 패널이 빈다
+  # 컨테이너 이름(name 라벨)은 cadvisor 의 Docker 수집기가 단다. 없으면 호스트 대시보드의 컨테이너 CPU 와 메모리 패널이 빈다.
+  # Mac 의 Docker Desktop 에서는 운영과 같은 v0.55.1 의 Docker 수집기가 뜨지 못한다. 이 판은 Docker API 와 함께
+  # containerd 소켓을 요구하는데, Docker Desktop 은 Docker 가 쓰는 containerd 소켓을 밖으로 내주지 않는다.
+  # 그래서 로컬만 Docker API 만 쓰는 v0.49.1 을 쓴다. 컨테이너 라벨을 지표마다 붙이지 않아 시계열이 부풀지 않게 한다
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
     privileged: true
+    command: [--store_container_labels=false]
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
+      # /var/run 을 통째로 넘겨도 그 안에 Docker 소켓이 없다(Mac 쪽 경로를 가리키는 링크다). 따로 넘긴다
+      - /var/run/docker.sock:/var/run/docker.sock:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
 
