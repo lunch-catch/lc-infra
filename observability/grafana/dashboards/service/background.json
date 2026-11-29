@@ -159,6 +159,15 @@
       "icon": "external link",
       "tooltip": "",
       "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=process_cpu:cpu:nanoseconds:cpu:nanoseconds"
+    },
+    {
+      "title": "Profiling Allocation (메모리 할당 바이트)",
+      "type": "link",
+      "targetBlank": false,
+      "keepTime": true,
+      "icon": "external link",
+      "tooltip": "",
+      "url": "/a/grafana-pyroscope-app/explore?explorationType=flame-graph&var-dataSource=pyroscope&var-serviceName=lunchcatch&var-profileMetricId=memory:alloc_in_new_tlab_bytes:bytes::"
     }
   ],
   "panels": [

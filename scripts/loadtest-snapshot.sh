@@ -26,17 +26,18 @@
 #     traces.txt                      고른 트레이스 목록. 번호가 traces/ 의 폴더 번호다
 #     dashboards/2._서비스/2._API.png
 #     traces/01-api-v1-feed/          trace.png, logs.png, logs.txt
-#     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png)
+#     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png).
+#                                   종류는 wall, cpu, alloc 이다. alloc(메모리 할당)은 #241 부터 뜬 회차에만 있다
 #     calltree/batch-wall.png, ...  진단 회차에 배치 프로파일(lunchcatch-batch)이 있을 때만(lc-infra #204)
 #     diff/api-wall.png, ...        진단 회차에 --baseline 을 주었을 때만. 배치는 diff/batch-*.png, 기준 회차에도 배치가 있을 때만
 #     redis.txt                       진단 회차만
 #     metrics.json.gz, logs.jsonl.gz  진단 회차만. 회차 구간의 지표와 경고, 오류 로그 원본(lc-infra #203)
 #     traces/*/trace.json             진단 회차만. 고른 트레이스의 Tempo 원본
-#     diag-v1-run1-profile.tar.gz     진단 회차에 프로파일이 있을 때만. cpu 와 wall 의 10초 묶음(folded)과 manifest.json(lc-infra #199).
+#     diag-v1-run1-profile.tar.gz     진단 회차에 프로파일이 있을 때만. cpu, wall, alloc 의 10초 묶음(folded)과 manifest.json(lc-infra #199, #241).
 #                                     --diag 의 이름에서 끝의 -profile 을 떼고 diag- 와 -profile.tar.gz 를 붙인다
 #   --diag <회차>      진단 회차(트레이싱이나 프로파일링을 켠 회차)를 찍는다. 회차 이름은 프로파일의 run 라벨이다.
 #                      대시보드는 측정 회차와 같은 목록(모든 계층, --domain 을 주면 도메인 폴더에서 그 도메인만)을 렌더러로 찍는다(lc-infra #201).
-#                      화면에는 프로파일링 비용이 섞여 측정 회차와 견주지 않는다. Call Tree(wall, cpu)와 트레이스 화면은 브라우저 자동화(scripts/diag-capture)로 찍는다.
+#                      화면에는 프로파일링 비용이 섞여 측정 회차와 견주지 않는다. Call Tree(wall, cpu, alloc)와 트레이스 화면은 브라우저 자동화(scripts/diag-capture)로 찍는다.
 #                      회차 이름이 진단 회차 폴더 이름이 된다(lc-infra #106, #191)
 #                      회차 구간의 Redis 명령별 호출 수, 서버 평균, 서버 p99 와 느린 명령 건수를 redis.txt 로 남긴다(lc-infra #116)
 #                      회차의 프로파일을 Pyroscope 에서 10초 묶음 그대로 꺼내 파일 하나로 남긴다(lc-infra #199).
@@ -49,8 +50,8 @@
 #                      트레이스 화면을 찍으려고 이 기계에 Docker 가 떠 있어야 한다
 #   --no-traces        트레이스를 고르지도 찍지도 않는다. Tempo 가 없는 환경은 주지 않아도 건너뛴다
 #   --baseline <회차> --baseline-from <ms> --baseline-to <ms>
-#                      --diag 와 함께 준다. 고치기 전 진단 회차를 기준으로 이 회차를 견준 Diff flame graph(wall, cpu)를
-#                      diff/{api|batch}-{wall|cpu}.png 로 찍는다. 두 회차의 조건(부하, 데이터 규모, 구간 길이)이 같아야 견줄 수 있다(lc-infra #115).
+#                      --diag 와 함께 준다. 고치기 전 진단 회차를 기준으로 이 회차를 견준 Diff flame graph(wall, cpu, alloc)를
+#                      diff/{api|batch}-{wall|cpu|alloc}.png 로 찍는다. alloc 은 두 회차에 다 있을 때만 찍는다. 두 회차의 조건(부하, 데이터 규모, 구간 길이)이 같아야 견줄 수 있다(lc-infra #115).
 #                      --expand 도 주면 나눈 보기 대신 Diff 의 Call Tree 를 전체 폭으로 그 함수부터 몫이 많이 변한 갈래만 펼쳐 찍는다.
 #                      같은 코드로 잰 두 회차도 표본이 적으면 wall 의 몫이 10%p 넘게 흔들린다. Diff 하나로 판정하지 않고 측정 회차의 수치와 함께 본다
 #   --fixed <함수>     --baseline 과 함께 준다. --expand 를 주지 않으면 Call Tree 맨 위 진입점에서 wall 이 큰 3개를 펼친다(lc-infra #209). 그 버전에서 고친 함수다. 여러 번 줄 수 있다. Diff 의 Call Tree 에서 몫이 거의
