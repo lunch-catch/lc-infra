@@ -148,6 +148,8 @@ prev_sha=$(aws ssm get-parameter --name "/$PROJECT/current-sha" --region "$REGIO
   --query 'Parameter.Value' --output text 2>/dev/null || true)
 app_switched=0
 alarm_suspended=0
+# 4번에서 최대를 올렸으면 원래 값이다. 비어 있으면 올리지 않은 것이다
+app_max_restore=""
 
 resume_alarms() {
   [ "$alarm_suspended" = 1 ] || return 0
@@ -156,9 +158,28 @@ resume_alarms() {
   alarm_suspended=0
 }
 
+# 4번에서 올린 API 서버 ASG 의 최대를 되돌린다(#255). desired 가 아직 원래 최대보다 크면 AWS 가 거절하므로
+# 그때는 손으로 되돌리게 남긴다
+restore_app_max() {
+  [ -n "$app_max_restore" ] || return 0
+  local now
+  now=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+    --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text)
+  if [ "$now" -le "$app_max_restore" ]; then
+    aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" \
+      --max-size "$app_max_restore" --region "$REGION" \
+      && log "   API 서버 ASG max 를 $app_max_restore 로 되돌렸다" \
+      || log "API 서버 ASG max 되돌리기 실패. 손으로 max $app_max_restore 로 되돌려라"
+    app_max_restore=""
+  else
+    log "desired $now 가 max $app_max_restore 보다 커 되돌리지 않았다. desired 가 줄면 손으로 max $app_max_restore 로 되돌려라"
+  fi
+}
+
 on_exit() {
   rc=$?
   resume_alarms
+  restore_app_max
   if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
     log "current-sha 를 $prev_sha 로 되돌린다"
     aws ssm put-parameter --name "/$PROJECT/current-sha" --value "$prev_sha" \
@@ -189,6 +210,18 @@ desired=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-name
 aws autoscaling suspend-processes --auto-scaling-group-name "$ASG" \
   --scaling-processes AlarmNotification --region "$REGION"
 alarm_suspended=1
+
+# 트래픽으로 최대(3)까지 늘어 있으면 새 인스턴스가 설 자리가 없다. 배포 동안만 최대를 하나 올린다(#255).
+# 평소 오토 스케일링의 상한은 3 그대로다(INF-39). 스케일링 알람을 멈췄으므로 그동안 정책이 4 까지 늘리지 않는다.
+# 커넥션은 API 서버 4대에서 API 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다(lc-backend 의 application-batch.yml).
+app_max=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
+  --region "$REGION" --query 'AutoScalingGroups[0].MaxSize' --output text)
+if [ "$((desired + 1))" -gt "$app_max" ]; then
+  log "4. API 서버가 max $app_max 까지 늘어 있다. 배포 동안 max 를 $((desired + 1)) 로 올린다"
+  aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" \
+    --max-size "$((desired + 1))" --region "$REGION"
+  app_max_restore="$app_max"
+fi
 
 log "4. desired $desired -> $((desired + 1))"
 aws autoscaling set-desired-capacity --auto-scaling-group-name "$ASG" \
@@ -339,6 +372,7 @@ while [ "$(healthy_count)" -lt "$final_desired" ]; do
 done
 
 resume_alarms
+restore_app_max
 
 # 10. 배치 서버를 교체한다(#253).
 #

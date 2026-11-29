@@ -223,6 +223,8 @@ data "aws_iam_policy_document" "deploy" {
 
     actions = [
       "autoscaling:SetDesiredCapacity",
+      # API 서버가 최대(3)까지 늘어 있으면 배포 동안만 최대를 하나 올렸다가 되돌린다 (deploy.sh 4번, #255)
+      "autoscaling:UpdateAutoScalingGroup",
       # 배포 동안 스케일링 알람을 멈춘다. 저부하면 스케일 인이 올린 desired 를 바로 되돌린다 (deploy.sh 4번)
       "autoscaling:SuspendProcesses",
       "autoscaling:ResumeProcesses",
