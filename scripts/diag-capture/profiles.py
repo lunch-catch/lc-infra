@@ -30,10 +30,12 @@ import urllib.request
 
 # 프로파일의 서비스다. 앱은 lunchcatch, 배치는 lunchcatch-batch 다(#204). 배치 서버의 프로파일링은 lunch-catch/lc-backend#1318 부터 붙는다
 SERVICES = ("lunchcatch", "lunchcatch-batch")
-# 종류마다 Pyroscope 의 프로파일 종류와 보낼 때의 초당 표본 수다. 표본 수는 PROFILE_SH 의 send 와 같아야 한다
+# 종류마다 Pyroscope 의 프로파일 종류, 보낼 때의 초당 표본 수, 보낼 이름의 끝말, 단위다. PROFILE_SH 의 send 와 같아야 한다.
+# 할당(#241)은 표본 수가 아니라 할당한 바이트라 초당 표본 수가 없다(None). 값을 바꾸지 않고 그대로 남긴다
 KINDS = {
-    "cpu": ("process_cpu:cpu:nanoseconds:cpu:nanoseconds", 100),
-    "wall": ("wall:wall:nanoseconds:cpu:nanoseconds", 20),
+    "cpu": ("process_cpu:cpu:nanoseconds:cpu:nanoseconds", 100, "cpu", "samples"),
+    "wall": ("wall:wall:nanoseconds:cpu:nanoseconds", 20, "wall", "samples"),
+    "alloc": ("memory:alloc_in_new_tlab_bytes:bytes::", None, "alloc_in_new_tlab_bytes", "bytes"),
 }
 
 
@@ -94,6 +96,8 @@ def folded(fb):
 
 
 def to_samples(stacks, rate):
+    if rate is None:
+        return {k: v for k, v in stacks.items() if v > 0}
     period = 1e9 / rate
     return {k: round(v / period) for k, v in stacks.items() if round(v / period) > 0}
 
@@ -134,7 +138,7 @@ def export(args):
     until = read_batches(os.path.join(os.path.dirname(os.path.abspath(args.out)), "profile-batches.txt"))
     for service in SERVICES:
         kinds = {}
-        for kind, (_, rate) in KINDS.items():
+        for kind, (_, rate, _, _) in KINDS.items():
             seconds = candidate_seconds(args.pyroscope, service, kind, args.run, args.from_ms, args.to_ms)
             if not seconds:
                 continue
@@ -153,7 +157,8 @@ def export(args):
                 total += n
             # 묶음의 합이 회차 전체를 한 번에 물은 합과 같아야 빠진 묶음이 없다. 반올림 탓의 작은 차이는 남는다
             kinds[kind] = {"sample_rate": rate, "batches": batches, "samples": total, "whole_samples": whole}
-            print(f"profile {service} {kind} {len(batches)} 묶음 {total} 표본 (회차 전체 {whole})")
+            unit = "표본" if rate else "바이트"
+            print(f"profile {service} {kind} {len(batches)} 묶음 {total} {unit} (회차 전체 {whole})")
         if kinds:
             manifest["services"][service] = {"kinds": kinds}
     if not files:
@@ -187,11 +192,13 @@ def restore(args):
             for kind, meta in kinds.items():
                 for b in meta["batches"]:
                     data = tar.extractfile(f"{prefix}{kind}/{b['at']}.folded").read()
-                    q = urllib.parse.urlencode({"name": f"{service}.{kind}{{run={run}}}", "from": b["at"], "until": b.get("until", b["at"] + 10),
-                                                "format": "folded", "sampleRate": meta["sample_rate"], "spyName": "javaspy",
-                                                "units": "samples", "aggregationType": "sum"})
+                    # 할당은 초당 표본 수가 없다. 이름의 끝말과 단위로 Pyroscope 가 메모리 할당으로 받는다
+                    _, _, suffix, units = KINDS[kind]
+                    q = urllib.parse.urlencode({"name": f"{service}.{suffix}{{run={run}}}", "from": b["at"], "until": b.get("until", b["at"] + 10),
+                                                "format": "folded", "sampleRate": meta["sample_rate"] or 100, "spyName": "javaspy",
+                                                "units": units, "aggregationType": "sum"})
                     request(args.pyroscope, "/ingest?" + q, data)
-                print(f"restore {run} {service} {kind} {len(meta['batches'])} 묶음 {meta['samples']} 표본")
+                print(f"restore {run} {service} {kind} {len(meta['batches'])} 묶음 {meta['samples']} {'표본' if meta['sample_rate'] else '바이트'}")
     return 0
 
 

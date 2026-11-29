@@ -49,7 +49,11 @@ SERVICES = {"api-": "lunchcatch", "batch-": "lunchcatch-batch"}
 PROFILES = {
     "wall": "wall:wall:nanoseconds:cpu:nanoseconds",
     "cpu": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+    # 메모리 할당이다. 값은 표본 수가 아니라 할당한 바이트다(#241)
+    "alloc": "memory:alloc_in_new_tlab_bytes:bytes::",
 }
+# 할당은 #241 부터 뜬다. 그 전의 회차나 기준에는 없어 건너뛴다. cpu 와 wall 은 없으면 지금처럼 찍다 실패하게 둔다
+OPTIONAL_PROFILES = {"alloc"}
 # Call Tree 의 표는 보이는 높이만큼의 줄만 그린다(가상 목록). 높이 제한을 풀어도 나머지 줄은 그려지지 않는다.
 # 그래서 표를 한 화면씩 내리며 찍어 한 장으로 잇는다. 표를 담은 상자에 표시를 달아 찾는다
 MARK_TABLE = """() => {
@@ -85,7 +89,11 @@ def main():
             for prefix, service in services.items():
                 # 받은 함수가 그 서비스의 진입점에 없으면 wall 이 큰 진입점을 펼친다(#221)
                 fallback = top_entries(api_base, auth, service, args.run, args.frm, args.to)
+                kinds = present_kinds(api_base, auth, service, args.run, args.frm, args.to)
                 for kind, metric in PROFILES.items():
+                    if kind in OPTIONAL_PROFILES and metric not in kinds:
+                        print(f"calltree {service} {kind}: 이 회차에 없어 건너뛴다")
+                        continue
                     path = out / "calltree" / f"{prefix}{kind}.png"
                     path.parent.mkdir(parents=True, exist_ok=True)
                     found |= capture_call_tree(page, args.grafana, service, args.run, args.frm, args.to, metric, args.expand, fallback, path)
@@ -121,7 +129,12 @@ def main():
                     continue
                 # 고친 함수를 주고 펼칠 함수를 주지 않았으면 그 서비스의 맨 위 진입점에서 wall 이 큰 것을 고른다(#209)
                 expand = args.expand or (top_entries(api_base, auth, service, args.run, args.frm, args.to) if args.fixed else [])
+                kinds = present_kinds(api_base, auth, service, args.run, args.frm, args.to) & \
+                    present_kinds(api_base, auth, service, args.baseline, args.baseline_from, args.baseline_to)
                 for kind, metric in PROFILES.items():
+                    if kind in OPTIONAL_PROFILES and metric not in kinds:
+                        print(f"diff {service} {kind}: 이 회차나 기준 회차 {args.baseline} 에 없어 건너뛴다")
+                        continue
                     path = out / "diff" / f"{prefix}{kind}.png"
                     path.parent.mkdir(parents=True, exist_ok=True)
                     capture_diff(page, args.grafana, service, args.baseline, args.baseline_from, args.baseline_to,
@@ -174,6 +187,16 @@ def present_services(api_base, auth, run, frm, to, keep_app=True):
     with urllib.request.urlopen(req, timeout=60) as res:
         names = set(json.load(res).get("names", []))
     return {prefix: service for prefix, service in SERVICES.items() if (keep_app and prefix == "api-") or service in names}
+
+
+def present_kinds(api_base, auth, service, run, frm, to):
+    # 그 회차의 그 서비스에 있는 프로파일 종류(profileTypeID)다. 할당처럼 회차에 따라 없는 종류를 가른다
+    body = json.dumps({"name": "__profile_type__", "matchers": ['{service_name="%s",run="%s"}' % (service, run)],
+                       "start": int(frm), "end": int(to)}).encode()
+    req = urllib.request.Request(api_base.rstrip("/") + "/api/datasources/proxy/uid/pyroscope/querier.v1.QuerierService/LabelValues",
+                                 data=body, headers={"Authorization": auth, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as res:
+        return set(json.load(res).get("names", []))
 
 
 # 펼칠 진입점의 수다. Call Tree 맨 위(진입점)에서 wall 이 큰 순으로 고른다. Diff 는 고친 함수를 찾을 때(#209), Call Tree 는 펼칠 함수를 받지 못했을 때(#221) 쓴다
