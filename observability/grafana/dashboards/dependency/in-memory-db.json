@@ -259,7 +259,8 @@
                 "value": 173
               }
             ]
-          }
+          },
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
         "overrides": []
       },
@@ -471,7 +472,8 @@
                 "value": 90
               }
             ]
-          }
+          },
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
         "overrides": []
       },

@@ -270,16 +270,16 @@ ASG가 인스턴스를 교체할 때 시작 템플릿의 태그가 고정되어 
   DynamoDB 잠금 테이블이 아니라 S3 네이티브 잠금을 쓴다. `backend "s3"` 블록 안에서는 변수 보간이 안 되므로 값은 `-backend-config` 로 넘긴다.
 * `INF-12-03` SSM `current-sha` 파라미터에 `ignore_changes = [value]` 가 걸려 있는가
   값은 배포 스크립트가 갱신한다. 이 줄이 없으면 다음 `apply` 가 값을 `bootstrap` 으로 되돌려 전 인스턴스가 구버전으로 기동한다.
-* `INF-12-04` 앱 ASG 에 `ignore_changes = [desired_capacity]` 가 걸려 있는가
+* `INF-12-04` API 서버 ASG 에 `ignore_changes = [desired_capacity]` 가 걸려 있는가
   배포 중 desired 가 일시적으로 desired + 1(평소 2면 3)이 되고, 오토스케일링 정책도 desired 를 바꾼다. 이 줄이 없으면 `apply` 가 배포와 확장을 되돌린다.
-* `INF-12-05` 앱 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 3, `health_check_type` `ELB` 인가
+* `INF-12-05` API 서버 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 3, `health_check_type` `ELB` 인가
   `min_size` 가 1이면 한산한 구간에 앱이 단일 장애점이다. `max_size` 3 은 확장 상한이다. 배포가 desired + 1 로 신규를 띄우므로 desired 가 상한에 닿아 있으면 배포 동안만 상한을 하나 올렸다가 되돌린다.
   2026-10 이전 기준은 0, 1, 2 였다. 오토스케일링(`INF-39`)을 넣으며 바꿨다.
 * `INF-12-06` ALB 의 `enable_deletion_protection` 이 `deletion_protection` 변수를 따르고, `envs/prod` 에 `prevent_destroy` 가 걸린 파괴 가드(`terraform_data.destroy_guard`)가 있는가
   IaC 도입으로 오히려 커진 위험이다. 잘못된 변수 파일로 destroy 를 돌리면 ALB 가 사라지고 DNS 이름이 바뀐다. AWS 쪽 삭제 보호와 Terraform 쪽 파괴 가드 두 겹으로 막는다.
   `prevent_destroy` 는 변수로 바꿀 수 없어 모듈 안에 두면 부하 시험 환경까지 묶인다. 그래서 운영 루트에 가드 하나만 둔다(lc-infra #50). 부하 시험 환경(`envs/lt`)은 `deletion_protection = false` 라 이 항목의 대상이 아니다.
 * `INF-12-07` 앱 시작 템플릿의 user-data 에 `batch` 프로필이 없는가
-  스케줄러가 배치 서버에서만 돈다는 전제가 이 문자열 하나에 걸려 있다. 앱 ASG 에 들어가면 앱 대수만큼 스케줄러가 돈다. 점유가 중복 실행은 막지만 앱이 점유 경쟁에 끼어든다.
+  스케줄러가 배치 서버에서만 돈다는 전제가 이 문자열 하나에 걸려 있다. API 서버 ASG 에 들어가면 API 서버 대수만큼 스케줄러가 돈다. 점유가 중복 실행은 막지만 API 서버가 점유 경쟁에 끼어든다.
 * `INF-12-08` 앱 시작 템플릿이 이미지 태그를 고정하지 않고 SSM 에서 읽는가
   고정하면 ASG 교체 시 최초 구축 시점 버전이 올라온다. 장애 복구가 곧 버전 롤백이 되고 혼재 구간이 무기한 지속된다.
 * `INF-12-09` 모니터링 인스턴스가 ASG 밖에 있는가

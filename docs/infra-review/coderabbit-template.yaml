@@ -120,7 +120,7 @@ reviews:
           db_backup_retention_days = 1 (무료 플랜 계정의 RDS 제약)
           도메인과 ACM 없음 (INF-12-18, INF-12-22)
           k6 부하 생성기 인스턴스와 자동 정리 스케줄
-        dev/ 와 bootstrap/ 은 별도 루트다. 12장의 앱 ASG, RDS 항목은 envs/prod 와 modules 를 본다.
+        dev/ 와 bootstrap/ 은 별도 루트다. 12장의 API 서버 ASG, RDS 항목은 envs/prod 와 modules 를 본다.
 
         prevent_destroy 는 변수로 바꿀 수 없어 모듈에 두지 않는다. 운영의 파괴 가드는 envs/prod 의
         terraform_data.destroy_guard 하나가 맡고, AWS 쪽 보호는 deletion_protection 변수 하나가 묶는다.
