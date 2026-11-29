@@ -42,7 +42,7 @@ otelcol.processor.tail_sampling "app" {
 		}
 	}
 	/*
-	 * 앞단(에이전트)이 앱 서버와 배치 서버 모두 요청과 작업 실행의 10% 만 넘긴다(lc-infra #195). 여기서 넘어온 것 가운데
+	 * 앞단(에이전트)이 API 서버와 배치 서버 모두 요청과 작업 실행의 10% 만 넘긴다(lc-infra #195). 여기서 넘어온 것 가운데
 	 * 오류, 기준을 넘은 HTTP 요청, 백그라운드 작업은 모두 남기고 나머지는 10% 만 남겨, 최종으로 앞의 셋은 10%, 나머지는 1% 가 된다.
 	 */
 	/*
@@ -136,7 +136,7 @@ otelcol.processor.tail_sampling "app" {
 		}
 	}
 	/*
-	 * 앱 서버의 백그라운드 작업(노출 저장, 서빙 로그 같은 워커)은 모두 남긴다. HTTP 요청이 아니고 기동 때의 main 스레드도 아닌 트레이스다.
+	 * API 서버의 백그라운드 작업(노출 저장, 서빙 로그 같은 워커)은 모두 남긴다. HTTP 요청이 아니고 기동 때의 main 스레드도 아닌 트레이스다.
 	 * 워커의 기준은 대기열에서 기다린 시간이라 트레이스의 길이로 가를 수 없다. 앞단이 10% 로 줄여 양이 작다.
 	 * 개발 서버는 한 프로세스가 API 와 cron 을 함께 돌려 cron 도 여기서 남는다. 배치 서버의 작업은 아래 batch-background 가 맡는다.
 	 */
@@ -227,7 +227,7 @@ otelcol.processor.tail_sampling "app" {
 	}
 }
 
-// 앱 서버에서는 LOKI_ENDPOINT 가 모니터링 서버를 가리킨다. 로컬 구성은 TEMPO_ENDPOINT 로 tempo 컨테이너를 준다
+// 애플리케이션 서버에서는 LOKI_ENDPOINT 가 모니터링 서버를 가리킨다. 로컬 구성은 TEMPO_ENDPOINT 로 tempo 컨테이너를 준다
 otelcol.exporter.otlp "tempo" {
 	client {
 		endpoint = coalesce(sys.env("TEMPO_ENDPOINT"), sys.env("LOKI_ENDPOINT")) + ":4317"

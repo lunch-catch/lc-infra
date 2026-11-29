@@ -338,7 +338,7 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#tracedroppedbeforedecision"
           description: "{{ $labels.instance }} 의 Alloy 가 테일 샘플링 판정 전에 트레이스를 버렸다. 판정 버퍼가 들어오는 트레이스에 비해 작다. 모니터링 상태 대시보드에서 버린 수와 그 서버의 요청 수를 확인하라"
 
-      # memory_limiter 가 앱 서버의 메모리를 지키려고 스팬을 거절했다(lc-infra #197)
+      # memory_limiter 가 애플리케이션 서버의 메모리를 지키려고 스팬을 거절했다(lc-infra #197)
       - alert: TraceSpansRefused
         expr: sum by (instance) (increase(otelcol_receiver_refused_spans_total{job="alloy"}[5m])) > 0
         labels:
@@ -354,7 +354,7 @@ groups:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#tempospansdiscarded"
-          description: "Tempo 가 {{ $labels.reason }} 로 스팬을 거절했다. 앱 서버의 Alloy 가 다시 보내려고 쌓는다. 모니터링 서버의 Tempo 메모리와 받는 양을 확인하라"
+          description: "Tempo 가 {{ $labels.reason }} 로 스팬을 거절했다. 애플리케이션 서버의 Alloy 가 다시 보내려고 쌓는다. 모니터링 서버의 Tempo 메모리와 받는 양을 확인하라"
 
       # Alertmanager 가 Slack 으로 알림을 보내지 못했다(lc-infra #171). 웹훅이 틀려 모든 경보를 버린 적이 있다.
       # 같은 Slack 으로 가는 이 경보도 닿지 않을 수 있지만, 다른 채널로 가는 경보와 Prometheus 화면에는 남는다

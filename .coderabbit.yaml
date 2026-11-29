@@ -137,7 +137,7 @@ reviews:
         - `INF-12-06` ALB 의 `enable_deletion_protection` 이 `deletion_protection` 변수를 따르고, `envs/prod` 에 `prevent_destroy` 가 걸린 파괴 가드(`terraform_data.destroy_guard`)가 있는가
         - `INF-12-08` 앱 시작 템플릿이 이미지 태그를 고정하지 않고 SSM 에서 읽는가
         - `INF-12-09` 모니터링 인스턴스가 ASG 밖에 있는가
-        - `INF-12-10` 앱과 배치와 모니터링이 사설 서브넷에 있고 NAT 로만 나가는가 (2026-09-23 이전 기준은 반대였다)
+        - `INF-12-10` API 서버, 배치 서버, 모니터링이 사설 서브넷에 있고 NAT 로만 나가는가 (2026-09-23 이전 기준은 반대였다)
         - `INF-12-11` 22번 포트를 여는 인바운드 규칙이 없는가
         - `INF-12-12` 보안 그룹 인바운드가 CIDR 이 아니라 보안 그룹 참조인가
         - `INF-12-13` 모든 CloudWatch 로그 그룹에 `retention_in_days` 가 있는가

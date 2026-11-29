@@ -4,7 +4,7 @@
  *   network         VPC, 서브넷, NAT, 엔드포인트, 보안 그룹
  *   data            RDS, ElastiCache
  *   edge            ALB, 인증서, DNS 레코드, 이미지 버킷과 CloudFront
- *   compute         시작 템플릿, 앱과 배치 ASG, 모니터링과 부하 생성기, ECR, IAM, 런타임 SSM 값
+ *   compute         시작 템플릿, API 서버와 배치 서버의 ASG, 모니터링과 부하 생성기, ECR, IAM, 런타임 SSM 값
  *   observability   CloudWatch 알람, SNS, 예산
  *
  * 부하 시험 환경(envs/lt)이 같은 모듈을 다른 값으로 부른다.

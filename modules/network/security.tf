@@ -158,7 +158,7 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
 }
 
 /*
- * node_exporter 와 cAdvisor 는 앱과 배치 인스턴스에도 뜬다.
+ * node_exporter 와 cAdvisor 는 API 서버와 배치 서버에도 뜬다.
  * 그 호스트의 CPU 크레딧과 컨테이너 상태를 봐야 하므로 모니터링이 여기로 긁는다.
  * 포트는 observability/README.md 가 정한다. cAdvisor 기본값 8080 은 앱과 겹쳐 8082 로 옮겼다.
  */
@@ -211,7 +211,7 @@ resource "aws_vpc_security_group_ingress_rule" "loki_from_hosts" {
   description                  = "Alloy log push"
 }
 
-// 앱과 배치 서버의 Alloy 가 테일 샘플링한 스팬을 Tempo 로 민다. 로그와 같은 방향이다(lunch-catch/lc-infra#72)
+// API 서버와 배치 서버의 Alloy 가 테일 샘플링한 스팬을 Tempo 로 민다. 로그와 같은 방향이다(lunch-catch/lc-infra#72)
 resource "aws_vpc_security_group_ingress_rule" "tempo_from_hosts" {
   for_each = {
     app   = aws_security_group.app.id
@@ -226,7 +226,7 @@ resource "aws_vpc_security_group_ingress_rule" "tempo_from_hosts" {
   description                  = "Alloy span push to Tempo"
 }
 
-// 앱 서버에 붙인 async-profiler 가 프로파일을 Pyroscope 로 민다. 로그와 같은 방향이다(lunch-catch/lc-infra#71)
+// 애플리케이션 서버에 붙인 async-profiler 가 프로파일을 Pyroscope 로 민다. 로그와 같은 방향이다(lunch-catch/lc-infra#71)
 resource "aws_vpc_security_group_ingress_rule" "pyroscope_from_hosts" {
   for_each = {
     app   = aws_security_group.app.id

@@ -11,7 +11,7 @@
 # 그라파나 비밀번호는 환경변수 GRAFANA_PASSWORD 로 받는다. 없으면 인증 없이 묻는다.
 #
 # 앱은 10초씩 떠서 그 묶음을 시작 시각(초) 한 점으로 보낸다(lunch-catch/lc-backend 의 loadtest/lib/common.sh, PROFILE_SH).
-# 그래서 묶음이 찍힌 초를 시계열 질의로 찾고, 그 초를 1ms 앞뒤로 걸친 창으로 물어 묶음 하나씩 꺼낸다. 앱 서버가 여럿이면 같은 초에 찍힌 묶음은 합쳐진다.
+# 그래서 묶음이 찍힌 초를 시계열 질의로 찾고, 그 초를 1ms 앞뒤로 걸친 창으로 물어 묶음 하나씩 꺼낸다. 애플리케이션 서버가 여럿이면 같은 초에 찍힌 묶음은 합쳐진다.
 # 시계열이 돌려주는 시각은 시작 시각을 맞추는 방식에 따라 한 칸 어긋나, 그 앞뒤 한 초도 함께 묻는다. 빈 초는 버린다.
 # 한 초 안에서 끝나는 창은 Pyroscope 가 경계를 초로 맞추며 "시작이 끝보다 늦다" 로 막기도 해서 초 경계를 걸친다.
 # 옛 질의(/pyroscope/render)는 시각을 초와 밀리초로 어림해 읽어 쓰지 않는다.
@@ -117,7 +117,7 @@ def settled_total(base, service, kind, run, start_ms, end_ms, rate, wait=15, tri
 def read_batches(path):
     # 앱이 Pyroscope 로 묶음을 보낼 때 남긴 줄이다(lunch-catch/lc-backend#1343). "batch <서비스> <종류> <from> <until>" 이다.
     # Pyroscope 는 묶음을 from 한 점에 찍고 until 은 돌려주지 않아, 원래 until 은 이 파일에서만 안다.
-    # 앱 서버 여럿이 같은 초에 보낸 묶음은 Pyroscope 안에서 합쳐져 그 가운데 가장 늦은 until 을 쓴다
+    # 애플리케이션 서버 여럿이 같은 초에 보낸 묶음은 Pyroscope 안에서 합쳐져 그 가운데 가장 늦은 until 을 쓴다
     until = {}
     try:
         lines = open(path, encoding="utf-8").read().splitlines()

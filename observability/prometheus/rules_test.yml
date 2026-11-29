@@ -744,7 +744,7 @@ tests:
         alertname: TempoSpansDiscarded
         exp_alerts:
           - exp_labels: {severity: warning, reason: rate_limited}
-            exp_annotations: {description: "Tempo 가 rate_limited 로 스팬을 거절했다. 앱 서버의 Alloy 가 다시 보내려고 쌓는다. 모니터링 서버의 Tempo 메모리와 받는 양을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#tempospansdiscarded"}
+            exp_annotations: {description: "Tempo 가 rate_limited 로 스팬을 거절했다. 애플리케이션 서버의 Alloy 가 다시 보내려고 쌓는다. 모니터링 서버의 Tempo 메모리와 받는 양을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#tempospansdiscarded"}
       # 20분에 멈춘다. 5분 뒤 해소된다
       - eval_time: 26m
         alertname: TraceDroppedBeforeDecision

@@ -121,7 +121,7 @@ services:
       - ./loki/config.yaml:/etc/loki/local-config.yaml:ro
 
   # 프로파일 저장소다. profiling 프로필이 켜진 부하 시험 환경에서만 뜬다(refresh-monitoring-env 가 정한다).
-  # 앱 서버가 붙인 async-profiler 의 결과를 받아 그라파나의 Drilldown -> Profiles 에서 본다(lunch-catch/lc-backend#1094).
+  # 애플리케이션 서버가 붙인 async-profiler 의 결과를 받아 그라파나의 Drilldown -> Profiles 에서 본다(lunch-catch/lc-backend#1094).
   pyroscope:
     image: grafana/pyroscope:2.4.0
     container_name: pyroscope
@@ -143,7 +143,7 @@ services:
     mem_limit: 256m
 
   # 추적 저장소다. tracing 프로필이 켜진 부하 시험 환경과 운영에서만 뜬다(refresh-monitoring-env 가 정한다, #177).
-  # 앱 서버의 Alloy 가 테일 샘플링한 스팬을 4317 로 받고, 그라파나가 3200 으로 묻는다(lunch-catch/lc-backend#1099).
+  # 애플리케이션 서버의 Alloy 가 테일 샘플링한 스팬을 4317 로 받고, 그라파나가 3200 으로 묻는다(lunch-catch/lc-backend#1099).
   tempo:
     image: grafana/tempo:2.10.8
     container_name: tempo
@@ -232,7 +232,7 @@ services:
     command:
       - /config/config.yml
 
-  # 이 호스트의 지표. 앱과 배치가 쓰는 것과 같은 구성이다.
+  # 이 호스트의 지표. API 서버와 배치 서버가 쓰는 것과 같은 구성이다.
   #
   # prometheus.yml 의 node 와 cadvisor 잡은 Role 을 가리지 않고 실행 중인 모든 인스턴스를 긁는다.
   # 여기에 두 익스포터가 없으면 모니터링 인스턴스만 영영 down 으로 남는다.

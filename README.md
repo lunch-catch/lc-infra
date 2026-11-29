@@ -44,10 +44,10 @@ API 서버 -> NAT Gateway -> Bedrock, Rekognition, 카카오, 토스
 
 ```
 lc-backend main 병합 -> GitHub Actions 빌드 -> ECR push -> deploy.sh
-  -> 앱 서버를 한 대 늘려 새 버전을 띄움 -> 헬스체크와 스모크 통과 -> 구 서버를 하나씩 내림 -> 배치 서버를 한 대씩 재시작
+  -> API 서버를 한 대 늘려 새 버전을 띄움 -> 헬스체크와 스모크 통과 -> 구 서버를 하나씩 내림 -> 배치 서버를 한 대씩 재시작
 ```
 
-**lc-backend `main` 에 병합하면 바로 운영에 배포된다.** 배포 중 약 3분은 앱 서버가 1대로 줄어든다. 시연이나 촬영 중에는 병합하지 않는다.
+**lc-backend `main` 에 병합하면 바로 운영에 배포된다.** 배포 중 약 3분은 API 서버가 1대로 줄어든다. 시연이나 촬영 중에는 병합하지 않는다.
 
 **장애 알림**
 
@@ -74,7 +74,7 @@ modules/         운영 AWS 리소스 정의. 아래 다섯 모듈로 나눈다
   network/         VPC, 서브넷, NAT, S3 엔드포인트, 보안 그룹
   data/            RDS, ElastiCache
   edge/            ALB, 인증서, DNS 레코드, 이미지 버킷과 CloudFront
-  compute/         시작 템플릿, 앱과 배치 ASG, 모니터링과 부하 생성기, ECR, IAM, 런타임 SSM 값, 부팅 템플릿
+  compute/         시작 템플릿, API 서버와 배치 서버의 ASG, 모니터링과 부하 생성기, ECR, IAM, 런타임 SSM 값, 부팅 템플릿
   observability/   CloudWatch 알람, SNS, 예산
 envs/            모듈을 조립하는 루트. 상태가 루트마다 따로다
   prod/            운영. 파괴 가드와 삭제 보호를 켠다
