@@ -146,6 +146,8 @@ log "1. 이미지 태그 $SHA"
 prev_sha=$(aws ssm get-parameter --name "/$PROJECT/current-sha" --region "$REGION" \
   --query 'Parameter.Value' --output text 2>/dev/null || true)
 app_switched=0
+# 옛 인스턴스의 종료 여부를 확인하지 못해 멈출 때 1. current-sha 를 되돌리지 않는다
+sha_unknown=0
 alarm_suspended=0
 # 4번(API 서버)과 10번(배치 서버)에서 최대를 올렸으면 원래 값이다. 비어 있으면 올리지 않은 것이다
 # restore_max 와 raise_max 가 변수 이름으로 읽고 쓴다(${!var}, printf -v)
@@ -212,7 +214,7 @@ on_exit() {
     log "$ASG 의 max 를 $app_max_restore 로 되돌린 뒤 손으로 resume-processes(AlarmNotification)를 돌려라"
   fi
   restore_max "$BATCH_ASG" batch_max_restore
-  if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
+  if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ "$sha_unknown" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
     log "current-sha 를 $prev_sha 로 되돌린다"
     aws ssm put-parameter --name "/$PROJECT/current-sha" --value "$prev_sha" \
       --type String --overwrite --region "$REGION" > /dev/null || log "되돌리기 실패. 손으로 고쳐라"
@@ -420,6 +422,10 @@ for old in $old_ids; do
       --should-decrement-desired-capacity --region "$REGION" > /dev/null; then
     case "$(asg_state "$old")" in
       None|Terminating*|Terminated) log "   종료 요청의 응답은 실패였지만 $old 는 종료로 들어갔다" ;;
+      # 상태를 모르면 종료가 적용됐을 수 있다. 신규를 내리면 둘 다 내려가고, current-sha 를 되돌리면 실제와 어긋난다
+      Unknown)
+        sha_unknown=1
+        die "$old 의 종료가 적용됐는지 알 수 없다. 신규 $new_id 와 current-sha 는 그대로 둔다. 손으로 $ASG 의 인스턴스와 desired 를 확인해라" ;;
       *) abort_new "$ASG" "$new_id" "옛 인스턴스 $old 를 내리지 못했다." ;;
     esac
   fi
