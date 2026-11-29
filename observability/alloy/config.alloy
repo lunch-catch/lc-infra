@@ -16,6 +16,34 @@ discovery.relabel "containers" {
 		regex         = "/(.*)"
 		target_label  = "container"
 	}
+
+	// 서버 역할이다(app, batch, dev, monitoring). 로컬처럼 Alloy 하나가 API 와 배치의 컨테이너를 함께 읽으면
+	// compose 서비스가 batch 인 컨테이너를 batch 로 둔다
+	rule {
+		target_label = "role"
+		replacement  = sys.env("INSTANCE_ROLE")
+	}
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		regex         = "batch"
+		target_label  = "role"
+		replacement   = "batch"
+	}
+
+	// 앱 컨테이너의 서비스 이름이다. 트레이스와 프로파일의 service.name 과 같게 둔다(#247).
+	// Loki 는 service_name 이 있으면 그것을 쓰고, 없으면 container 같은 라벨에서 채운다. 앱이 아닌 컨테이너는 그대로 둔다
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service", "role"]
+		regex         = "(app|app-blue|app-green|batch);batch"
+		target_label  = "service_name"
+		replacement   = "lunchcatch-batch"
+	}
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service", "role"]
+		regex         = "(app|app-blue|app-green);(app|dev)"
+		target_label  = "service_name"
+		replacement   = "lunchcatch-api"
+	}
 }
 
 loki.source.docker "containers" {
@@ -25,9 +53,9 @@ loki.source.docker "containers" {
 
 	// 배포 버전이 로그에 남아야 혼재 구간에서 구 버전과 신 버전을 가른다 (OBS-7-03).
 	// 배포마다 하나씩 늘어나므로 유한하다.
+	// role 은 위의 relabel 이 컨테이너마다 붙인다
 	labels = {
 		job     = "docker",
-		role    = sys.env("INSTANCE_ROLE"),
 		git_sha = sys.env("GIT_SHA"),
 	}
 }

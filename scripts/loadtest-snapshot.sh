@@ -26,7 +26,7 @@
 #     traces.txt                      고른 트레이스 목록. 번호가 traces/ 의 폴더 번호다
 #     dashboards/2._서비스/2._API.png
 #     traces/01-api-v1-feed/          trace.png, logs.png, logs.txt
-#     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png).
+#     calltree/api-wall.png, ...    진단 회차만. API 서버(서비스 lunchcatch-api, #247 전의 회차는 lunchcatch). #217 전에 찍은 회차는 앞말이 없다(calltree/wall.png).
 #                                   종류는 wall, cpu, alloc 이다. alloc(메모리 할당)은 #241 부터 뜬 회차에만 있다
 #     calltree/batch-wall.png, ...  진단 회차에 배치 프로파일(lunchcatch-batch)이 있을 때만(lc-infra #204)
 #     diff/api-wall.png, ...        진단 회차에 --baseline 을 주었을 때만. 배치는 diff/batch-*.png, 기준 회차에도 배치가 있을 때만
