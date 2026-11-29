@@ -35,8 +35,9 @@ BACKEND_REPO="${BACKEND_REPO:-lunch-catch/lc-backend}"
 # 신규가 healthy 가 될 때까지 기다리는 상한. 실측 기동이 약 160초라(2026-10-06) 두 배 넘게 둔다.
 HEALTHY_TIMEOUT=360
 
-# 내린 옛 인스턴스가 ASG 에서 사라질 때까지 기다리는 상한. 종료 hook(app_terminating) 300초에 종료 시간을 더했다
-TERMINATE_TIMEOUT=480
+# 내린 옛 인스턴스가 ASG 에서 사라질 때까지 기다리는 상한. 대상 그룹의 deregistration delay 30초와
+# systemd 의 종료 상한(TimeoutStopSec) 60초에 여유를 더했다
+TERMINATE_TIMEOUT=240
 
 # 스모크로 찌를 경로다. 6번은 인스턴스 안에서, 7번은 ALB 를 거쳐 같은 경로를 본다.
 # 호스트는 정하지 않는다. ALB 주소는 재구축마다 바뀌므로 7번에서 그때 조회한다.
@@ -236,9 +237,9 @@ old_in_service() {
 #    예전에는 새 인스턴스를 한 대만 띄우고 옛 것을 모두 내려, 마지막 옛 것을 min 때문에 줄이지 않고 내린 뒤
 #    ASG 가 채우는 약 3분 동안 healthy 가 1대였다. 3대에서 배포하면 3대가 1대로 줄었다.
 #
-#    옛 인스턴스를 내리면 종료 hook(app_terminating, 300초) 동안 대상 그룹에서는 빠지지만 앱은 살아 DB 커넥션을 쥔다.
+#    옛 인스턴스를 내리면 대상 그룹에서 빠진 뒤(deregistration delay 30초) 앱이 graceful shutdown 하는 동안에도 DB 커넥션을 쥔다.
 #    그래서 그 인스턴스가 ASG 에서 사라진 뒤 다음 차례로 간다. 앱 프로세스는 어느 때든 원래 대수 + 1 을 넘지 않아,
-#    3대에서도 커넥션이 앱 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다. 대신 차례마다 기동(약 160초)과 hook 을 기다린다.
+#    3대에서도 커넥션이 앱 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다. 대신 차례마다 기동(약 160초)과 종료를 기다린다.
 #
 #    그 전에 스케일링 알람을 멈춘다. 트래픽이 적으면 대상 추적의 스케일 인 알람이 늘 ALARM 이라,
 #    올린 desired 를 정책이 곧바로 min 으로 되돌려 신규가 뜨지 않는다 (2026-10-08 실제로 그랬다).
@@ -363,7 +364,7 @@ for old in $old_ids; do
   aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$old" \
     --should-decrement-desired-capacity --region "$REGION" > /dev/null
 
-  # 종료 hook 동안 앱이 커넥션을 쥐므로 ASG 에서 사라질 때까지 기다린 뒤 다음 차례로 간다
+  # 종료하는 동안 앱이 커넥션을 쥐므로 ASG 에서 사라질 때까지 기다린 뒤 다음 차례로 간다
   log "   $old 가 사라지기를 기다린다 (상한 ${TERMINATE_TIMEOUT}초)"
   deadline=$(( $(date +%s) + TERMINATE_TIMEOUT ))
   while case "$(asg_state "$old")" in None|Terminated) false ;; *) true ;; esac; do

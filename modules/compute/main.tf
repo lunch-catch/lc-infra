@@ -320,19 +320,6 @@ resource "aws_autoscaling_group" "app" {
 }
 
 /*
- * 스케일 인 때 배치가 돌고 있으면 기다린다 (OPS-1-04).
- * heartbeat_timeout 은 배치 최대 실행 시간 + 여유여야 하는데 아직 측정 전이다.
- * 부하 시험 후 실제 값으로 줄인다.
- */
-resource "aws_autoscaling_lifecycle_hook" "app_terminating" {
-  name                   = "${var.project}-drain"
-  autoscaling_group_name = aws_autoscaling_group.app.name
-  lifecycle_transition   = "autoscaling:EC2_INSTANCE_TERMINATING"
-  heartbeat_timeout      = 300
-  default_result         = "CONTINUE"
-}
-
-/*
  * 트래픽으로 앱을 늘린다.
  *
  * 스케일 인을 막지 않는다. 상시 서비스라 부하가 빠지면 내려가는 것이 맞다.
