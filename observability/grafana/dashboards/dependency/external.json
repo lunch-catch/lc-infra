@@ -183,7 +183,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum by (client_name) (rate(http_client_requests_seconds_count[$__rate_interval]))) or (label_replace(vector(0), \"client_name\", \"호출 없음\", \"\", \"\") and on() absent(http_client_requests_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(sum by (client_name) (rate(http_client_requests_seconds_count[$__rate_interval]))) or (label_replace(vector(0), \"client_name\", \"호출 없음\", \"\", \"\") and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "{{client_name}}",
           "datasource": {
             "type": "prometheus",
@@ -227,7 +227,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum by (client_name) (rate(http_client_failures_total[$__rate_interval])) / (sum by (client_name) (rate(http_client_requests_seconds_count[$__rate_interval])) > 0)) or (label_replace(vector(0), \"client_name\", \"호출 없음\", \"\", \"\") and on() absent(http_client_requests_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(sum by (client_name) (rate(http_client_failures_total[$__rate_interval])) / (sum by (client_name) (rate(http_client_requests_seconds_count[$__rate_interval])) > 0)) or (sum by (client_name) (rate(http_client_requests_seconds_count[$__rate_interval])) * 0) or (label_replace(vector(0), \"client_name\", \"호출 없음\", \"\", \"\") and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "{{client_name}}",
           "datasource": {
             "type": "prometheus",
@@ -305,7 +305,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(histogram_quantile(0.99, sum by (client_name, uri, le) (rate(http_client_requests_histogram_seconds_bucket[$__rate_interval])))) or (label_replace(label_replace(vector(0), \"client_name\", \"호출 없음\", \"\", \"\"), \"uri\", \"\", \"\", \"\") and on() absent(http_client_requests_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(histogram_quantile(0.99, sum by (client_name, uri, le) (rate(http_client_requests_histogram_seconds_bucket[$__rate_interval]))) > -Inf) or (sum by (client_name, uri) (rate(http_client_requests_histogram_seconds_bucket{le=\"+Inf\"}[$__rate_interval])) * 0) or (label_replace(label_replace(vector(0), \"client_name\", \"호출 없음\", \"\", \"\"), \"uri\", \"\", \"\", \"\") and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "{{client_name}} {{uri}}"
         }
       ]
@@ -349,7 +349,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum by (service, operation) (rate(aws_sdk_calls_seconds_count[$__rate_interval]))) or (label_replace(label_replace(vector(0), \"service\", \"호출 없음\", \"\", \"\"), \"operation\", \"\", \"\", \"\") and on() absent(aws_sdk_calls_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(sum by (service, operation) (rate(aws_sdk_calls_seconds_count[$__rate_interval]))) or (label_replace(label_replace(vector(0), \"service\", \"호출 없음\", \"\", \"\"), \"operation\", \"\", \"\", \"\") and on() absent(aws_sdk_calls_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "{{service}} {{operation}}",
           "datasource": {
             "type": "prometheus",
@@ -393,7 +393,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum by (service) (rate(aws_sdk_failures_total[$__rate_interval])) / (sum by (service) (rate(aws_sdk_calls_seconds_count[$__rate_interval])) > 0)) or (label_replace(vector(0), \"service\", \"호출 없음\", \"\", \"\") and on() absent(aws_sdk_calls_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(sum by (service) (rate(aws_sdk_failures_total[$__rate_interval])) / (sum by (service) (rate(aws_sdk_calls_seconds_count[$__rate_interval])) > 0)) or (sum by (service) (rate(aws_sdk_calls_seconds_count[$__rate_interval])) * 0) or (label_replace(vector(0), \"service\", \"호출 없음\", \"\", \"\") and on() absent(aws_sdk_calls_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "{{service}}",
           "datasource": {
             "type": "prometheus",
@@ -471,7 +471,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(histogram_quantile(0.99, sum by (service, operation, model, le) (rate(aws_sdk_calls_seconds_bucket[$__rate_interval])))) or (label_replace(label_replace(label_replace(vector(0), \"service\", \"호출 없음\", \"\", \"\"), \"operation\", \"\", \"\", \"\"), \"model\", \"\", \"\", \"\") and on() absent(aws_sdk_calls_seconds_count) and on() (max(up{job=\"app\"}) == 1))",
+          "expr": "(histogram_quantile(0.99, sum by (service, operation, model, le) (rate(aws_sdk_calls_seconds_bucket[$__rate_interval]))) > -Inf) or (sum by (service, operation, model) (rate(aws_sdk_calls_seconds_bucket{le=\"+Inf\"}[$__rate_interval])) * 0) or (label_replace(label_replace(label_replace(vector(0), \"service\", \"호출 없음\", \"\", \"\"), \"operation\", \"\", \"\", \"\"), \"model\", \"\", \"\", \"\") and on() absent(aws_sdk_calls_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
           "legendFormat": "{{service}} {{operation}} {{model}}"
         }
       ]

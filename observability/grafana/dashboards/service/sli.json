@@ -148,7 +148,7 @@
               }
             ]
           },
-          "noValue": "요청 없음"
+          "noValue": "정상 응답 없음"
         },
         "overrides": []
       },
@@ -371,6 +371,10 @@
               {
                 "id": "decimals",
                 "value": 3
+              },
+              {
+                "id": "noValue",
+                "value": "정상 응답 없음"
               }
             ]
           }
@@ -507,7 +511,7 @@
               }
             ]
           },
-          "noValue": "요청 없음"
+          "noValue": "정상 응답 없음"
         },
         "overrides": []
       },
