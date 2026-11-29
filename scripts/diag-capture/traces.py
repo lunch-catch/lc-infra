@@ -25,6 +25,9 @@ SEARCH_LIMIT = 500
 LOG_QUERY = '{{container=~"lunchcatch.*"}} |= "{trace_id}"'
 LOG_LIMIT = 1000
 FIELD_LABEL = re.compile(r"\$\{__field\.labels\.([A-Za-z_][A-Za-z0-9_]*)(?::[a-z]+)?\}")
+# 링크가 누른 점의 값(초)을 쓰는 자리다. 캡처에는 누를 점이 없어 그 줄이 구간에서 낸 가장 낮은 값으로 채운다.
+# 판정 패널은 기준을 넘은 순간에만 점을 내므로 그 값도 기준 이상이다. 최댓값으로 채우면 그보다 느린 트레이스가 거의 없어 고르지 못한다
+VALUE_RAW = "${__value.raw}"
 
 
 class Grafana:
@@ -92,12 +95,12 @@ def judges(dashboard):
         yield dashboard.get("uid", ""), panel["title"], exprs, traceql_of(links[0])
 
 
-def fill(template, labels):
+def fill(template, labels, value):
     # 링크의 ${__field.labels.X:percentencode} 를 그 줄의 라벨 값으로 채운다. TraceQL 에 넣으므로 인코딩하지 않는다
     missing = [name for name in FIELD_LABEL.findall(template) if name not in labels]
     if missing:
         return None
-    return FIELD_LABEL.sub(lambda m: labels[m.group(1)].replace('"', '\\"'), template)
+    return FIELD_LABEL.sub(lambda m: labels[m.group(1)].replace('"', '\\"'), template).replace(VALUE_RAW, repr(value))
 
 
 def span_seconds(trace):
@@ -120,12 +123,12 @@ def describe(labels, template):
 
 def pick(judged, search, top):
     """
-    judged 는 (대시보드 UID, 패널 제목, 줄의 라벨, 판정 값, 링크의 TraceQL) 들이다. 줄마다 링크의 TraceQL 로 찾아 오래 걸린 순으로 top 개 고른다.
+    judged 는 (대시보드 UID, 패널 제목, 줄의 라벨, 판정 값, 링크의 TraceQL, 구간의 가장 낮은 값) 들이다. 줄마다 링크의 TraceQL 로 찾아 오래 걸린 순으로 top 개 고른다.
     같은 트레이스가 여러 줄에 걸리면 처음 한 번만 고른다
     """
     chosen, seen = [], set()
-    for uid, title, labels, value, template in judged:
-        query = fill(template, labels)
+    for uid, title, labels, value, template, low in judged:
+        query = fill(template, labels, low)
         if query is None:
             continue
         found = sorted(search(query), key=span_seconds, reverse=True)
@@ -146,7 +149,7 @@ def pick(judged, search, top):
 
 def judge(grafana, frm, to):
     """
-    판정 패널의 식을 회차 구간 전체에서 훑어, 한 번이라도 값이 나온 줄과 그 구간의 최댓값을 돌려준다
+    판정 패널의 식을 회차 구간 전체에서 훑어, 한 번이라도 값이 나온 줄과 그 구간의 최댓값, 가장 낮은 값을 돌려준다
     """
     window = f"{max(1, (int(to) - int(frm)) // 1000)}s"
     at = int(to) / 1000
@@ -154,9 +157,11 @@ def judge(grafana, frm, to):
     for uid in DASHBOARDS:
         for dash, title, exprs, template in judges(grafana.dashboard(uid)):
             for expr in exprs:
-                query = f"max_over_time(({expr.replace('$__rate_interval', RATE_INTERVAL)})[{window}:{STEP}])"
-                for row in grafana.prometheus(query, at):
-                    judged.append((dash, title, row["metric"], float(row["value"][1]), template))
+                inner = f"({expr.replace('$__rate_interval', RATE_INTERVAL)})[{window}:{STEP}]"
+                lows = {tuple(sorted(r["metric"].items())): float(r["value"][1]) for r in grafana.prometheus(f"min_over_time({inner})", at)}
+                for row in grafana.prometheus(f"max_over_time({inner})", at):
+                    high = float(row["value"][1])
+                    judged.append((dash, title, row["metric"], high, template, lows.get(tuple(sorted(row["metric"].items())), high)))
     return judged
 
 
