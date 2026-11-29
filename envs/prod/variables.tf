@@ -109,7 +109,7 @@ variable "instance_types" {
 
 # 기본값과 근거는 modules/compute/variables.tf 에 있다.
 variable "app_target_requests_per_instance" {
-  description = "앱 ASG 확장 기준. 대상당 분당 요청 수"
+  description = "API 서버 ASG 확장 기준. 대상당 분당 요청 수"
   type        = number
   default     = null
 }
