@@ -199,7 +199,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "noValue": "부하 시험 중이 아님"
         },
         "overrides": []
       },
@@ -269,7 +270,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "noValue": "부하 시험 중이 아님"
         },
         "overrides": [
           {
@@ -378,7 +380,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "noValue": "부하 시험 중이 아님"
         },
         "overrides": []
       },
@@ -472,7 +475,8 @@
               }
             ]
           },
-          "min": 0
+          "min": 0,
+          "noValue": "부하 시험 중이 아님"
         },
         "overrides": []
       },
@@ -550,7 +554,8 @@
                 "value": 0.001
               }
             ]
-          }
+          },
+          "noValue": "부하 시험 중이 아님"
         },
         "overrides": []
       },
@@ -568,7 +573,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(k6_dropped_iterations_total)",
+          "expr": "(sum(k6_dropped_iterations_total)) or (vector(0) and on() (count(k6_vus) > 0))",
           "legendFormat": "버린 반복",
           "datasource": {
             "type": "prometheus",
@@ -602,7 +607,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "noValue": "부하 시험 중이 아님"
         },
         "overrides": [
           {
