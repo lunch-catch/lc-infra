@@ -430,6 +430,10 @@ resource "aws_launch_template" "batch" {
  *
  * 대수는 고정이다. 스케일링 정책이 없다. 배치는 부하에 따라 늘릴 일이 없고, 늘려도 점유 경쟁만 는다.
  * 세션을 끝낼 때는 stop.sh 가 min 과 desired 를 0 으로 내리고 start.sh 가 2 로 되돌린다.
+ *
+ * max 3 은 늘리기 위한 것이 아니라 교체의 여유다(#253). 배포(deploy.sh 10번)와 템플릿을 고친 교체(아래 instance_refresh)
+ * 모두 새 인스턴스를 먼저 띄우고 준비된 뒤 옛 것을 내린다. 그래서 교체 중에도 배치 서버가 2대 아래로 내려가지 않고,
+ * 그 사이 한 대가 죽어도 0대가 되지 않는다. 정책이 없어 평소에는 desired 2 그대로다.
  */
 resource "aws_autoscaling_group" "batch" {
   name                = "${var.project}-batch"
@@ -437,7 +441,7 @@ resource "aws_autoscaling_group" "batch" {
 
   min_size         = 2
   desired_capacity = 2
-  max_size         = 2
+  max_size         = 3
 
   /*
    * EC2 상태 검사만 본다. ALB 대상이 아니라 ELB 헬스체크가 없다.
@@ -455,14 +459,19 @@ resource "aws_autoscaling_group" "batch" {
    * 템플릿을 고치면 한 대씩 교체한다. 버전을 $Latest 가 아니라 숫자로 걸어야 Terraform 이
    * 바뀐 것을 알고 교체를 시작한다.
    *
-   * 50% 는 두 대 중 한 대다. 한 대가 교체되는 동안 다른 한 대가 작업을 맡는다.
-   * 둘을 한꺼번에 내리면 그 사이 00:00 묶음이 비고 이어받을 서버도 없다.
+   * min 100, max 150 이면 새 인스턴스를 먼저 띄우고 옛 것을 내린다(AWS 의 instance refresh 문서).
+   * 두 대에서 150 은 세 대, 곧 한 대씩이다. 예전 min 50 은 한 대를 먼저 내려, 그동안 남은 한 대가
+   * 죽으면 0대였다(#253). 둘이 함께 내려가면 그 사이 00:00 묶음이 비고 이어받을 서버도 없다.
+   *
+   * 헬스 체크가 EC2 라 앱이 준비됐는지는 보지 못한다. warmup 180초가 그 시간을 덮는다.
+   * 배포(deploy.sh 10번)는 8081 의 readiness 를 직접 본다.
    */
   instance_refresh {
     strategy = "Rolling"
 
     preferences {
-      min_healthy_percentage = 50
+      min_healthy_percentage = 100
+      max_healthy_percentage = 150
       instance_warmup        = 180
     }
   }

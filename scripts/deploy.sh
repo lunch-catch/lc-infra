@@ -70,6 +70,48 @@ instance_ids() {
     --region "$REGION" --query 'AutoScalingGroups[0].Instances[].InstanceId' --output text
 }
 
+# 배치 서버다. 앱처럼 ASG 이지만 ALB 대상이 아니라 대상 그룹으로 준비를 볼 수 없다.
+# 그래서 인스턴스 안에서 8081 의 readiness 를 SSM 으로 찌른다. 스케줄러는 앱이 준비된 뒤 돈다.
+BATCH_ASG="$PROJECT-batch"
+
+batch_desired() {
+  aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$BATCH_ASG" \
+    --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text
+}
+
+# 서비스 중(InService)인 배치 인스턴스. 종료 중인 것은 세지 않는다
+batch_in_service() {
+  aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$BATCH_ASG" \
+    --region "$REGION" --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId' --output text
+}
+
+# 그 인스턴스의 앱이 준비됐으면 0 을 돌려준다. SSM 에이전트가 아직 등록되지 않았으면 명령 자체가 실패해 1 이다
+batch_ready() {
+  local id="$1" cmd st
+  cmd=$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript --region "$REGION" \
+    --parameters 'commands=["curl -fsS --max-time 5 http://localhost:8081/actuator/health/readiness > /dev/null"]' \
+    --query 'Command.CommandId' --output text 2>/dev/null) || return 1
+  for _ in $(seq 1 10); do
+    sleep 3
+    st=$(aws ssm get-command-invocation --command-id "$cmd" --instance-id "$id" \
+      --region "$REGION" --query 'Status' --output text 2>/dev/null || echo Pending)
+    case "$st" in
+      Success) return 0 ;;
+      Failed|Cancelled|TimedOut) return 1 ;;
+    esac
+  done
+  return 1
+}
+
+# 준비된 배치 서버 수
+batch_ready_count() {
+  local id n=0
+  for id in $(batch_in_service); do
+    batch_ready "$id" && n=$((n + 1))
+  done
+  echo "$n"
+}
+
 # 0. 사전 상태 점검. 실패하면 여기서 끝난다.
 # 롤백은 SKIP_PREFLIGHT=1 로 건너뛴다. 배포가 반쯤 실패해 healthy < desired 인 바로 그 상태를 점검이 막기 때문이다.
 if [ "${SKIP_PREFLIGHT:-0}" = 1 ]; then
@@ -77,6 +119,23 @@ if [ "${SKIP_PREFLIGHT:-0}" = 1 ]; then
 else
   log "0. 사전 점검"
   "$(dirname "$0")/preflight.sh" deploy
+fi
+
+# 0-1. 배치 서버가 모두 준비됐는지 본다. 10번은 새 배치 서버를 먼저 띄우고 옛 것을 내리지만,
+#      시작할 때 이미 한 대가 내려가 있으면 그동안 준비된 서버가 한 대뿐이다. 그때는 아무것도 바꾸지 않고 멈춘다.
+#      세션을 끝내 배치를 0대로 내린 환경은 볼 것이 없다. 롤백(SKIP_PREFLIGHT=1)은 0번처럼 건너뛴다.
+if [ "${SKIP_PREFLIGHT:-0}" != 1 ]; then
+  want=$(batch_desired)
+  if [ "$want" -gt 0 ]; then
+    # 10번은 desired 를 하나 올린다. max 가 모자라면 앱만 새 버전으로 바뀐 채 거기서 멈추므로 먼저 막는다.
+    # max 3 은 Terraform(modules/compute 의 배치 ASG)이 갖는다. 병합 뒤 apply 전이면 여기서 걸린다
+    batch_max=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$BATCH_ASG" \
+      --region "$REGION" --query 'AutoScalingGroups[0].MaxSize' --output text)
+    [ "$batch_max" -gt "$want" ] || die "배치 ASG 의 max $batch_max 가 desired $want 보다 커야 새 배치를 먼저 띄운다. terraform apply 를 먼저 한다"
+    ready=$(batch_ready_count)
+    log "0-1. 배치 준비 $ready / $want"
+    [ "$ready" -ge "$want" ] || die "배치 서버가 모두 준비되지 않았다($ready / $want). 배치를 먼저 살린 뒤 배포한다"
+  fi
 fi
 
 # 1. 이미지는 워크플로가 이미 ECR 에 올렸다. 여기서는 존재만 전제한다.
@@ -281,60 +340,91 @@ done
 
 resume_alarms
 
-# 10. 배치 인스턴스를 교체한다.
+# 10. 배치 서버를 교체한다(#253).
 #
-#     두 대를 한 대씩 교체한다. 둘 다 스케줄러를 켠 액티브-액티브라 한 대가 내려가 있는 동안
-#     다른 한 대가 작업을 맡는다. 한꺼번에 내리면 그 사이 00:00 묶음이나 쿠폰 만료가 비고,
-#     실행 중이던 작업을 이어받을 서버도 없다.
+#     앱처럼 늘리고 줄인다. 새 버전 인스턴스를 하나 띄워 앱이 준비된 것을 본 뒤 옛 인스턴스를 하나 내리고,
+#     이것을 옛 인스턴스 수만큼 한다. 그래서 배포 내내 준비된 배치 서버가 2대 아래로 내려가지 않고,
+#     그 사이 한 대가 죽어도 0대가 되지 않는다. 0대인 동안 시작 시각이 걸린 하루 작업(00:00 묶음 등)은
+#     아무도 시작하지 않아 이어받을 행도 없다.
 #
-#     잠시 구버전과 신버전 배치가 함께 돈다. 같은 작업을 동시에 시도해도 batch_execution_log
-#     의 유일 제약이 한쪽만 통과시키므로 중복 실행은 없다 (백엔드 배치 운영 문서 2장).
+#     예전에는 떠 있는 두 대를 SSM 으로 한 대씩 다시 띄웠다. 서비스가 oneshot 이라 docker compose up -d 가
+#     컨테이너만 띄우고 끝나, 첫 서버의 앱이 뜨기 전에 둘째 서버를 내려 스케줄러가 도는 서버가 없는 구간이 있었다.
+#
+#     잠시 세 대가 함께 돈다. 같은 작업을 동시에 시도해도 batch_execution_log 의 유일 제약이 한쪽만 통과시켜
+#     중복 실행은 없다(백엔드 배치 운영 문서 2장). 새 인스턴스는 2번에서 갱신한 SHA 로 뜬다.
+#     배치 ASG 의 max 3 이 이 여유다(modules/compute 의 배치 ASG 주석).
 #
 #     앱보다 뒤에 하는 이유는 스키마 확장 후 축소 때문이다.
 #     앱이 먼저 새 버전이 되어야 배치가 새 스키마를 전제해도 안전하다.
 #
-#     user-data 는 최초 부팅에만 돈다. 그냥 재시작하면 부팅 때 읽은 옛 값으로 다시 뜬다.
-#     refresh-env 가 SSM 을 다시 읽어 .env 를 통째로 만든다.
-#     GIT_SHA 만 고치면 DB 엔드포인트가 부팅 시점 값에 고정되어, 복원으로 주소가 바뀌면 못 따라간다.
-batch_ids=$(aws ec2 describe-instances --region "$REGION" \
-  --filters "Name=tag:Role,Values=batch" "Name=instance-state-name,Values=running" \
-  --query 'Reservations[].Instances[].InstanceId' --output text)
-
-if [ -z "$batch_ids" ]; then
+#     옛 인스턴스를 내리면 OS 종료가 systemd 의 ExecStop(docker compose down)을 불러 돌던 작업을 마무리한다.
+#     끊긴 작업은 2분 뒤 다른 서버가 이어받는다.
+want=$(batch_desired)
+old_batch=$(batch_in_service)
+if [ "$want" = 0 ] || [ -z "$old_batch" ]; then
   log "10. 배치 인스턴스가 없다. 건너뛴다"
 fi
 
-for batch_id in $batch_ids; do
-  log "10. 배치 교체 $batch_id"
-  cmd_id=$(aws ssm send-command \
-    --instance-ids "$batch_id" \
-    --document-name AWS-RunShellScript \
-    --region "$REGION" \
-    --parameters "commands=[\"set -e\",\"/usr/local/bin/$PROJECT-refresh-env\",\"systemctl stop $PROJECT.service\",\"systemctl start $PROJECT.service\"]" \
-    --query 'Command.CommandId' --output text)
-
-  # 배치가 실행 중이면 stop 이 graceful shutdown 을 기다린다. systemd TimeoutStopSec 60 이 상한이다
-  st=Pending
-  for _ in $(seq 1 30); do
-    st=$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$batch_id" \
-      --region "$REGION" --query 'Status' --output text 2>/dev/null || echo Pending)
-    case "$st" in
-      Success) break ;;
-      Failed|Cancelled|TimedOut)
-        log "    배치 교체 실패 ($st). 앱은 이미 새 버전이다"
-        log "    나머지 배치는 건드리지 않았다. 옛 버전으로 도는 배치가 남았으니 수동으로 확인하라"
-        exit 1 ;;
-    esac
-    sleep 5
+for _ in $old_batch; do
+  before=$(batch_in_service)
+  # 남은 옛 인스턴스가 없으면 끝이다. ASG 가 그새 먼저 교체했으면 새 버전으로 떴다
+  left_old=""
+  for id in $old_batch; do
+    case " $(echo "$before" | tr '\t' ' ') " in *" $id "*) left_old="$left_old $id" ;; esac
   done
+  [ -n "$left_old" ] || break
+  log "10. 배치 desired $want -> $((want + 1))"
+  aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
+    --desired-capacity "$((want + 1))" --region "$REGION"
 
-  # 다음 배치를 내리기 전에 이것이 실제로 떴는지 본다. 둘 다 내려간 구간을 만들지 않는다.
-  if [ "$st" != "Success" ]; then
-    log "    배치 교체가 끝나지 않았다 ($st). 나머지 배치는 건드리지 않는다"
-    exit 1
+  # 새 인스턴스가 서비스에 들어오고 앱이 준비될 때까지 기다린다
+  log "    새 배치 준비 대기 (상한 ${HEALTHY_TIMEOUT}초)"
+  deadline=$(( $(date +%s) + HEALTHY_TIMEOUT ))
+  new_batch=""
+  while :; do
+    new_batch=$(comm -13 <(echo "$before" | tr '\t' '\n' | sort) <(batch_in_service | tr '\t' '\n' | sort) | head -1)
+    if [ -n "$new_batch" ] && batch_ready "$new_batch"; then
+      break
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      log "    실패. 새 배치가 준비되지 않았다. 옛 배치는 그대로 돈다. 앱은 이미 새 버전이다"
+      if [ -n "$new_batch" ]; then
+        aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_batch" \
+          --should-decrement-desired-capacity --region "$REGION" > /dev/null
+      else
+        aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
+          --desired-capacity "$want" --region "$REGION"
+      fi
+      exit 1
+    fi
+    sleep 10
+  done
+  log "    새 배치 준비 $new_batch"
+
+  # 내릴 옛 인스턴스는 새 인스턴스와 같은 AZ 의 것을 먼저 고른다. 다른 AZ 의 것을 내리면 한 AZ 에 몰려
+  # ASG 의 AZ 균형 맞추기가 또 교체를 일으킨다
+  new_az=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$new_batch" --region "$REGION" \
+    --query 'AutoScalingInstances[0].AvailabilityZone' --output text)
+  victim=""
+  for id in $left_old; do
+    az=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$id" --region "$REGION" \
+      --query 'AutoScalingInstances[0].AvailabilityZone' --output text)
+    [ -n "$victim" ] || victim="$id"
+    [ "$az" = "$new_az" ] && { victim="$id"; break; }
+  done
+  if [ -z "$victim" ]; then
+    # 옛 인스턴스가 그새 사라졌다(ASG 가 먼저 교체했다). 늘린 만큼만 되돌린다
+    log "    옛 배치가 이미 없다. desired 만 $want 로 되돌린다"
+    aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
+      --desired-capacity "$want" --region "$REGION"
+    continue
   fi
-  log "    배치 교체 완료 $batch_id"
+  log "    옛 배치 종료 $victim (desired -1)"
+  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$victim" \
+    --should-decrement-desired-capacity --region "$REGION" > /dev/null
 done
+
+[ -z "$old_batch" ] || log "10. 배치 준비 $(batch_ready_count) / $(batch_desired)"
 
 # 11. 최종 확인. 서비스 중인 구 인스턴스가 하나라도 있으면 완료가 아니다.
 #     3번 뒤에 뜬 인스턴스는 모두 2번에서 갱신한 SHA 로 부팅했으므로, 구 인스턴스만 없으면 전부 새 버전이다.
