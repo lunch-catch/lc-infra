@@ -131,11 +131,6 @@ fi
 if [ "${SKIP_PREFLIGHT:-0}" != 1 ]; then
   want=$(batch_desired)
   if [ "$want" -gt 0 ]; then
-    # 10번은 desired 를 하나 올린다. max 가 모자라면 앱만 새 버전으로 바뀐 채 거기서 멈추므로 먼저 막는다.
-    # max 3 은 Terraform(modules/compute 의 배치 ASG)이 갖는다. 병합 뒤 apply 전이면 여기서 걸린다
-    batch_max=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$BATCH_ASG" \
-      --region "$REGION" --query 'AutoScalingGroups[0].MaxSize' --output text)
-    [ "$batch_max" -gt "$want" ] || die "배치 ASG 의 max $batch_max 가 desired $want 보다 커야 새 배치를 먼저 띄운다. terraform apply 를 먼저 한다"
     ready=$(batch_ready_count)
     log "0-1. 배치 준비 $ready / $want"
     [ "$ready" -ge "$want" ] || die "배치 서버가 모두 준비되지 않았다($ready / $want). 배치를 먼저 살린 뒤 배포한다"
@@ -152,8 +147,14 @@ prev_sha=$(aws ssm get-parameter --name "/$PROJECT/current-sha" --region "$REGIO
   --query 'Parameter.Value' --output text 2>/dev/null || true)
 app_switched=0
 alarm_suspended=0
-# 4번에서 최대를 올렸으면 원래 값이다. 비어 있으면 올리지 않은 것이다
+# 4번(API 서버)과 10번(배치 서버)에서 최대를 올렸으면 원래 값이다. 비어 있으면 올리지 않은 것이다
+# restore_max 와 raise_max 가 변수 이름으로 읽고 쓴다(${!var}, printf -v)
+# shellcheck disable=SC2034
 app_max_restore=""
+# shellcheck disable=SC2034
+batch_max_restore=""
+# 최대를 되돌리지 못했으면 1 이다. 배포가 나머지를 마쳐도 실패로 끝낸다
+max_restore_failed=0
 
 resume_alarms() {
   [ "$alarm_suspended" = 1 ] || return 0
@@ -162,28 +163,50 @@ resume_alarms() {
   alarm_suspended=0
 }
 
-# 4번에서 올린 API 서버 ASG 의 최대를 되돌린다(#255). desired 가 아직 원래 최대보다 크면 AWS 가 거절하므로
-# 그때는 손으로 되돌리게 남긴다
-restore_app_max() {
-  [ -n "$app_max_restore" ] || return 0
-  local now
-  now=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
-    --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text)
-  if [ "$now" -le "$app_max_restore" ]; then
-    aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" \
-      --max-size "$app_max_restore" --region "$REGION" \
-      && log "   API 서버 ASG max 를 $app_max_restore 로 되돌렸다" \
-      || log "API 서버 ASG max 되돌리기 실패. 손으로 max $app_max_restore 로 되돌려라"
-    app_max_restore=""
-  else
-    log "desired $now 가 max $app_max_restore 보다 커 되돌리지 않았다. desired 가 줄면 손으로 max $app_max_restore 로 되돌려라"
-  fi
+# 배포 동안 올린 ASG 의 최대를 되돌린다(#253, #255). desired 가 아직 원래 최대보다 크면 AWS 가 거절하므로 되돌리지 않는다.
+# 되돌린 때만 원래 값을 비운다. 못 되돌리면 값을 남겨 EXIT 트랩이 다시 해 보고, 배포를 실패로 끝낸다.
+# 스케일링 알람을 멈춘 채로 부른다. 알람이 먼저 살아나면 정책이 그 사이 desired 를 올려 되돌릴 수 없게 된다
+restore_max() {
+  local asg="$1" var="$2" orig now _
+  orig="${!var}"
+  [ -n "$orig" ] || return 0
+  for _ in 1 2 3; do
+    now=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$asg" \
+      --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text 2>/dev/null) || { sleep 5; continue; }
+    if [ "$now" -gt "$orig" ]; then
+      log "$asg 의 desired $now 가 원래 max $orig 보다 커 되돌리지 않았다. desired 가 줄면 손으로 max $orig 로 되돌려라"
+      max_restore_failed=1
+      return 0
+    fi
+    if aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$asg" \
+        --max-size "$orig" --region "$REGION"; then
+      log "   $asg max 를 $orig 로 되돌렸다"
+      printf -v "$var" '%s' ""
+      return 0
+    fi
+    sleep 5
+  done
+  log "$asg max 되돌리기 실패. 손으로 max $orig 로 되돌려라"
+  max_restore_failed=1
+}
+
+# 그 ASG 의 최대가 need 보다 작으면 배포 동안만 need 로 올리고 원래 값을 var 에 남긴다
+raise_max() {
+  local asg="$1" var="$2" need="$3" max
+  max=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$asg" \
+    --region "$REGION" --query 'AutoScalingGroups[0].MaxSize' --output text)
+  [ "$need" -gt "$max" ] || return 0
+  log "   $asg 의 max $max 를 배포 동안만 $need 로 올린다"
+  aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$asg" \
+    --max-size "$need" --region "$REGION"
+  printf -v "$var" '%s' "$max"
 }
 
 on_exit() {
   rc=$?
+  restore_max "$ASG" app_max_restore
   resume_alarms
-  restore_app_max
+  restore_max "$BATCH_ASG" batch_max_restore
   if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
     log "current-sha 를 $prev_sha 로 되돌린다"
     aws ssm put-parameter --name "/$PROJECT/current-sha" --value "$prev_sha" \
@@ -210,10 +233,41 @@ current_desired() {
     --region "$REGION" --query 'AutoScalingGroups[0].DesiredCapacity' --output text
 }
 
-# 그 인스턴스의 ASG 수명 상태. ASG 에서 빠졌으면 None 이다
+# 그 인스턴스의 ASG 수명 상태. 정상 응답에 없으면(ASG 에서 빠졌으면) None, 조회가 실패하면 Unknown 이다.
+# Unknown 을 None 으로 읽으면 아직 커넥션을 쥔 옛 인스턴스가 사라진 것으로 보고 다음 교체를 시작한다
 asg_state() {
-  aws autoscaling describe-auto-scaling-instances --instance-ids "$1" --region "$REGION" \
-    --query 'AutoScalingInstances[0].LifecycleState' --output text 2>/dev/null || echo None
+  local out _
+  for _ in 1 2 3; do
+    if out=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$1" --region "$REGION" \
+        --query 'AutoScalingInstances[0].LifecycleState' --output text 2>/dev/null); then
+      [ -n "$out" ] || out=None
+      echo "$out"
+      return 0
+    fi
+    sleep 3
+  done
+  echo Unknown
+}
+
+# 새로 띄운 인스턴스만 desired 를 줄이며 내리고 배포를 멈춘다. 옛 인스턴스는 그대로 서비스한다
+abort_new() {
+  local asg="$1" id="$2" msg="$3"
+  log "실패. $msg 신규 $id 만 종료하고 옛 인스턴스를 유지한다."
+  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$id" \
+    --should-decrement-desired-capacity --region "$REGION" > /dev/null \
+    || log "신규 $id 종료 실패. 손으로 내리고 $asg 의 desired 를 되돌려라"
+  exit 1
+}
+
+# 옛 인스턴스가 ASG 에서 사라질 때까지 기다린다. 조회가 실패하면 사라진 것으로 보지 않는다
+wait_gone() {
+  local id="$1" deadline
+  deadline=$(( $(date +%s) + TERMINATE_TIMEOUT ))
+  while :; do
+    case "$(asg_state "$id")" in None|Terminated) return 0 ;; esac
+    [ "$(date +%s)" -lt "$deadline" ] || die "$id 가 ${TERMINATE_TIMEOUT}초 안에 사라졌는지 확인하지 못했다. 다음 교체를 시작하지 않는다"
+    sleep 10
+  done
 }
 
 # 대상 그룹에서 그 인스턴스가 healthy 인가
@@ -226,6 +280,7 @@ target_healthy() {
 old_in_service() {
   local id
   for id in $old_ids; do
+    # 조회가 실패하면(Unknown) 남은 것으로 센다. 확인하지 못한 채 완료로 보고하지 않는다
     case "$(asg_state "$id")" in None|Terminating*|Terminated) ;; *) echo "$id" ;; esac
   done
 }
@@ -250,14 +305,7 @@ alarm_suspended=1
 
 # 트래픽으로 최대(3)까지 늘어 있으면 새 인스턴스가 설 자리가 없다. 배포 동안만 최대를 하나 올린다(#255).
 # 평소 오토 스케일링의 상한은 3 그대로다(INF-39). 스케일링 알람을 멈췄으므로 그동안 정책이 4 까지 늘리지 않는다.
-app_max=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
-  --region "$REGION" --query 'AutoScalingGroups[0].MaxSize' --output text)
-if [ "$((desired + 1))" -gt "$app_max" ]; then
-  log "4. API 서버가 max $app_max 까지 늘어 있다. 배포 동안 max 를 $((desired + 1)) 로 올린다"
-  aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" \
-    --max-size "$((desired + 1))" --region "$REGION"
-  app_max_restore="$app_max"
-fi
+raise_max "$ASG" app_max_restore "$((desired + 1))"
 
 # 7번 스모크(ALB 경유)에 쓸 주소다.
 #
@@ -286,6 +334,7 @@ for old in $old_ids; do
   # 그새 ASG 가 이 옛 인스턴스를 먼저 바꿨으면(구 버전이 unhealthy 인 채로 배포를 시작한 경우) 채운 것은 이미 새 SHA 다
   case "$(asg_state "$old")" in
     None|Terminating*|Terminated) log "4. [$round] $old 이미 없다. ASG 가 먼저 교체했다"; continue ;;
+    Unknown) die "$old 의 상태를 확인하지 못했다. 교체를 시작하지 않는다" ;;
   esac
 
   before_ids=$(instance_ids)
@@ -332,7 +381,7 @@ for old in $old_ids; do
     --document-name AWS-RunShellScript \
     --region "$REGION" \
     --parameters "commands=[\"curl -fsS --max-time 5 http://localhost:8080$SMOKE_PATH > /dev/null\"]" \
-    --query 'Command.CommandId' --output text)
+    --query 'Command.CommandId' --output text) || abort_new "$ASG" "$new_id" "스모크 명령을 보내지 못했다."
 
   smoke_status=Pending
   for _ in $(seq 1 20); do
@@ -343,18 +392,15 @@ for old in $old_ids; do
   done
 
   if [ "$smoke_status" != "Success" ]; then
-    log "실패($smoke_status). 신규만 종료하고 옛 인스턴스를 유지한다."
     aws ssm get-command-invocation --command-id "$smoke_cmd" --instance-id "$new_id" \
       --region "$REGION" --query 'StandardErrorContent' --output text 2>/dev/null || true
-    aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_id" \
-      --should-decrement-desired-capacity --region "$REGION" > /dev/null
-    exit 1
+    abort_new "$ASG" "$new_id" "스모크($smoke_status)."
   fi
 
   # 7. ALB 를 경유해 한 번 더 찌른다. 6번이 인스턴스 직접이라 경로 전체를 보지 못한다. 첫 차례에만 본다
   if [ "$round" = 1 ]; then
     log "7. 스모크 (ALB 경유) $smoke_url"
-    curl -fsS --max-time 10 "$smoke_url" > /dev/null
+    curl -fsS --max-time 10 "$smoke_url" > /dev/null || abort_new "$ASG" "$new_id" "ALB 경유 스모크."
   fi
 
   # 9. 옛 인스턴스 하나를 desired 를 줄이며 내린다. desired 는 원래 대수로 돌아온다.
@@ -366,15 +412,12 @@ for old in $old_ids; do
 
   # 종료하는 동안 앱이 커넥션을 쥐므로 ASG 에서 사라질 때까지 기다린 뒤 다음 차례로 간다
   log "   $old 가 사라지기를 기다린다 (상한 ${TERMINATE_TIMEOUT}초)"
-  deadline=$(( $(date +%s) + TERMINATE_TIMEOUT ))
-  while case "$(asg_state "$old")" in None|Terminated) false ;; *) true ;; esac; do
-    [ "$(date +%s)" -lt "$deadline" ] || die "$old 가 ${TERMINATE_TIMEOUT}초 안에 사라지지 않았다. 새 인스턴스 $new_id 는 서비스 중이다"
-    sleep 10
-  done
+  wait_gone "$old"
 done
 
+# 최대를 먼저 되돌리고 알람을 재개한다. 알람이 먼저 살아나면 정책이 desired 를 올려 되돌릴 수 없게 된다
+restore_max "$ASG" app_max_restore
 resume_alarms
-restore_app_max
 
 # 10. 배치 서버를 교체한다(#253).
 #
@@ -398,7 +441,12 @@ restore_app_max
 want=$(batch_desired)
 old_batch=$(batch_in_service)
 if [ "$want" = 0 ] || [ -z "$old_batch" ]; then
+  # stop.sh 가 0 으로 내린 직후라 InService 가 남아 있어도 desired 를 다시 올리지 않는다
   log "10. 배치 인스턴스가 없다. 건너뛴다"
+  old_batch=""
+else
+  # 배치 ASG 는 평소 max 2 다(INF-12-23). 새 서버를 먼저 띄울 자리를 배포 동안만 만든다
+  raise_max "$BATCH_ASG" batch_max_restore "$((want + 1))"
 fi
 
 for _ in $old_batch; do
@@ -441,24 +489,36 @@ for _ in $old_batch; do
   # ASG 의 AZ 균형 맞추기가 또 교체를 일으킨다
   new_az=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$new_batch" --region "$REGION" \
     --query 'AutoScalingInstances[0].AvailabilityZone' --output text)
+  # 후보는 지금도 InService 인 옛 인스턴스만이다. 새 배치를 기다리는 동안 ASG 가 먼저 바꿨을 수 있다
+  now_in=" $(batch_in_service | tr '\t' ' ') "
   victim=""
   for id in $left_old; do
+    case "$now_in" in *" $id "*) ;; *) continue ;; esac
     az=$(aws autoscaling describe-auto-scaling-instances --instance-ids "$id" --region "$REGION" \
       --query 'AutoScalingInstances[0].AvailabilityZone' --output text)
     [ -n "$victim" ] || victim="$id"
     [ "$az" = "$new_az" ] && { victim="$id"; break; }
   done
   if [ -z "$victim" ]; then
-    # 옛 인스턴스가 그새 사라졌다(ASG 가 먼저 교체했다). 늘린 만큼만 되돌린다
-    log "    옛 배치가 이미 없다. desired 만 $want 로 되돌린다"
-    aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
-      --desired-capacity "$want" --region "$REGION"
-    continue
+    # 옛 배치가 모두 그새 사라졌다(ASG 가 먼저 바꿨고 그것은 새 SHA 로 떴다). 늘린 한 대를 내려 원래 대수로 돌린다
+    log "    옛 배치가 이미 없다. 늘린 $new_batch 를 내려 desired 를 $want 로 되돌린다"
+    aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_batch" \
+      --should-decrement-desired-capacity --region "$REGION" > /dev/null \
+      || die "늘린 $new_batch 를 내리지 못했다. 손으로 $BATCH_ASG 의 desired 를 $want 로 되돌려라"
+    wait_gone "$new_batch"
+    break
   fi
   log "    옛 배치 종료 $victim (desired -1)"
   aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$victim" \
-    --should-decrement-desired-capacity --region "$REGION" > /dev/null
+    --should-decrement-desired-capacity --region "$REGION" > /dev/null \
+    || abort_new "$BATCH_ASG" "$new_batch" "옛 배치 $victim 를 내리지 못했다."
+
+  # 옛 배치가 종료하는 동안 커넥션을 쥐므로 사라진 뒤 다음 차례로 간다. 겹치면 배치 풀이 네 대분(24)이 된다
+  log "    $victim 가 사라지기를 기다린다 (상한 ${TERMINATE_TIMEOUT}초)"
+  wait_gone "$victim"
 done
+
+restore_max "$BATCH_ASG" batch_max_restore
 
 [ -z "$old_batch" ] || log "10. 배치 준비 $(batch_ready_count) / $(batch_desired)"
 
@@ -467,6 +527,7 @@ done
 left=$(old_in_service)
 [ -z "$left" ] || die "구 버전 인스턴스가 서비스 중이다: $left"
 log "11. 최종 healthy $(healthy_count) / desired $(current_desired). 구 버전 0대"
+[ "$max_restore_failed" = 0 ] || die "배포는 마쳤지만 ASG max 를 되돌리지 못했다. 위 로그대로 손으로 되돌려라"
 log "배포 완료 $SHA"
 # 서버가 방금 읽은 운영 모드다. 바꾸는 것은 scripts/apply.sh --mode 다
 mode=$(aws ssm get-parameter --name "/$PROJECT/run-mode" --region "$REGION" --query 'Parameter.Value' --output text 2> /dev/null || echo loadtest)

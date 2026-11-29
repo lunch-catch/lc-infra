@@ -313,10 +313,10 @@ ASG가 인스턴스를 교체할 때 시작 템플릿의 태그가 고정되어 
   stateless JWT 가 헤더로 오가므로 평문 구간을 둘 수 없다 (INF-17).
 * `INF-12-23` 배치 ASG 의 `min_size`, `max_size`, `desired_capacity` 가 모두 2이고 두 AZ 서브넷에 걸쳐 있는가
   한 대면 00:00 장애에 사람이 넘겨야 하고, 한 AZ 에 몰리면 AZ 장애에 둘 다 잃는다. 대수가 늘면 점유 경쟁만 는다.
-* `INF-12-24` 배치 ASG 의 instance refresh 가 `min_healthy_percentage` 50 이고 시작 템플릿 버전을 숫자로 거는가
-  두 대를 한꺼번에 교체하면 그 사이 작업을 이어받을 서버가 없다. `$Latest` 로 걸면 Terraform 이 템플릿 변경을 몰라 교체가 시작되지 않는다.
+* `INF-12-24` 배치 ASG 에 instance refresh 가 없고 시작 템플릿 버전을 숫자로 거는가
+  교체는 배포가 새 인스턴스를 먼저 띄우고 앱 준비를 확인한 뒤 옛 것을 내린다. instance refresh 는 EC2 헬스 체크만 보고 옛 것을 내려 앱이 뜨지 않은 채 준비된 서버가 1대가 될 수 있다. `$Latest` 로 걸면 다음 배포가 띄우는 인스턴스가 어느 템플릿인지 Terraform 상태로 가릴 수 없다.
 * `INF-12-25` 배치 시작 템플릿에 `ignore_changes = [image_id]` 가 걸려 있는가
-  `most_recent` AMI 가 바뀔 때마다 새 버전이 생겨 무관한 apply 가 배치를 교체한다.
+  `most_recent` AMI 가 바뀔 때마다 새 버전이 생겨, 고친 것이 없는데도 다음 배포가 배치를 새 AMI 로 교체한다.
 * `INF-12-26` `LUNCHCATCH_SCHEDULER_ENABLED` 를 배치 역할의 컨테이너에만 넘기고 그 값을 SSM 에서 읽는가
   앱에 넘기면 앱 스케줄러가 켜질 길이 생긴다. 인스턴스의 `.env` 에 두면 다음 배포의 `refresh-env` 가 덮어써 끈 스케줄러가 다시 켜진다.
 * `INF-12-27` 배치에 서버 식별자(`LUNCHCATCH_BATCH_OWNER_ID`)를 고정값으로 주지 않는가

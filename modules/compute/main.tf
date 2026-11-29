@@ -394,10 +394,9 @@ resource "aws_launch_template" "batch" {
   /*
    * AMI 변경을 무시한다.
    *
-   * 아래 ASG 는 템플릿 버전이 바뀌면 인스턴스를 교체한다. 그런데 image_id 는 most_recent 라
-   * Canonical 이 새 AMI 를 올릴 때마다 무관한 apply 가 새 버전을 만들어 배치를 갈아엎는다.
-   * 돌던 작업은 다른 배치가 이어받지만, 우리가 고친 것이 없는데 교체가 일어날 이유가 없다.
-   * 템플릿(user-data)을 고친 교체는 의도한 것이라 그대로 일어난다.
+   * image_id 는 most_recent 라, 무시하지 않으면 Canonical 이 새 AMI 를 올릴 때마다 무관한 apply 가 새 템플릿 버전을
+   * 만든다. 배치 ASG 는 버전을 숫자로 걸어, 우리가 고친 것이 없는데도 다음 배포가 새 AMI 로 갈아엎게 된다.
+   * 템플릿(user-data)을 고친 새 버전은 의도한 것이라 다음 배포가 그대로 반영한다(#253).
    */
   lifecycle {
     create_before_destroy = true
@@ -417,9 +416,13 @@ resource "aws_launch_template" "batch" {
  * 대수는 고정이다. 스케일링 정책이 없다. 배치는 부하에 따라 늘릴 일이 없고, 늘려도 점유 경쟁만 는다.
  * 세션을 끝낼 때는 stop.sh 가 min 과 desired 를 0 으로 내리고 start.sh 가 2 로 되돌린다.
  *
- * max 3 은 늘리기 위한 것이 아니라 교체의 여유다(#253). 배포(deploy.sh 10번)와 템플릿을 고친 교체(아래 instance_refresh)
- * 모두 새 인스턴스를 먼저 띄우고 준비된 뒤 옛 것을 내린다. 그래서 교체 중에도 배치 서버가 2대 아래로 내려가지 않고,
- * 그 사이 한 대가 죽어도 0대가 되지 않는다. 정책이 없어 평소에는 desired 2 그대로다.
+ * 교체는 배포(deploy.sh 10번)만 한다(#253). 배포가 max 를 잠시 3 으로 올려 새 인스턴스를 먼저 띄우고,
+ * 8081 readiness 를 본 뒤 옛 것을 내리고 max 를 2 로 되돌린다. 그래서 교체 중에도 준비된 배치 서버가 2대 아래로
+ * 내려가지 않고, 그 사이 한 대가 죽어도 0대가 되지 않는다.
+ *
+ * ASG 의 instance refresh 는 두지 않는다. EC2 헬스 체크만 보고 옛 것을 내려 앱이 뜨지 않은 채 준비된 서버가
+ * 1대가 될 수 있고, max 2 에서는 새 것을 먼저 띄울 자리도 없다. 시작 템플릿(user-data)을 고치면 새 버전은
+ * 다음 배포가 교체하며 반영한다. 기다릴 수 없으면 deploy.sh 를 같은 SHA 로 다시 돌린다.
  */
 resource "aws_autoscaling_group" "batch" {
   name                = "${var.project}-batch"
@@ -427,7 +430,7 @@ resource "aws_autoscaling_group" "batch" {
 
   min_size         = 2
   desired_capacity = 2
-  max_size         = 3
+  max_size         = 2
 
   /*
    * EC2 상태 검사만 본다. ALB 대상이 아니라 ELB 헬스체크가 없다.
@@ -439,27 +442,6 @@ resource "aws_autoscaling_group" "batch" {
   launch_template {
     id      = aws_launch_template.batch.id
     version = aws_launch_template.batch.latest_version
-  }
-
-  /*
-   * 템플릿을 고치면 한 대씩 교체한다. 버전을 $Latest 가 아니라 숫자로 걸어야 Terraform 이
-   * 바뀐 것을 알고 교체를 시작한다.
-   *
-   * min 100, max 150 이면 새 인스턴스를 먼저 띄우고 옛 것을 내린다(AWS 의 instance refresh 문서).
-   * 두 대에서 150 은 세 대, 곧 한 대씩이다. 예전 min 50 은 한 대를 먼저 내려, 그동안 남은 한 대가
-   * 죽으면 0대였다(#253). 둘이 함께 내려가면 그 사이 00:00 묶음이 비고 이어받을 서버도 없다.
-   *
-   * 헬스 체크가 EC2 라 앱이 준비됐는지는 보지 못한다. warmup 180초가 그 시간을 덮는다.
-   * 배포(deploy.sh 10번)는 8081 의 readiness 를 직접 본다.
-   */
-  instance_refresh {
-    strategy = "Rolling"
-
-    preferences {
-      min_healthy_percentage = 100
-      max_healthy_percentage = 150
-      instance_warmup        = 180
-    }
   }
 
   /*

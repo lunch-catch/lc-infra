@@ -112,7 +112,7 @@ Terraform 쪽에 `ignore_changes` 를 걸어 두었다. 자세한 것은 [`docs/
 - `scripts/` 는 `AWS_PROFILE` 이 비어 있으면 `lunchcatch` 프로필을 쓰고, 운영 계정이 아니면 시작 전에 멈춘다. CI 처럼 자격증명이 환경변수로 오면 프로필을 건드리지 않는다.
 - `destroy.sh` 는 대상 계정 ID 를 사람이 직접 입력해야 진행한다.
 
-**apply 는 plan 을 본 뒤에 한다.** `apply.sh` 는 `-auto-approve` 로 돈다. 공유 템플릿(`common-bootstrap.sh`, alloy 설정)을 고치면 배치 서버 교체와 모니터링 재시작이 함께 일어나므로 `terraform plan` 으로 범위를 먼저 확인한다.
+**apply 는 plan 을 본 뒤에 한다.** `apply.sh` 는 `-auto-approve` 로 돈다. 공유 템플릿(`common-bootstrap.sh`, alloy 설정)을 고치면 모니터링 재시작이 함께 일어나고, 배치 서버는 다음 배포가 새 템플릿으로 교체하므로 `terraform plan` 으로 범위를 먼저 확인한다.
 
 ## 스크립트
 
