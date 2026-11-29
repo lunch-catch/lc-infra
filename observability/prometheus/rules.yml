@@ -291,7 +291,7 @@ groups:
           description: "배치 {{ $labels.instance }} 의 {{ $labels.scheduler }} 가 주기를 넘겨 성공하지 못했다"
 
       # API 의 p99 가 그 API 의 목표를 넘었다(lc-infra #171). 사용자가 겪는 지연이라 스택의 가장 위인 API 에서 본다.
-      # 목표는 앱 설정(lunchcatch.observability.targets)이 이름마다 내고, 이름이 없는 API 는 기본 목표를 쓴다. API 대시보드의 기준을 넘은 API 와 같은 식이다.
+      # 목표는 앱 설정(lunchcatch.observability.targets)이 이름마다 내고, 이름이 없는 API 는 기본 목표를 쓴다. API 대시보드의 '기준을 넘은 그래프: API마다 응답 시간 p99' 와 같은 식이다.
       # 기다리는 시간은 릴레이 발행 지연(RelayPublishDelayHigh)과 같은 10분이다. 요청이 적은 API 는 p99 가 튀므로 한 번 넘은 것으로는 울리지 않는다
       - alert: ApiLatencyHigh
         expr: |
@@ -314,7 +314,7 @@ groups:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#apilatencyhigh"
-          description: "{{ $labels.uri }} 의 p99 가 10분 넘게 목표를 넘었다. API 대시보드의 기준을 넘은 API 에서 트레이스를 확인하라"
+          description: "{{ $labels.uri }} 의 p99 가 10분 넘게 목표를 넘었다. API 대시보드의 '기준을 넘은 그래프: API마다 응답 시간 p99' 에서 트레이스를 확인하라"
 
       # 수집 대상이 응답하지 않는다(lc-infra #171). 익스포터가 죽으면 그 지표를 보는 경보가 울리지 않고 조용히 멈춘다.
       # API 서버가 모두 내려간 것은 CloudWatch 의 HealthyHostCount 경보가, 배치가 모두 내려간 것은 BatchAllDown 이 본다. 여기서는 살아 있는 줄 알던 대상이 답하지 않는 것을 본다.
