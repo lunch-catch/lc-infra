@@ -34,7 +34,7 @@ variable "alb_arn_suffix" {
 }
 
 variable "app_target_group_arn" {
-  description = "앱 ASG 를 붙일 대상 그룹"
+  description = "API 서버 ASG 를 붙일 대상 그룹"
   type        = string
 }
 
@@ -44,7 +44,7 @@ variable "app_target_group_arn_suffix" {
 }
 
 variable "liveness_target_group_arn" {
-  description = "앱 ASG 를 함께 붙일 liveness 대상 그룹"
+  description = "API 서버 ASG 를 함께 붙일 liveness 대상 그룹"
   type        = string
 }
 
@@ -140,7 +140,7 @@ variable "deletion_protection" {
  * 그때는 확장이 아니라 쿼리나 등급을 봐야 한다.
  */
 variable "app_target_requests_per_instance" {
-  description = "앱 ASG 확장 기준. 대상당 분당 요청 수"
+  description = "API 서버 ASG 확장 기준. 대상당 분당 요청 수"
   type        = number
   nullable    = false
   default     = 6000

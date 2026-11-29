@@ -247,7 +247,7 @@ Ubuntu 를 올리면 교체 대상이 되는데, 종료 보호(`disable_api_term
 
 **배치는 걸지 않으면 무관한 apply 가 배치를 교체한다.** 배치 ASG 는 템플릿 버전이 바뀌면 instance refresh 로 한 대씩 교체하는데, AMI 가 바뀔 때마다 새 버전이 생긴다. 고친 것이 없는데 교체가 일어날 이유가 없다. user-data 를 고친 교체는 의도한 것이라 그대로 일어난다.
 
-앱 ASG 는 해당 없다. 시작 템플릿은 제자리 갱신되고 **다음에 뜨는 인스턴스가 새 AMI 를
+API 서버 ASG 는 해당 없다. 시작 템플릿은 제자리 갱신되고 **다음에 뜨는 인스턴스가 새 AMI 를
 받는다.** 그래서 롤링 배포를 한 번 돌리면 자연히 최신이 된다.
 
 ### 재구축마다 남는 수동 작업
@@ -289,7 +289,7 @@ user-data 가 중간에 끊긴다.** SSM 파라미터가 아직 없어 `refresh-
 `set -e` 라 거기서 멈춘다. `/opt/{project}/` 에 `.env` 만 있고 `compose.yaml` 도 systemd
 유닛도 안 만들어진다.
 
-**인스턴스는 `running` 이고 SSM 도 붙는다.** 그래서 눈에 안 띈다. 앱 ASG 는 healthy 가 안 되어
+**인스턴스는 `running` 이고 SSM 도 붙는다.** 그래서 눈에 안 띈다. API 서버 ASG 는 healthy 가 안 되어
 스스로 교체하지만, **배치 ASG 는 EC2 상태 검사만 보므로 그대로 남는다.** 인스턴스 자체는 정상이기 때문이다.
 
 2026-09-24 에 그렇게 당했다(배치가 ASG 밖 단독일 때). `deploy.sh` 10단계가 `배치 교체 실패` 를 찍어서 알았다.
@@ -355,7 +355,7 @@ done
 상시 가동이 필요 없을 때 쓴다.
 
 ```bash
-./scripts/stop.sh     # 앱 ASG desired 0 -> 모니터링 중지, 배치 ASG desired 0 -> RDS 중지
+./scripts/stop.sh     # API 서버 ASG desired 0 -> 모니터링 중지, 배치 ASG desired 0 -> RDS 중지
 ./scripts/start.sh    # RDS 와 모니터링 시작 -> 엔드포인트 갱신 -> API 서버와 배치 서버의 ASG min 2 회복 -> healthy 대기
 ```
 

@@ -229,7 +229,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "기준을 넘은 것 없음"
         },
         "overrides": [
           {
@@ -578,7 +579,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "기준을 넘은 것 없음"
         },
         "overrides": [
           {
@@ -728,7 +730,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "기준을 넘은 것 없음"
         },
         "overrides": [
           {
@@ -785,7 +788,8 @@
             "drawStyle": "lines",
             "spanNulls": false,
             "showPoints": "auto"
-          }
+          },
+          "noValue": "기준을 넘은 것 없음"
         },
         "overrides": [
           {

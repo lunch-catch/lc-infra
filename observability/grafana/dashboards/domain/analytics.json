@@ -288,7 +288,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "noValue": "일 집계가 돈 뒤에 나온다"
         },
         "overrides": []
       },
@@ -341,7 +342,8 @@
             "thresholdsStyle": {
               "mode": "off"
             }
-          }
+          },
+          "noValue": "일 집계가 돈 뒤에 나온다"
         },
         "overrides": []
       },
