@@ -220,15 +220,15 @@ groups:
           description: "RDS 의 남은 저장 공간이 2GiB 아래다. 오래된 데이터를 정리하거나 allocated_storage 를 올려라"
 
       # RDS 의 여유 메모리가 적다(lc-infra #171). 연결이 몰렸거나 버퍼 풀이 메모리를 밀어내고 있다.
-      # 값은 AWS 권장 경보의 FreeableMemory 기준인 전체 메모리의 25%, 15분이다. db.t4g.small(modules/data/variables.tf)의 2GiB 의 25% 인 512MiB 이고, 클래스를 바꾸면 여기도 같이 고친다. 2026-11-30 에 micro(256MiB)에서 바꿨다(lc-infra #278)
+      # 값은 AWS 권장 경보의 FreeableMemory 기준인 전체 메모리의 25%, 15분이다. db.t4g.micro(modules/data/variables.tf)의 1GiB 의 25% 인 256MiB 이고, 클래스를 바꾸면 여기도 같이 고친다
       - alert: RdsFreeableMemoryLow
-        expr: aws_rds_freeable_memory_average < 536870912
+        expr: aws_rds_freeable_memory_average < 268435456
         for: 15m
         labels:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdsfreeablememorylow"
-          description: "RDS 의 여유 메모리가 15분 넘게 512MiB 아래다. 연결 수와 느린 쿼리를 확인하라"
+          description: "RDS 의 여유 메모리가 15분 넘게 256MiB 아래다. 연결 수와 느린 쿼리를 확인하라"
 
       # MySQL 의 연결이 상한에 가깝다(lc-infra #171). 다 차면 새 연결이 거절돼 커넥션 풀이 마른다.
       # 값은 AWS 권장 경보의 DatabaseConnections 기준인 상한의 90~95% 가운데 먼저 알리는 90% 다. 상한은 mysqld_exporter 가 max_connections 로 읽는다
