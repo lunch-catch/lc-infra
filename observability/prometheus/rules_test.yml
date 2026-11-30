@@ -750,6 +750,31 @@ tests:
         alertname: TraceDroppedBeforeDecision
         exp_alerts: []
 
+  # RDS 여유 메모리 경보의 해소와 시리즈 없음(lc-infra #278). 10분에 400MB(두 기준 사이)로 떨어지고 41분에 600MB 로 회복한다
+  - interval: 1m
+    input_series:
+      - series: 'aws_rds_freeable_memory_average{dimension_DBInstanceIdentifier="lunchcatch"}'
+        values: '600000000x10 400000000x30 600000000x20'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: RdsFreeableMemoryLow
+        exp_alerts:
+          - exp_labels: {severity: warning, dimension_DBInstanceIdentifier: lunchcatch}
+            exp_annotations: {description: "RDS 의 여유 메모리가 15분 넘게 512MiB 아래다. 연결 수와 느린 쿼리를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdsfreeablememorylow"}
+      - eval_time: 45m
+        alertname: RdsFreeableMemoryLow
+        exp_alerts: []
+
+  # RDS 여유 메모리 시리즈가 없으면 울리지 않는다(lc-infra #278). 익스포터가 아직 값을 못 가져온 때다
+  - interval: 1m
+    input_series:
+      - series: 'aws_rds_free_storage_space_average{dimension_DBInstanceIdentifier="lunchcatch"}'
+        values: '5000000000x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RdsFreeableMemoryLow
+        exp_alerts: []
+
   # 용량 경보(lc-infra #171). 모두 10분에 기준을 넘는다.
   #   메모리는 15분, 저장 공간과 MySQL 연결은 5분, RDS 여유 메모리는 15분을 기다린다
   - interval: 1m
@@ -760,8 +785,9 @@ tests:
         values: '1000x40'
       - series: 'aws_rds_free_storage_space_average{dimension_DBInstanceIdentifier="lunchcatch"}'
         values: '5000000000x10 1000000000x30'
+      # 400MB(381MiB)는 옛 기준 256MiB 와 새 기준 512MiB 사이다(lc-infra #278). 기준이 256MiB 로 되돌아가면 30분의 발화가 깨진다
       - series: 'aws_rds_freeable_memory_average{dimension_DBInstanceIdentifier="lunchcatch"}'
-        values: '600000000x10 100000000x30'
+        values: '600000000x10 400000000x30'
       - series: 'mysql_global_status_threads_connected{instance="m1"}'
         values: '10x10 80x30'
       - series: 'mysql_global_variables_max_connections{instance="m1"}'
