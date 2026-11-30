@@ -41,8 +41,12 @@ TERMINATE_TIMEOUT=240
 
 # 스모크로 찌를 경로다. 6번은 인스턴스 안에서, 7번은 ALB 를 거쳐 같은 경로를 본다.
 # 호스트는 정하지 않는다. ALB 주소는 재구축마다 바뀌므로 7번에서 그때 조회한다.
-# 기본값이 API 문서인 것은 lunchcatch 에서 인증 없이 열린 GET 이 그것뿐이기 때문이다.
-SMOKE_PATH="${SMOKE_PATH:-/v3/api-docs}"
+# 기본값은 배포된 커밋을 돌려주는 버전 조회다(lc-backend #1411). 6번은 그 값이 배포한 SHA 와 같은지 본다.
+# 예전에는 API 문서를 찔렀다. 서버마다 첫 요청에 문서를 만들어 부하 아래 10초를 넘겼고(2026-11-30 부하 시험 환경),
+# 운영에서는 API 문서를 끈다(#268).
+SMOKE_PATH="${SMOKE_PATH:-/v1/version}"
+# 버전 조회가 없는 옛 이미지(401, 404)로 롤백할 때 대신 찌를 경로다. 그 이미지는 API 문서가 켜져 있다
+LEGACY_SMOKE_PATH=/v3/api-docs
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -316,6 +320,44 @@ abort_new() {
 }
 
 # 옛 인스턴스가 ASG 에서 사라질 때까지 기다린다. 조회가 실패하면 사라진 것으로 보지 않는다
+# 6번이 새 인스턴스 안에서 돌릴 스모크 스크립트. 10초씩 세 번까지 찌른다.
+# 버전 조회는 돌려준 version 이 배포한 SHA 와 같아야 하고, 경로가 없는 옛 이미지(401, 404)면 옛 경로로 대신 본다
+instance_smoke_script() {
+  cat <<SCRIPT
+code=000
+for i in 1 2 3; do
+  code=\$(curl -sS -o /tmp/smoke.out -w '%{http_code}' --max-time 10 http://localhost:8080$SMOKE_PATH) || code=000
+  case "\$code" in
+    200)
+      [ "$SMOKE_PATH" = /v1/version ] || exit 0
+      grep -q '"version":"$SHA"' /tmp/smoke.out && exit 0
+      echo "버전이 배포한 SHA($SHA) 와 다르다: \$(head -c 300 /tmp/smoke.out)" >&2
+      exit 1 ;;
+    401|404)
+      exec curl -fsS -o /dev/null --max-time 10 --retry 2 --retry-delay 5 --retry-all-errors http://localhost:8080$LEGACY_SMOKE_PATH ;;
+  esac
+  [ "\$i" = 3 ] || sleep 5
+done
+echo "스모크 응답 \$code" >&2
+exit 1
+SCRIPT
+}
+
+# 7번 ALB 경유 스모크. 10초씩 세 번까지 찌른다. ALB 가 옛 인스턴스로 보낼 수 있어 SHA 는 대조하지 않는다
+alb_smoke() {
+  local i code=000
+  for i in 1 2 3; do
+    code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$smoke_url" 2>/dev/null) || code=000
+    case "$code" in
+      200) return 0 ;;
+      401|404) curl -fsS -o /dev/null --max-time 10 --retry 2 --retry-delay 5 --retry-all-errors "$legacy_smoke_url"; return ;;
+    esac
+    [ "$i" = 3 ] || sleep 5
+  done
+  log "   ALB 경유 스모크 응답 $code"
+  return 1
+}
+
 # 늘린 배치를 내려 desired 를 원래대로 돌린다. 옛 배치를 내리기 전이라 신규를 내려도 준비된 배치는 줄지 않는다
 trim_batch_extra() {
   local _
@@ -406,10 +448,12 @@ smoke_host=$(aws acm list-certificates --region "$REGION" \
   --query "CertificateSummaryList[?contains(DomainName, '$PROJECT')].DomainName | [0]" --output text 2>/dev/null || echo None)
 if [ "$smoke_host" != "None" ] && [ -n "$smoke_host" ]; then
   smoke_url="https://$smoke_host$SMOKE_PATH"
+  legacy_smoke_url="https://$smoke_host$LEGACY_SMOKE_PATH"
 else
   alb_dns=$(aws elbv2 describe-load-balancers --names "$PROJECT-alb" \
     --region "$REGION" --query 'LoadBalancers[0].DNSName' --output text)
   smoke_url="http://$alb_dns$SMOKE_PATH"
+  legacy_smoke_url="http://$alb_dns$LEGACY_SMOKE_PATH"
 fi
 
 round=0
@@ -469,18 +513,20 @@ for _ in $old_ids; do
   #    8080 을 본다. 8081 readiness 는 ALB 헬스체크가 이미 보고 있어(5번이 그것을 기다린다)
   #    같은 것을 두 번 확인하는 셈이고, 실제로 요청을 받는 포트는 8080 이다.
   #
-  #    막 뜬 JVM 의 첫 API 문서 요청은 5초를 넘기기도 한다(2026-11-30 부하 시험 환경, healthy 뒤 첫 요청).
-  #    10초씩 세 번까지 본다. 세 번 다 실패하면 앱이 느린 것이 아니라 고장으로 본다
+  #    10초씩 세 번까지 본다. 세 번 다 실패하면 앱이 느린 것이 아니라 고장으로 본다.
+  #    버전 조회면 돌려준 version 이 배포한 SHA 와 같아야 한다. 다르면 새 버전이 뜨지 않은 것이다.
+  #    스크립트는 base64 로 실어 보낸다. 따옴표가 섞이면 SSM 매개변수의 JSON 이 깨진다
   log "6. [$round] 스모크 (인스턴스 안에서) $new_id"
   smoke_cmd=$(aws ssm send-command \
     --instance-ids "$new_id" \
     --document-name AWS-RunShellScript \
     --region "$REGION" \
-    --parameters "commands=[\"curl -fsS --max-time 10 --retry 2 --retry-delay 5 --retry-all-errors http://localhost:8080$SMOKE_PATH > /dev/null\"]" \
+    --parameters "commands=[\"echo $(instance_smoke_script | base64 | tr -d '\n') | base64 -d | bash\"]" \
     --query 'Command.CommandId' --output text) || abort_new "$ASG" "$new_id" "스모크 명령을 보내지 못했다."
 
+  # 버전 조회 세 번과 옛 경로 세 번까지 기다릴 수 있게 2분을 둔다
   smoke_status=Pending
-  for _ in $(seq 1 20); do
+  for _ in $(seq 1 40); do
     sleep 3
     smoke_status=$(aws ssm get-command-invocation --command-id "$smoke_cmd" \
       --instance-id "$new_id" --region "$REGION" --query 'Status' --output text 2>/dev/null || echo Pending)
@@ -496,7 +542,7 @@ for _ in $old_ids; do
   # 7. ALB 를 경유해 한 번 더 찌른다. 6번이 인스턴스 직접이라 경로 전체를 보지 못한다. 첫 차례에만 본다
   if [ "$round" = 1 ]; then
     log "7. 스모크 (ALB 경유) $smoke_url"
-    curl -fsS --max-time 10 "$smoke_url" > /dev/null || abort_new "$ASG" "$new_id" "ALB 경유 스모크."
+    alb_smoke || abort_new "$ASG" "$new_id" "ALB 경유 스모크."
   fi
 
   # 9. 옛 인스턴스 하나를 desired 를 줄이며 내린다. desired 는 원래 대수로 돌아온다.

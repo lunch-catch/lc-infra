@@ -100,8 +100,8 @@ jobs:
         env:
           PROJECT: lunchcatch
           # 스모크 대상의 호스트는 deploy.sh 가 ALB 에서 직접 조회한다.
-          # 여기서 정하는 것은 경로뿐이다. 인증 없이 열린 GET 이 API 문서뿐이라 그것을 찌른다.
-          SMOKE_PATH: ${{ vars.SMOKE_PATH || '/v3/api-docs' }}
+          # 여기서 정하는 것은 경로뿐이다. 배포된 커밋을 돌려주는 버전 조회를 찌른다(#1411).
+          SMOKE_PATH: ${{ vars.SMOKE_PATH || '/v1/version' }}
           SHA: ${{ github.sha }}
         run: infra/scripts/deploy.sh "$SHA"
 

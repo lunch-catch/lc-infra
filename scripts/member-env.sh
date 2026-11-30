@@ -273,7 +273,9 @@ up)
   log "4. 앱 대기 http://$ALB"
   ok=""
   for _ in $(seq 1 60); do
-    if curl -fsS --max-time 5 "http://$ALB/v3/api-docs" > /dev/null 2>&1; then ok=1; break; fi
+    # 버전 조회(lc-backend #1411)를 보고, 그것이 없는 옛 이미지면 API 문서를 본다. 운영 프로필은 API 문서를 끈다
+    if curl -fsS --max-time 5 "http://$ALB/v1/version" > /dev/null 2>&1 \
+        || curl -fsS --max-time 5 "http://$ALB/v3/api-docs" > /dev/null 2>&1; then ok=1; break; fi
     sleep 10
   done
   [ -n "$ok" ] || log "   10분 안에 응답하지 않았다. status 와 앱 로그를 본다"
