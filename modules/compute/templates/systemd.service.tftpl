@@ -9,7 +9,7 @@ RemainAfterExit=yes
 WorkingDirectory=/opt/${project}
 EnvironmentFile=/opt/${project}/.env
 ExecStart=/usr/bin/docker compose up -d --pull always
-# 지난 이미지를 치운다. 배치 서버는 교체되지 않고 배포마다 새 SHA 이미지를 받아 쌓인다. 실패해도 기동은 막지 않는다(-)
+# 지난 이미지를 치운다. 배포는 서버를 새로 띄워 교체하지만, 같은 서버에서 앱을 다시 띄우면(재부팅, SSM 재시작) 이미지가 쌓인다. 실패해도 기동은 막지 않는다(-)
 ExecStartPost=-/usr/bin/docker image prune -af
 ExecStop=/usr/bin/docker compose down
 # 종료 타임아웃 계층의 가장 바깥이다. compose 45초보다 길어야 한다.
