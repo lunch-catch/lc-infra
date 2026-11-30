@@ -439,7 +439,7 @@
     {
       "type": "timeseries",
       "title": "실패율",
-      "description": "k6 가 기대한 응답이 아니라고 본 요청의 비율이다. 전에는 상태 코드마다 따로 그려 404 는 100%, 200 은 0% 로만 보였다.",
+      "description": "k6 가 기대한 응답이 아니라고 본 요청의 비율이다. 전에는 상태 코드마다 따로 그려 404 는 100%, 200 은 0% 로만 보였다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다. 시나리오의 k6 판정(http_req_failed rate<0.001)과 서버 한 대당 처리량의 한계 판정(lc-infra 오토스케일링 설계 8장)이 같은 값을 쓴다. 판정은 유지 구간만 보지만 이 패널은 단계를 나누지 않는다",
       "gridPos": {
         "x": 12,
         "y": 9,
@@ -458,9 +458,9 @@
             "fillOpacity": 6,
             "showPoints": "never",
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "dashed"
             },
-            "axisSoftMax": 0.02
+            "axisSoftMax": 0.005
           },
           "thresholds": {
             "mode": "absolute",
@@ -471,7 +471,7 @@
               },
               {
                 "color": "red",
-                "value": 0.01
+                "value": 0.001
               }
             ]
           },
