@@ -10,6 +10,11 @@ services:
     environment:
       # 운영 모드(SSM run-mode)가 loadtest 면 refresh-env 가 PROFILE_SUFFIX 에 ,loadtest 를 넣는다. 결제를 목이 받는다
       SPRING_PROFILES_ACTIVE: "${profiles}$${PROFILE_SUFFIX}"
+      # 운영과 부하 시험 환경은 API 문서(/v3/api-docs, Swagger UI)를 끈다. API 구조를 밖에 드러내지 않는다.
+      # 앱의 prod 프로필이 아니라 여기서 끄는 것은 개발 서버도 prod 프로필로 떠서다. 개발 서버는 프런트엔드가 문서를 본다(dev/).
+      # 배포 스모크와 앱 대기는 문서가 아니라 버전 조회(/v1/version)를 본다(#268)
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
       #
       # 어디에 붙는지만 준다. 드라이버 옵션은 백엔드의 data-source-properties 가 갖는다.
       #
