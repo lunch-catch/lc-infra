@@ -152,6 +152,10 @@ sha_unknown=0
 # 옛 배치 종료가 받아들여지면 desired 가 원래대로 돌아와 비운다
 batch_extra=""
 alarm_suspended=0
+batch_rebalance_suspended=0
+app_rebalance_suspended=0
+# 재개 요청이 실패하면 1. 배포를 마쳤어도 실패로 끝낸다
+resume_failed=0
 # 4번(API 서버)과 10번(배치 서버)에서 최대를 올렸으면 원래 값이다. 비어 있으면 올리지 않은 것이다
 # restore_max 와 raise_max 가 변수 이름으로 읽고 쓴다(${!var}, printf -v)
 # shellcheck disable=SC2034
@@ -163,9 +167,44 @@ max_restore_failed=0
 
 resume_alarms() {
   [ "$alarm_suspended" = 1 ] || return 0
-  aws autoscaling resume-processes --auto-scaling-group-name "$ASG" \
-    --scaling-processes AlarmNotification --region "$REGION" || log "스케일링 알람 재개 실패. 손으로 resume-processes 를 돌려라"
-  alarm_suspended=0
+  if aws autoscaling resume-processes --auto-scaling-group-name "$ASG" \
+      --scaling-processes AlarmNotification AZRebalance --region "$REGION"; then
+    alarm_suspended=0
+    app_rebalance_suspended=0
+  else
+    log "스케일링 알람과 AZ 균형 재개 실패. 손으로 resume-processes 를 돌려라"
+    resume_failed=1
+  fi
+}
+
+# max 를 되돌리지 못해 알람을 멈춘 채 둘 때도 AZ 균형은 다시 켠다. 켜도 max 를 넘겨 늘리지 않는다
+resume_app_rebalance() {
+  [ "$app_rebalance_suspended" = 1 ] || return 0
+  if aws autoscaling resume-processes --auto-scaling-group-name "$ASG" \
+      --scaling-processes AZRebalance --region "$REGION"; then
+    app_rebalance_suspended=0
+  else
+    log "$ASG 의 AZ 균형 재개 실패. 손으로 resume-processes 를 돌려라"
+    resume_failed=1
+  fi
+}
+
+# 10번에서 멈춘 배치 ASG 의 AZ 균형을 다시 켠다
+resume_batch_rebalance() {
+  [ "$batch_rebalance_suspended" = 1 ] || return 0
+  if aws autoscaling resume-processes --auto-scaling-group-name "$BATCH_ASG" \
+      --scaling-processes AZRebalance --region "$REGION"; then
+    batch_rebalance_suspended=0
+  else
+    log "$BATCH_ASG 의 AZ 균형 재개 실패. 손으로 resume-processes 를 돌려라"
+    resume_failed=1
+  fi
+}
+
+# 그 인스턴스의 AZ. 조회가 실패하면 비운다. 비면 같은 AZ 를 고르지 못하고 첫 후보를 쓴다
+instance_az() {
+  aws autoscaling describe-auto-scaling-instances --instance-ids "$1" --region "$REGION" \
+    --query 'AutoScalingInstances[0].AvailabilityZone' --output text 2>/dev/null || true
 }
 
 # 배포 동안 올린 ASG 의 최대를 되돌린다(#253, #255). desired 가 아직 원래 최대보다 크면 AWS 가 거절하므로 되돌리지 않는다.
@@ -214,11 +253,13 @@ on_exit() {
   if [ -z "$app_max_restore" ]; then
     resume_alarms
   else
+    resume_app_rebalance
     log "$ASG 의 max 를 $app_max_restore 로 되돌린 뒤 손으로 resume-processes(AlarmNotification)를 돌려라"
   fi
   # 늘린 배치를 먼저 내린다. desired 가 원래 max 보다 크면 max 를 되돌릴 수 없다
   trim_batch_extra
   restore_max "$BATCH_ASG" batch_max_restore
+  resume_batch_rebalance
   if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ "$sha_unknown" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
     log "current-sha 를 $prev_sha 로 되돌린다"
     aws ssm put-parameter --name "/$PROJECT/current-sha" --value "$prev_sha" \
@@ -332,9 +373,17 @@ old_in_service() {
 #    그 전에 스케일링 알람을 멈춘다. 트래픽이 적으면 대상 추적의 스케일 인 알람이 늘 ALARM 이라,
 #    올린 desired 를 정책이 곧바로 min 으로 되돌려 신규가 뜨지 않는다 (2026-10-08 실제로 그랬다).
 #    끝나면 재개한다. 실패로 끝나도 on_exit 가 재개한다.
+#
+#    AZ 균형 맞추기(AZRebalance)도 멈춘다. 옛 인스턴스를 내려 한 AZ 에 몰리면 ASG 가 다른 AZ 에 인스턴스를 띄우고
+#    스모크를 통과한 새 인스턴스를 내린다. 그러면 스모크를 거치지 않은 인스턴스가 서비스하고, 잠시 원래 대수 + 2 가 떠
+#    커넥션이 안전선을 넘을 수 있다(2026-11-30 부하 시험 환경에서 실제로 그랬다). 옛 인스턴스는 9번이 새 인스턴스와
+#    같은 AZ 의 것을 골라 내린다. 같은 AZ 에 남은 옛 것이 없으면 다른 AZ 의 것을 내린다. 3대에서는 둘째 차례가 늘 그렇다.
+#    ASG 가 새 인스턴스를 적은 AZ 에 띄우므로 AZ 간 차이는 대개 1 이다. 두 AZ 가 같은 수일 때 ASG 가 옛 것이 없는 AZ 에
+#    띄우면 차이가 2 가 되고, 배포가 끝나 균형 맞추기를 다시 켜면 ASG 가 한 대를 더 띄웠다 내려 맞춘다
 aws autoscaling suspend-processes --auto-scaling-group-name "$ASG" \
-  --scaling-processes AlarmNotification --region "$REGION"
+  --scaling-processes AlarmNotification AZRebalance --region "$REGION"
 alarm_suspended=1
+app_rebalance_suspended=1
 
 # 알람을 멈추기 전에 정책이 desired 를 바꿨을 수 있어 멈춘 뒤 다시 읽는다. 교체 대수와 max 는 이 값으로 정한다
 desired=$(current_desired)
@@ -364,14 +413,22 @@ else
 fi
 
 round=0
-for old in $old_ids; do
+# 아직 내리지 않은 옛 인스턴스다. 차례마다 9번이 그중 하나를 골라 뺀다
+pending_old="$old_ids"
+for _ in $old_ids; do
   round=$((round + 1))
 
-  # 그새 ASG 가 이 옛 인스턴스를 먼저 바꿨으면(구 버전이 unhealthy 인 채로 배포를 시작한 경우) 채운 것은 이미 새 SHA 다
-  case "$(asg_state "$old")" in
-    None|Terminating*|Terminated) log "4. [$round] $old 이미 없다. ASG 가 먼저 교체했다"; continue ;;
-    Unknown) die "$old 의 상태를 확인하지 못했다. 교체를 시작하지 않는다" ;;
-  esac
+  # 그새 ASG 가 옛 인스턴스를 먼저 바꿨으면(구 버전이 unhealthy 인 채로 배포를 시작한 경우) 채운 것은 이미 새 SHA 다
+  left=""
+  for id in $pending_old; do
+    case "$(asg_state "$id")" in
+      None|Terminating*|Terminated) log "4. [$round] $id 이미 없다. ASG 가 먼저 교체했다" ;;
+      Unknown) die "$id 의 상태를 확인하지 못했다. 교체를 시작하지 않는다" ;;
+      *) left="$left $id" ;;
+    esac
+  done
+  pending_old="$left"
+  [ -n "$pending_old" ] || break
 
   before_ids=$(instance_ids)
   log "4. [$round] desired $desired -> $((desired + 1))"
@@ -411,12 +468,15 @@ for old in $old_ids; do
   #
   #    8080 을 본다. 8081 readiness 는 ALB 헬스체크가 이미 보고 있어(5번이 그것을 기다린다)
   #    같은 것을 두 번 확인하는 셈이고, 실제로 요청을 받는 포트는 8080 이다.
+  #
+  #    막 뜬 JVM 의 첫 API 문서 요청은 5초를 넘기기도 한다(2026-11-30 부하 시험 환경, healthy 뒤 첫 요청).
+  #    10초씩 세 번까지 본다. 세 번 다 실패하면 앱이 느린 것이 아니라 고장으로 본다
   log "6. [$round] 스모크 (인스턴스 안에서) $new_id"
   smoke_cmd=$(aws ssm send-command \
     --instance-ids "$new_id" \
     --document-name AWS-RunShellScript \
     --region "$REGION" \
-    --parameters "commands=[\"curl -fsS --max-time 5 http://localhost:8080$SMOKE_PATH > /dev/null\"]" \
+    --parameters "commands=[\"curl -fsS --max-time 10 --retry 2 --retry-delay 5 --retry-all-errors http://localhost:8080$SMOKE_PATH > /dev/null\"]" \
     --query 'Command.CommandId' --output text) || abort_new "$ASG" "$new_id" "스모크 명령을 보내지 못했다."
 
   smoke_status=Pending
@@ -440,6 +500,14 @@ for old in $old_ids; do
   fi
 
   # 9. 옛 인스턴스 하나를 desired 를 줄이며 내린다. desired 는 원래 대수로 돌아온다.
+  #    새 인스턴스와 같은 AZ 의 것을 먼저 고른다. 다른 AZ 의 것을 내리면 한 AZ 에 몰린다(4번의 AZ 균형 설명)
+  new_az=$(instance_az "$new_id")
+  old=""
+  for id in $pending_old; do
+    [ -n "$old" ] || old="$id"
+    if [ -n "$new_az" ] && [ "$(instance_az "$id")" = "$new_az" ]; then old="$id"; break; fi
+  done
+  pending_old=$(for id in $pending_old; do [ "$id" = "$old" ] || printf '%s ' "$id"; done)
   #    첫 옛 인스턴스를 내리는 순간부터는 앱이 새 버전으로 넘어간 것이라 실패해도 current-sha 를 되돌리지 않는다
   #    종료 요청이 받아들여진 뒤에만 전환으로 본다. 요청이 실패하면 옛 인스턴스의 상태로 판단한다.
   #    종료로 들어갔으면 받아들여진 것이고, 아니면 신규만 desired 를 줄이며 내리고 멈춘다
@@ -496,6 +564,10 @@ if [ "$want" = 0 ] || [ -z "$old_batch" ]; then
 else
   # 배치 ASG 는 평소 max 2 다(INF-12-23). 새 서버를 먼저 띄울 자리를 배포 동안만 만든다
   raise_max "$BATCH_ASG" batch_max_restore "$((want + 1))"
+  # API 서버와 같은 까닭으로 AZ 균형 맞추기를 멈춘다. 옛 배치는 새 배치와 같은 AZ 의 것을 골라 내린다
+  aws autoscaling suspend-processes --auto-scaling-group-name "$BATCH_ASG" \
+    --scaling-processes AZRebalance --region "$REGION"
+  batch_rebalance_suspended=1
 fi
 
 for _ in $old_batch; do
@@ -583,6 +655,7 @@ for _ in $old_batch; do
 done
 
 restore_max "$BATCH_ASG" batch_max_restore
+resume_batch_rebalance
 
 [ -z "$old_batch" ] || log "10. 배치 준비 $(batch_ready_count) / $(batch_desired)"
 
@@ -592,6 +665,7 @@ left=$(old_in_service)
 [ -z "$left" ] || die "구 버전 인스턴스가 서비스 중이다: $left"
 log "11. 최종 healthy $(healthy_count) / desired $(current_desired). 구 버전 0대"
 [ "$max_restore_failed" = 0 ] || die "배포는 마쳤지만 ASG max 를 되돌리지 못했다. 위 로그대로 손으로 되돌려라"
+[ "$resume_failed" = 0 ] || die "배포는 마쳤지만 멈춘 ASG 프로세스를 다시 켜지 못했다. 위 로그대로 손으로 resume-processes 를 돌려라"
 log "배포 완료 $SHA"
 # 서버가 방금 읽은 운영 모드다. 바꾸는 것은 scripts/apply.sh --mode 다
 mode=$(aws ssm get-parameter --name "/$PROJECT/run-mode" --region "$REGION" --query 'Parameter.Value' --output text 2> /dev/null || echo loadtest)
