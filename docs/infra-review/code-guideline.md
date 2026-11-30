@@ -300,7 +300,7 @@ ASG가 인스턴스를 교체할 때 시작 템플릿의 태그가 고정되어 
   자동 백업은 인스턴스를 지우면 함께 사라진다. 최종 스냅샷을 건너뛰면 되돌릴 수단이 없다.
   값은 모듈 변수가 받는다. 프리 티어 무료 플랜 계정은 백업 보존 7을 거부해 그동안만 1로 낮춘다. 부하 시험 환경(`envs/lt`)은 지우는 환경이라 `deletion_protection = false`, 보존 1이 맞다(lc-infra #76).
 * `INF-12-16` RDS 파라미터 그룹에 `max_connections` 를 지정하지 않았는가
-  기본 파라미터 그룹의 공식을 그대로 쓴다. 1 GiB 에서 커넥션당 12MB 라 공식보다 높게 잡으면 OOM 이 난다.
+  기본 파라미터 그룹의 공식을 그대로 쓴다. 커넥션당 12MB 라 공식보다 높게 잡으면 OOM 이 난다. db.t4g.small(2 GiB)의 값은 재지 않았다(lc-infra #282).
 * `INF-12-17` 캐시가 `aws_elasticache_cluster` 가 아니라 `aws_elasticache_replication_group` 인가
   복제본 추가는 replication group 에만 가능하다. 나중에 바꾸려면 이관이 필요하고 지금 정하면 비용 차이가 0 이다.
 * `INF-12-18` ACM 검증용 DNS 레코드가 Terraform 관리 대상인가
