@@ -42,6 +42,15 @@ resource "aws_lb_target_group" "app" {
    */
   deregistration_delay = 30
 
+  /*
+   * 막 healthy 가 된 서버에 보내는 요청을 120초에 걸쳐 0 에서 제 몫까지 늘린다(ALB slow start mode).
+   * 데워지지 않은 JVM 이 한꺼번에 제 몫을 받으면 그 서버의 응답이 늦다. 2026-11-30 부하 시험 환경에서
+   * 초당 요청 약 1,100건에 새 서버가 들어올 때 p99 가 3.6 ~ 8.9초였고, 120초를 켜자 0.5 ~ 0.9초였다.
+   * 롤링 배포와 확장은 늘 옛 서버가 남아 있어 새 서버가 이 모드에 들어간다. 모두 새 서버면 들어가지 않는다.
+   * 대가로 확장의 효과가 그만큼 늦게 난다. round robin 에서만 쓸 수 있다
+   */
+  slow_start = 120
+
   health_check {
     path                = "/actuator/health/readiness"
     port                = "8081"
