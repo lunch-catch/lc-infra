@@ -17,7 +17,7 @@ resource "aws_db_subnet_group" "main" {
  * max_connections 를 지정하지 않는다.
  * 기본 파라미터 그룹의 공식({DBInstanceClassMemory/12582880})을 그대로 쓴다.
  * 커넥션당 12MB 라 공식보다 높게 잡으면 OOM 이 난다. micro(1 GiB)에서 잰 값이 60 이다.
- * small(2 GiB)은 재지 않았다. 잴 때까지 커넥션 상한 계산은 60 을 쓴다(오토스케일링 설계 4절).
+ * small(2 GiB)은 재지 않았다. micro 에서 뺀 몫을 똑같이 뺀다고 보고 145 로 짐작해 커넥션 상한을 계산한다(오토스케일링 설계 4절).
  *
  * 콜레이션은 협상 대상이 아니다.
  * 스키마가 상태 컬럼마다 utf8mb4_0900_as_cs 를 명시하고 서버 기본은 ai_ci 여야 한다.
