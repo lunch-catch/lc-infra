@@ -133,7 +133,7 @@ reviews:
         - `INF-12-02` 상태 백엔드가 S3 이고 `encrypt` 와 `use_lockfile` 이 켜져 있는가
         - `INF-12-03` SSM `current-sha` 파라미터에 `ignore_changes = [value]` 가 걸려 있는가
         - `INF-12-04` API 서버 ASG 에 `ignore_changes = [desired_capacity]` 가 걸려 있는가
-        - `INF-12-05` API 서버 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 3, `health_check_type` `ELB` 인가
+        - `INF-12-05` API 서버 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 9, `health_check_type` `ELB` 인가
         - `INF-12-06` ALB 의 `enable_deletion_protection` 이 `deletion_protection` 변수를 따르고, `envs/prod` 에 `prevent_destroy` 가 걸린 파괴 가드(`terraform_data.destroy_guard`)가 있는가
         - `INF-12-08` 앱 시작 템플릿이 이미지 태그를 고정하지 않고 SSM 에서 읽는가
         - `INF-12-09` 모니터링 인스턴스가 ASG 밖에 있는가
@@ -151,7 +151,7 @@ reviews:
         - `INF-12-21` 8081 을 여는 인바운드가 ALB 와 모니터링 보안 그룹뿐인가
         - `INF-12-22` 80 에서 443 으로의 리다이렉트가 있는가
         - `INF-12-23` 배치 ASG 의 `min_size`, `max_size`, `desired_capacity` 가 모두 2이고 두 AZ 서브넷에 걸쳐 있는가
-        - `INF-12-24` 배치 ASG 의 instance refresh 가 `min_healthy_percentage` 50 이고 시작 템플릿 버전을 숫자로 거는가
+        - `INF-12-24` 배치 ASG 에 instance refresh 가 없고 시작 템플릿 버전을 숫자로 거는가
         - `INF-12-25` 배치 시작 템플릿에 `ignore_changes = [image_id]` 가 걸려 있는가
         - `INF-11-07` S3 접근에 액세스 키가 아니라 IAM 역할을 쓰는가
 
