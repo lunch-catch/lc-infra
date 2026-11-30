@@ -148,6 +148,9 @@ prev_sha=$(aws ssm get-parameter --name "/$PROJECT/current-sha" --region "$REGIO
 app_switched=0
 # 옛 인스턴스의 종료 여부를 확인하지 못해 멈출 때 1. current-sha 를 되돌리지 않는다
 sha_unknown=0
+# 10번에서 늘린 배치. 비면 없고, pending 은 늘렸지만 새 인스턴스의 ID 를 아직 모르는 것이다.
+# 옛 배치 종료가 받아들여지면 desired 가 원래대로 돌아와 비운다
+batch_extra=""
 alarm_suspended=0
 # 4번(API 서버)과 10번(배치 서버)에서 최대를 올렸으면 원래 값이다. 비어 있으면 올리지 않은 것이다
 # restore_max 와 raise_max 가 변수 이름으로 읽고 쓴다(${!var}, printf -v)
@@ -213,6 +216,8 @@ on_exit() {
   else
     log "$ASG 의 max 를 $app_max_restore 로 되돌린 뒤 손으로 resume-processes(AlarmNotification)를 돌려라"
   fi
+  # 늘린 배치를 먼저 내린다. desired 가 원래 max 보다 크면 max 를 되돌릴 수 없다
+  trim_batch_extra
   restore_max "$BATCH_ASG" batch_max_restore
   if [ "$rc" != 0 ] && [ "$app_switched" = 0 ] && [ "$sha_unknown" = 0 ] && [ -n "$prev_sha" ] && [ "$prev_sha" != "$SHA" ]; then
     log "current-sha 를 $prev_sha 로 되돌린다"
@@ -260,13 +265,34 @@ asg_state() {
 abort_new() {
   local asg="$1" id="$2" msg="$3"
   log "실패. $msg 신규 $id 만 종료하고 옛 인스턴스를 유지한다."
-  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$id" \
-    --should-decrement-desired-capacity --region "$REGION" > /dev/null \
-    || log "신규 $id 종료 실패. 손으로 내리고 $asg 의 desired 를 되돌려라"
+  if aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$id" \
+      --should-decrement-desired-capacity --region "$REGION" > /dev/null; then
+    [ "$id" != "$batch_extra" ] || batch_extra=""
+  else
+    log "신규 $id 종료 실패. 손으로 내리고 $asg 의 desired 를 되돌려라"
+  fi
   exit 1
 }
 
 # 옛 인스턴스가 ASG 에서 사라질 때까지 기다린다. 조회가 실패하면 사라진 것으로 보지 않는다
+# 늘린 배치를 내려 desired 를 원래대로 돌린다. 옛 배치를 내리기 전이라 신규를 내려도 준비된 배치는 줄지 않는다
+trim_batch_extra() {
+  local _
+  [ -n "$batch_extra" ] || return 0
+  for _ in 1 2 3; do
+    if [ "$batch_extra" = pending ]; then
+      aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
+        --desired-capacity "$want" --region "$REGION" && { log "   $BATCH_ASG 의 desired 를 $want 로 되돌렸다"; batch_extra=""; return 0; }
+    else
+      aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$batch_extra" \
+        --should-decrement-desired-capacity --region "$REGION" > /dev/null \
+        && { log "   늘린 배치 $batch_extra 를 내렸다"; batch_extra=""; return 0; }
+    fi
+    sleep 5
+  done
+  log "늘린 배치($batch_extra)를 정리하지 못했다. 손으로 $BATCH_ASG 의 desired 를 $want 로 되돌려라"
+}
+
 wait_gone() {
   local id="$1" deadline
   deadline=$(( $(date +%s) + TERMINATE_TIMEOUT ))
@@ -481,6 +507,7 @@ for _ in $old_batch; do
   done
   [ -n "$left_old" ] || break
   log "10. 배치 desired $want -> $((want + 1))"
+  batch_extra=pending
   aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
     --desired-capacity "$((want + 1))" --region "$REGION"
 
@@ -490,18 +517,13 @@ for _ in $old_batch; do
   new_batch=""
   while :; do
     new_batch=$(comm -13 <(echo "$before" | tr '\t' '\n' | sort) <(batch_in_service | tr '\t' '\n' | sort) | head -1)
+    [ -z "$new_batch" ] || batch_extra="$new_batch"
     if [ -n "$new_batch" ] && batch_ready "$new_batch"; then
       break
     fi
     if [ "$(date +%s)" -ge "$deadline" ]; then
+      # 늘린 한 대는 EXIT 트랩이 내린다(trim_batch_extra). ID 를 모르면 desired 만 되돌린다
       log "    실패. 새 배치가 준비되지 않았다. 옛 배치는 그대로 돈다. 앱은 이미 새 버전이다"
-      if [ -n "$new_batch" ]; then
-        aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_batch" \
-          --should-decrement-desired-capacity --region "$REGION" > /dev/null
-      else
-        aws autoscaling set-desired-capacity --auto-scaling-group-name "$BATCH_ASG" \
-          --desired-capacity "$want" --region "$REGION"
-      fi
       exit 1
     fi
     sleep 10
@@ -528,6 +550,7 @@ for _ in $old_batch; do
     aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$new_batch" \
       --should-decrement-desired-capacity --region "$REGION" > /dev/null \
       || die "늘린 $new_batch 를 내리지 못했다. 손으로 $BATCH_ASG 의 desired 를 $want 로 되돌려라"
+    batch_extra=""
     wait_gone "$new_batch"
     break
   fi
@@ -540,9 +563,19 @@ for _ in $old_batch; do
   [ "$remain_ready" -ge "$want" ] || abort_new "$BATCH_ASG" "$new_batch" "$victim 를 내리면 준비된 배치가 $remain_ready 대뿐이다."
 
   log "    옛 배치 종료 $victim (desired -1)"
-  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$victim" \
-    --should-decrement-desired-capacity --region "$REGION" > /dev/null \
-    || abort_new "$BATCH_ASG" "$new_batch" "옛 배치 $victim 를 내리지 못했다."
+  # 요청이 실패하면 옛 배치의 상태로 판단한다. API 서버의 9번과 같다
+  if ! aws autoscaling terminate-instance-in-auto-scaling-group --instance-id "$victim" \
+      --should-decrement-desired-capacity --region "$REGION" > /dev/null; then
+    case "$(asg_state "$victim")" in
+      None|Terminating*|Terminated) log "    종료 요청의 응답은 실패였지만 $victim 는 종료로 들어갔다" ;;
+      # 상태를 모르면 종료가 적용됐을 수 있다. 새 배치까지 내리면 준비된 배치가 한 대가 된다
+      Unknown)
+        batch_extra=""
+        die "$victim 의 종료가 적용됐는지 알 수 없다. 새 배치 $new_batch 는 그대로 둔다. 손으로 $BATCH_ASG 의 인스턴스와 desired($want), max 를 확인해라" ;;
+      *) abort_new "$BATCH_ASG" "$new_batch" "옛 배치 $victim 를 내리지 못했다." ;;
+    esac
+  fi
+  batch_extra=""
 
   # 옛 배치가 종료하는 동안 커넥션을 쥐므로 사라진 뒤 다음 차례로 간다. 겹치면 배치 풀이 네 대분(24)이 된다
   log "    $victim 가 사라지기를 기다린다 (상한 ${TERMINATE_TIMEOUT}초)"
