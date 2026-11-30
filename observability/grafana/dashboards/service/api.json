@@ -635,7 +635,7 @@
     {
       "type": "timeseries",
       "title": "API별 5xx 비율",
-      "description": "API별 요청 가운데 5xx 로 끝난 비율이다. 요청이 없는 구간은 비운다",
+      "description": "API별 요청 가운데 5xx 로 끝난 비율이다. 요청이 없는 구간은 비운다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다(lc-infra 오토스케일링 설계 8장). 운영 경보의 문턱이 아니다. 운영의 5xx 경보 HighFiveXXRate 는 시스템 개요의 5xx 비율이 그린다. 선이 보이도록 세로축을 0.5% 까지 먼저 보이고, 비율이 더 크면 늘린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -644,8 +644,26 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "max": 1,
-          "noValue": "요청 없음"
+          "noValue": "요청 없음",
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "dashed"
+            },
+            "axisSoftMax": 0.005
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.001
+              }
+            ]
+          }
         },
         "overrides": []
       },
