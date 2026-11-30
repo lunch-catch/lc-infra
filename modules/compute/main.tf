@@ -162,6 +162,15 @@ resource "aws_launch_template" "app" {
   image_id      = data.aws_ami.ubuntu_x86.id
   instance_type = var.instance_types["app"]
 
+  /*
+   * 상세 모니터링(EC2 지표 1분 간격)을 켠다. 기본은 5분 간격이다.
+   * API 서버 오토스케일링에 요청 수 정책과 함께 CPU 정책을 둔다(오토스케일링 설계 문서).
+   * AWS 는 CPU 처럼 EC2 가 내는 지표로 대상 추적을 하면 상세 모니터링을 켜라고 한다. 5분 간격이면 늦게 반응한다
+   */
+  monitoring {
+    enabled = true
+  }
+
   iam_instance_profile {
     name = aws_iam_instance_profile.instance["app"].name
   }
