@@ -3,7 +3,7 @@
 #
 #   docker compose -f compose.yaml -f compose.lt-like.yaml up -d --build
 #
-# API 서버와 배치 서버는 t3.small(2 vCPU, 2GB), MySQL 은 db.t4g.micro(2 vCPU, 1GB), Valkey 는 cache.t4g.micro(0.5GB)에 맞춘다.
+# API 서버와 배치 서버는 t3.small(2 vCPU, 2GB), MySQL 은 db.t4g.small(2 vCPU, 2GB), Valkey 는 cache.t4g.micro(0.5GB)에 맞춘다.
 # 맞출 수 없는 것이 있다. 비교에 쓸 때는 이 차이를 함께 적는다.
 #   - t3 와 t4g 의 CPU 크레딧. 로컬은 크레딧이 바닥나 느려지는 일이 없다
 #   - 네트워크 지연. 로컬은 컨테이너 사이가 같은 기계 안이다
@@ -50,7 +50,7 @@ services:
 
   mysql:
     cpus: 2
-    mem_limit: 1g
+    mem_limit: 2g
 
   valkey:
     mem_limit: 512m

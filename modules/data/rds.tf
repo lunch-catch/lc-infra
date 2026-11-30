@@ -1,5 +1,5 @@
 /*
- * MySQL 8.4, db.t4g.micro, Multi-AZ (기술 스택 확정 문서 2.6절).
+ * MySQL 8.4, db.t4g.small, Multi-AZ (기술 스택 확정 문서 2.6절).
  * AZ 를 고정하지 않는다. 페일오버로 primary 와 standby 가 뒤바뀐다.
  */
 
@@ -16,7 +16,8 @@ resource "aws_db_subnet_group" "main" {
 /*
  * max_connections 를 지정하지 않는다.
  * 기본 파라미터 그룹의 공식({DBInstanceClassMemory/12582880})을 그대로 쓴다.
- * 1 GiB 에서 커넥션당 12MB 라 공식보다 높게 잡으면 OOM 이 난다. 예측값은 약 60 이다.
+ * 커넥션당 12MB 라 공식보다 높게 잡으면 OOM 이 난다. micro(1 GiB)에서 잰 값이 60 이다.
+ * small(2 GiB)은 재지 않았다. 잴 때까지 커넥션 상한 계산은 60 을 쓴다(오토스케일링 설계 4절).
  *
  * 콜레이션은 협상 대상이 아니다.
  * 스키마가 상태 컬럼마다 utf8mb4_0900_as_cs 를 명시하고 서버 기본은 ai_ci 여야 한다.
@@ -58,7 +59,7 @@ resource "aws_db_instance" "main" {
 
   /*
    * 마이너까지 박는다. auto_minor_version_upgrade 를 껐으므로 여기가 유일한 출처다.
-   * 2026-08-20 조회 기준 8.4 라인의 최신이고 db.t4g.micro 와 gp3 를 지원한다.
+   * 2026-08-20 조회 기준 8.4 라인의 최신이고 db.t4g.micro, db.t4g.small 과 gp3 를 지원한다.
    * aws rds describe-db-engine-versions --engine mysql --engine-version 8.4
    */
   engine_version = "8.4.11"
