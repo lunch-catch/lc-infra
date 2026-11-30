@@ -47,16 +47,17 @@ variable "db_username" {
 }
 
 /*
- * 운영과 부하 시험 환경이 함께 쓴다. 두 환경 모두 이 기본값을 따른다(lc-infra #278).
- * micro(1 GiB)에서 여유 메모리가 78MB 까지 떨어지고 swap 이 늘어 2026-10-25 에 운영만 small 로 올렸는데,
- * 로컬 tfvars 로만 바꿔 코드에 남지 않았다. 2026-11-30 에 두 환경을 small 로 통일했다.
+ * 운영과 부하 시험 환경이 함께 쓴다(lc-infra #285). 2026-11-30 에 small 로 통일했다가(#278),
+ * 부하 시험 계정이 무료 플랜이라 small 을 만들지 못해(FreeTierRestrictionError) 2026-12-01 에 micro 로 다시 통일했다.
+ * 무료 플랜은 db.t3.micro 와 db.t4g.micro 만 허용한다. 둘 다 1 GiB 다.
+ * 2026-10-25 에 운영만 small 로 올린 까닭이 micro 의 여유 메모리 부족(78MB)이었다. RdsFreeableMemoryLow 가 울리면 다시 본다.
  * 클래스를 바꾸면 observability/prometheus/rules.yml 의 RdsFreeableMemoryLow(전체 메모리의 25%)도 같이 고친다.
  */
 variable "db_instance_class" {
   description = "RDS 인스턴스 클래스"
   type        = string
   nullable    = false
-  default     = "db.t4g.small"
+  default     = "db.t4g.micro"
 }
 
 /*

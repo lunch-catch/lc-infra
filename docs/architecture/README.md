@@ -12,8 +12,8 @@
 |---|---|
 | 네트워크 | VPC 10.0.0.0/16, AZ 2a, 2c. 퍼블릭 10.0.1.0/24, 10.0.2.0/24 에 NAT Gateway 를 AZ 마다 1대 둔다. 프라이빗 10.0.11.0/24, 10.0.12.0/24 |
 | 진입 | Route53 -> ALB -> API 서버. 프론트는 Vercel, 이미지는 CloudFront -> S3 (OAC) |
-| 앱 | API 서버, 배치 서버 t3.small 을 AZ 마다 1대씩 각각 Auto Scaling Group 으로 둔다. API 서버는 요청 수로 2~9대, 배치 서버는 2대 고정이다. 배포와 교체는 둘 다 새 서버를 먼저 띄워 한 대씩 바꿔, 그동안 API 서버는 최대 10대, 배치 서버는 3대가 된다. 이미지는 GitHub Actions 가 ECR 에 올리고 서버가 NAT 를 거쳐 받는다 |
-| 데이터 | RDS MySQL 8.4 db.t4g.small Multi-AZ (2026-10-26 06:00 에 micro 에서 올렸다. 그때는 로컬 tfvars 로만 바꿔 코드에 없었고, 2026-11-30 에 코드 기본값으로 두어 부하 시험 환경도 small 이다. Primary, Standby 는 장애 조치 때 서로 바뀐다), ElastiCache Valkey 9.0 Primary 2a, Replica 2c |
+| 앱 | API 서버, 배치 서버 t3.small 을 AZ 마다 1대씩 각각 Auto Scaling Group 으로 둔다. API 서버는 요청 수로 2~3대, 배치 서버는 2대 고정이다. 배포와 교체는 둘 다 새 서버를 먼저 띄워 한 대씩 바꿔, 그동안 API 서버는 최대 4대, 배치 서버는 3대가 된다. 이미지는 GitHub Actions 가 ECR 에 올리고 서버가 NAT 를 거쳐 받는다 |
+| 데이터 | RDS MySQL 8.4 db.t4g.micro Multi-AZ (운영과 부하 시험 환경이 같다. 2026-10-26 에 운영만 small 로 올렸다가, 부하 시험 계정이 무료 플랜이라 small 을 쓸 수 없어 2026-12-01 에 micro 로 통일했다. Primary, Standby 는 장애 조치 때 서로 바뀐다), ElastiCache Valkey 9.0 Primary 2a, Replica 2c |
 | 외부 서비스 | Bedrock (ap-northeast-1) 로 템플릿을 만들고 Rekognition 으로 포스터 이미지 문자를 검수한다 |
 | 관측 | 모니터링 EC2 (t4g.small) 에서 Grafana, Prometheus, Loki, Tempo, Alertmanager 가 돈다. OpenTelemetry 에이전트는 앱 컨테이너 안의 JVM 에 붙는다. API 서버와 배치 서버마다 Alloy 가 별도 컨테이너로 돌아 컨테이너 로그를 Loki 로 밀고, 에이전트가 낸 스팬을 테일 샘플링해 Tempo 로 보낸다. Alertmanager -> Slack. CloudWatch 알람 -> SNS 메일 |
 
