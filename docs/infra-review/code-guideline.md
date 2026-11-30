@@ -272,8 +272,8 @@ ASG가 인스턴스를 교체할 때 시작 템플릿의 태그가 고정되어 
   값은 배포 스크립트가 갱신한다. 이 줄이 없으면 다음 `apply` 가 값을 `bootstrap` 으로 되돌려 전 인스턴스가 구버전으로 기동한다.
 * `INF-12-04` API 서버 ASG 에 `ignore_changes = [desired_capacity]` 가 걸려 있는가
   배포 중 desired 가 일시적으로 desired + 1(평소 2면 3)이 되고, 오토스케일링 정책도 desired 를 바꾼다. 이 줄이 없으면 `apply` 가 배포와 확장을 되돌린다.
-* `INF-12-05` API 서버 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 3, `health_check_type` `ELB` 인가
-  `min_size` 가 1이면 한산한 구간에 앱이 단일 장애점이다. `max_size` 3 은 확장 상한이다. 배포가 desired + 1 로 신규를 띄우므로 desired 가 상한에 닿아 있으면 배포 동안만 상한을 하나 올렸다가 되돌린다.
+* `INF-12-05` API 서버 ASG 가 `min_size` 2, `desired_capacity` 2, `max_size` 9, `health_check_type` `ELB` 인가
+  `min_size` 가 1이면 한산한 구간에 앱이 단일 장애점이다. `max_size` 9 는 DB(db.t4g.small)의 커넥션 예산 상한이다(2026-11-30, 오토스케일링 설계 4절. micro 일 때는 3). 배포가 desired + 1 로 신규를 띄우므로 desired 가 상한에 닿아 있으면 배포 동안만 상한을 하나 올렸다가 되돌린다.
   2026-10 이전 기준은 0, 1, 2 였다. 오토스케일링(`INF-39`)을 넣으며 바꿨다.
 * `INF-12-06` ALB 의 `enable_deletion_protection` 이 `deletion_protection` 변수를 따르고, `envs/prod` 에 `prevent_destroy` 가 걸린 파괴 가드(`terraform_data.destroy_guard`)가 있는가
   IaC 도입으로 오히려 커진 위험이다. 잘못된 변수 파일로 destroy 를 돌리면 ALB 가 사라지고 DNS 이름이 바뀐다. AWS 쪽 삭제 보호와 Terraform 쪽 파괴 가드 두 겹으로 막는다.

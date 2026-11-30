@@ -229,7 +229,7 @@ resource "aws_launch_template" "app" {
 }
 
 /*
- * 트래픽에 따라 2~3 대로 움직인다.
+ * 트래픽에 따라 2~9 대로 움직인다.
  *
  * min_size 가 2 다. 1 이었을 때는 한산한 구간에서 앱이 단일 장애점이었다. ASG 가 죽은
  * 인스턴스를 다시 만들지만 기동에 약 160초(실측)가 걸리고 그동안 서비스가 멈춘다. 자가 치유는
@@ -241,11 +241,14 @@ resource "aws_launch_template" "app" {
  * desired_capacity 를 고쳐도 ignore_changes 때문에 이미 있는 ASG 에는 안 먹는다.
  * 실제로 대수를 끌어올리는 것은 min_size 다.
  *
- * max_size 3 은 오토 스케일링의 상한이다 (INF-39). 커넥션이 아니라 정한 상한이다.
- * deploy.sh 가 desired + 1 로 신규를 띄우므로, 3 대까지 늘어 있으면 배포 동안만 max 를 4 로 올렸다가
- * 되돌린다 (#255). 그동안 스케일링 알람을 멈춰 정책이 4 까지 늘리지 않는다.
- * 4 대일 때 커넥션은 앱 32 + 배치 12 + 관리 3 = 47 로 안전선 48 안이다 (lc-backend 의 application-batch.yml).
- * Terraform 은 max 를 3 으로 되돌리지만, 배포가 끝나면 이미 3 이라 어긋나지 않는다.
+ * max_size 9 는 커넥션 예산의 상한이다 (lc-infra #280, 오토스케일링 설계 4절). DB 를 db.t4g.small 로 통일해(#278)
+ * max_connections 를 119 ~ 145 로 짐작하고, 낮은 쪽 119 의 안전선 95 안에 드는 가장 큰 대수다. 재지 않은 짐작이라
+ * 부하 시험 환경에서 재서 바로잡고, 서버 처리량 측정에서 처리량이 대수만큼 늘지 않으면 그 앞 대수로 낮춘다.
+ * 예전 3 은 micro 의 60 에서 나온 값이었다 (INF-39).
+ * deploy.sh 가 desired + 1 로 신규를 띄우므로, 9 대까지 늘어 있으면 배포 동안만 max 를 10 으로 올렸다가
+ * 되돌린다 (#255). 그동안 스케일링 알람을 멈춰 정책이 10 까지 늘리지 않는다.
+ * 10 대일 때 커넥션은 앱 80 + 배치 12 + 관리 3 = 95 로 119 의 안전선 95.2 안이다 (lc-backend 의 application-batch.yml).
+ * Terraform 은 max 를 9 로 되돌리지만, 배포가 끝나면 이미 9 라 어긋나지 않는다.
  *
  * desired_capacity 는 배포 스크립트와 정책이 조절한다. Terraform 이 되돌리면 배포가 깨진다.
  */
@@ -255,7 +258,7 @@ resource "aws_autoscaling_group" "app" {
 
   min_size         = 2
   desired_capacity = 2
-  max_size         = 3
+  max_size         = 9
 
   /*
    * ELB 헬스체크를 본다.
