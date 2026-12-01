@@ -28,9 +28,22 @@ otelcol.processor.memory_limiter "app" {
 // 기준은 lc-backend 의 qa-observability-guideline.md 3장이다.
 // 요청 하나의 스팬이 모두 모일 때까지 기다린 뒤 정책 가운데 하나라도 맞으면 남긴다.
 otelcol.processor.tail_sampling "app" {
-	decision_wait = "10s"
+	/*
+	 * 판정 대기와 메모리에 드는 트레이스 수다. 동시에 드는 트레이스는 대략 초당 넘어오는 트레이스 x 판정 대기라
+	 * 대기가 짧을수록 메모리가 적다. 기본은 30초다. 10초를 넘긴 요청은 끝나기 전에 판정하지만, 그런 요청은 이미
+	 * 느린 요청 정책에 걸려 남고, 판정 뒤 늦게 온 스팬은 아래 판정 캐시가 같은 결정으로 붙인다.
+	 *
+	 * num_traces 는 메모리에 드는 트레이스 수의 상한이다(기본 50,000, "늘리면 메모리 사용이 는다"). 앞단이 10% 만 넘기고
+	 * 초당 피드 100건이면 API 서버 한 대에 초당 약 18개, 10초면 약 180개가 든다. 2,000 은 그 약 11배다.
+	 * 쿠폰 오픈처럼 초당 200개를 넘게 넘어오면 오래된 트레이스가 판정 전에 밀려 버려진다.
+	 * 운영 트래픽 모델(lc-backend#1419)이 나오면 다시 본다. expected_new_traces_per_sec 는 그 어림이다
+	 */
+	decision_wait               = "10s"
+	num_traces                  = 2000
+	expected_new_traces_per_sec = 20
 	// 판정 뒤 늦게 온 스팬도 그 트레이스의 결정을 따른다. 몇 분씩 걸리는 cron 은 루트 스팬이 작업이 끝날 때 와서
 	// 판정 대기를 넘긴다. 남기기로 한 트레이스의 루트를 버리지 않으려는 것이다(lunch-catch/lc-infra#143)
+	// 문서는 이 캐시를 num_traces 보다 훨씬 크게 두라고 한다. 트레이스 ID 와 결정만 들어 스팬을 드는 num_traces 보다 작다
 	decision_cache = {
 		sampled_cache_size = 100000,
 	}

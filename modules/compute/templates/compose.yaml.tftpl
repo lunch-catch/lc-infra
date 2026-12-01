@@ -152,6 +152,8 @@ services:
       - /:/host:ro,rslave
     command:
       - --path.rootfs=/host
+    # 실사용이 부하 중에도 8MiB 안팎이다. 상한이 없으면 앱과 같은 서버의 메모리를 상한 없이 나눠 쓴다
+    mem_limit: 64m
 
   # 컨테이너 지표. OOM 감지가 여기서 나온다.
   # 기본 포트가 8080 이라 앱과 겹친다. 8082 로 옮긴다.
@@ -168,6 +170,14 @@ services:
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
+    # cAdvisor 실행 옵션 문서의 기본은 1초마다 살피고(최대 1분까지 늘림) 2분을 메모리에 든다.
+    # Prometheus 가 15초마다 긁어 15초로 살피고, 대시보드가 쓰는 Docker 컨테이너와 루트 cgroup 만 보고, 1분만 든다
+    command:
+      - --housekeeping_interval=15s
+      - --docker_only=true
+      - --storage_duration=1m
+    # 부하 중 실사용(파일 캐시 제외) 최대가 84MiB 였다. 파일 캐시는 상한 안에서 비운다
+    mem_limit: 128m
 
   # 컨테이너 로그를 Loki 로 민다. Loki 는 모니터링 인스턴스에 있다.
   alloy:
