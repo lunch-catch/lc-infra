@@ -70,10 +70,10 @@
 #
 # 그래서 회차가 끝난 직후에 부른다. destroy 보다 먼저다.
 #
-# 렌더러가 필요하다.
+# 로컬 Docker 가 필요하다.
 #
-# observability/compose.yaml 의 renderer 가 떠 있어야 한다. 없으면 그라파나가 PNG 대신
-# 오류를 200 으로 돌려주므로 아래에서 PNG 인지 확인한다.
+# 대시보드, Call Tree, 트레이스 화면은 모두 로컬 컨테이너(scripts/diag-capture)의 브라우저가 터널로 Grafana 를 열어 찍는다(#284).
+# 모니터링 서버의 렌더러는 쓰지 않는다. 렌더링이 그 서버의 CPU 와 메모리를 바닥내 캡처가 실패했다(#83, #284).
 #
 # 왜 SSM 터널인가.
 #
@@ -279,25 +279,36 @@ dash_height() {
     | python3 -c 'import json,sys; p=json.load(sys.stdin)["dashboard"]["panels"]; print(max(x["gridPos"]["y"] + x["gridPos"]["h"] for x in p) * 38 + 64)'
 }
 
-log "2. 렌더 $FROM ~ $TO (${#DASH[@]} 장)"
-ok=0; fail=0
+#
+# 대시보드는 로컬 브라우저(scripts/diag-capture 의 dashboards.py)가 찍는다(#284).
+# 예전에는 렌더 API(/render/d/<uid>)로 모니터링 서버의 렌더러가 그렸다. 모니터링 서버(t4g.small)는 렌더링 동안
+# 1분 부하가 8 을 넘고 남은 메모리가 바닥나 캡처가 실패하거나 SSM 이 멈췄다(#83, #284). 이제 모니터링 서버는 질의에만 답한다.
+# 하나씩 차례로 찍는다. 동시에 열면 질의가 한꺼번에 몰린다
+#
+log "2. 대시보드 $FROM ~ $TO (${#DASH[@]} 장, 로컬 브라우저)"
+docker build -q -t lunchcatch-diag-capture "$ROOT/scripts/diag-capture" > /dev/null || die "캡처 이미지를 짓지 못했다"
+items=()
 for uid in "${DASH[@]}"; do
-  out="$dir/dashboards/$(dash_path "$uid" || echo "$uid").png"
-  mkdir -p "$(dirname "$out")"
+  rel="dashboards/$(dash_path "$uid" || echo "$uid").png"
   h="${HEIGHT:-$(dash_height "$uid" || echo 900)}"
-  code=$(curl -s -o "$out" -w '%{http_code}' --max-time 180 -u "admin:$PW" \
-    "http://localhost:$LOCAL_PORT/render/d/$uid/x?orgId=1&from=$FROM&to=$TO&width=$WIDTH&height=$h&kiosk&tz=Asia%2FSeoul&timeout=120" \
-    2>/dev/null || echo 000)
-  # 그라파나는 렌더러가 없어도 200 을 주고 본문에 오류를 담는다. 매직 바이트로 가른다.
-  if [ "$code" = "200" ] && [ "$(head -c 4 "$out" | od -An -tx1 | tr -d ' \n')" = "89504e47" ]; then
-    log "   $uid  ${WIDTH}x$h  $(wc -c < "$out" | tr -d ' ') 바이트"
-    ok=$((ok+1))
-  else
-    log "   $uid  실패 (HTTP $code)"
-    head -c 300 "$out" >&2 2>/dev/null || true; printf '\n' >&2
-    rm -f "$out"; fail=$((fail+1))
-  fi
+  items+=(--item "$uid=$rel=$h")
 done
+ok=0; fail=0
+# 비밀번호는 값을 명령행에 두지 않고 환경변수 이름만 넘긴다. 명령행은 도는 동안 프로세스 목록에 보인다
+while IFS= read -r line; do
+  case "$line" in
+    "ok "*)
+      read -r _ uid size bytes secs <<< "$line"
+      log "   $uid  $size  $bytes 바이트  $secs"
+      ok=$((ok+1)) ;;
+    "fail "*)
+      log "   ${line#fail }"
+      fail=$((fail+1)) ;;
+    *) printf '%s\n' "$line" >&2 ;;
+  esac
+done < <(GRAFANA_PASSWORD="$PW" docker run --rm -e GRAFANA_PASSWORD -v "$(cd "$dir" && pwd):/out" --entrypoint python \
+  lunchcatch-diag-capture /dashboards.py --grafana "http://localhost:$LOCAL_PORT" --from "$FROM" --to "$TO" \
+  --out /out --width "$WIDTH" "${items[@]}" 2>&1 || true)
 
 #
 # 진단 회차의 Call Tree 와 트레이스 화면, 측정 회차의 트레이스 화면이다 (#106, #187).
@@ -443,4 +454,4 @@ fi
 
 log "3. $dir"
 log "   성공 $ok / 실패 $fail"
-[ "$fail" -eq 0 ] || die "$fail 장이 안 나왔다. renderer 컨테이너가 떠 있는지 보라 (docker ps)"
+[ "$fail" -eq 0 ] || die "$fail 장이 안 나왔다. 위의 실패 까닭을 보라. Docker 가 떠 있는지, 터널이 열려 있는지 확인한다"
