@@ -138,10 +138,8 @@ fi
 ALERT_MEMBER=$(opt_sec member-name)
 ALERT_ENV=${project}$${ALERT_MEMBER:+/$ALERT_MEMBER}
 
-%{ if profiling_enabled ~}
-# 부하 시험 환경은 프로파일 저장소(Pyroscope)를 함께 띄운다(lunch-catch/lc-infra#71)
-COMPOSE_PROFILES=$${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}profiling
-%{ endif ~}
+# 부하 시험 환경의 프로파일 저장소(Pyroscope, lunch-catch/lc-infra#71)는 늘 띄우지 않는다. 부하 시험 도구가 진단 회차에만
+# --profile profiling 으로 띄우고 내린다. 측정 회차 동안 쓰지 않는 메모리를 이 서버(t4g.small)의 다른 저장소에 돌려준다
 %{ if tracing_enabled ~}
 # 부하 시험 환경은 추적 저장소(Tempo)를 함께 띄운다(lunch-catch/lc-infra#72)
 COMPOSE_PROFILES=$${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}tracing
