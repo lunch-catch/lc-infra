@@ -103,7 +103,7 @@ services:
       - ./loki/config.yaml:/etc/loki/local-config.yaml:ro
 
   # 프로파일 저장소다. 부하 시험 환경의 진단 회차에만 뜬다. 부하 시험 도구가 진단 회차 앞에서
-  # docker compose --profile profiling up -d pyroscope 로 띄우고 캡처가 끝나면 내린다(lc-backend #1088 의 관측 비용 정리).
+  # docker compose --profile profiling up -d pyroscope 로 띄우고 캡처가 끝나면 내린다(lc-infra #292).
   # 측정 회차 동안 쓰지 않는 메모리(실사용 70~90MB)를 앱과 다른 저장소에 돌려주려는 것이다. 받은 프로파일은 볼륨에 남아 앞 버전과의 Diff 도 된다.
   # 애플리케이션 서버가 붙인 async-profiler 의 결과를 받아 그라파나의 Drilldown -> Profiles 에서 본다(lunch-catch/lc-backend#1094).
   pyroscope:
