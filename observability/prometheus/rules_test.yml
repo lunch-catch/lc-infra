@@ -750,13 +750,13 @@ tests:
         alertname: TraceDroppedBeforeDecision
         exp_alerts: []
 
-  # RDS 여유 메모리 경보의 기준, 해소(lc-infra #278, #285). 기준은 db.t4g.micro 1GiB 의 25% 인 256MiB 다.
-  # 10분에 400MB(381MiB)로 떨어진다. 256MiB 와 512MiB 사이라 기준이 512MiB 로 바뀌면 26분부터 울려 28분의 확인이 깨진다.
-  # 31분에 200MB 로 더 떨어져 46분부터 울리고, 61분에 600MB 로 회복해 해소된다
+  # RDS 여유 메모리 경보의 기준, 해소(lc-infra #278, #285, #287). 기준은 64MiB 다.
+  # 10분에 100MB(95MiB)로 떨어진다. db.t4g.micro 의 평소 수준이고 64MiB 와 옛 기준 256MiB 사이라, 기준이 256MiB 로 돌아가면 26분부터 울려 28분의 확인이 깨진다.
+  # 31분에 50MB(48MiB)로 더 떨어져 46분부터 울리고, 61분에 600MB 로 회복해 해소된다
   - interval: 1m
     input_series:
       - series: 'aws_rds_freeable_memory_average{dimension_DBInstanceIdentifier="lunchcatch"}'
-        values: '600000000x10 400000000x20 200000000x30 600000000x20'
+        values: '600000000x10 100000000x20 50000000x30 600000000x20'
     alert_rule_test:
       - eval_time: 28m
         alertname: RdsFreeableMemoryLow
@@ -765,7 +765,7 @@ tests:
         alertname: RdsFreeableMemoryLow
         exp_alerts:
           - exp_labels: {severity: warning, dimension_DBInstanceIdentifier: lunchcatch}
-            exp_annotations: {description: "RDS 의 여유 메모리가 15분 넘게 256MiB 아래다. 연결 수와 느린 쿼리를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdsfreeablememorylow"}
+            exp_annotations: {description: "RDS 의 여유 메모리가 15분 넘게 64MiB 아래다. 연결 수와 느린 쿼리, SwapUsage 를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdsfreeablememorylow"}
       - eval_time: 70m
         alertname: RdsFreeableMemoryLow
         exp_alerts: []
@@ -791,7 +791,7 @@ tests:
       - series: 'aws_rds_free_storage_space_average{dimension_DBInstanceIdentifier="lunchcatch"}'
         values: '5000000000x10 1000000000x30'
       - series: 'aws_rds_freeable_memory_average{dimension_DBInstanceIdentifier="lunchcatch"}'
-        values: '600000000x10 200000000x30'
+        values: '600000000x10 50000000x30'
       - series: 'mysql_global_status_threads_connected{instance="m1"}'
         values: '10x10 80x30'
       - series: 'mysql_global_variables_max_connections{instance="m1"}'
@@ -820,7 +820,7 @@ tests:
         alertname: RdsFreeableMemoryLow
         exp_alerts:
           - exp_labels: {severity: warning, dimension_DBInstanceIdentifier: lunchcatch}
-            exp_annotations: {description: "RDS 의 여유 메모리가 15분 넘게 256MiB 아래다. 연결 수와 느린 쿼리를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdsfreeablememorylow"}
+            exp_annotations: {description: "RDS 의 여유 메모리가 15분 넘게 64MiB 아래다. 연결 수와 느린 쿼리, SwapUsage 를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdsfreeablememorylow"}
       - eval_time: 12m
         alertname: MysqlConnectionsHigh
         exp_alerts: []
