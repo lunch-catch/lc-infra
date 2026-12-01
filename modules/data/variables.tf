@@ -51,7 +51,7 @@ variable "db_username" {
  * 부하 시험 계정이 무료 플랜이라 small 을 만들지 못해(FreeTierRestrictionError) 2026-12-01 에 micro 로 다시 통일했다.
  * 무료 플랜은 db.t3.micro 와 db.t4g.micro 만 허용한다. 둘 다 1 GiB 다.
  * 2026-10-25 에 운영만 small 로 올린 까닭이 micro 의 여유 메모리 부족(78MB)이었다. RdsFreeableMemoryLow 가 울리면 다시 본다.
- * 클래스를 바꾸면 observability/prometheus/rules.yml 의 RdsFreeableMemoryLow(전체 메모리의 25%)도 같이 고친다.
+ * 클래스를 바꾸면 observability/prometheus/rules.yml 의 RdsFreeableMemoryLow 기준(micro 의 평소보다 낮게 잡은 64MiB, #287)도 다시 본다.
  */
 variable "db_instance_class" {
   description = "RDS 인스턴스 클래스"
