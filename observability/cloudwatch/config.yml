@@ -19,14 +19,29 @@ metrics:
     aws_statistics: [Sum]
     delay_seconds: 120
 
+  # 대상(API 서버)이 낸 5xx 와 요청 수다(lc-infra #297). ELB 5xx 와 더해 ALB 오류율(HighFiveXXRate, SLI)을 낸다.
+  # 둘 다 값이 0 이면 CloudWatch 가 점을 내지 않아 시계열이 비고, 규칙이 빈 쪽을 0 으로 채운다
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: HTTPCode_Target_5XX_Count
+    aws_dimensions: [LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: RequestCount
+    aws_dimensions: [LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
   # 백분위는 Statistics 가 아니라 ExtendedStatistics 로 넘긴다.
   # p99 를 aws_statistics 에 두면 CloudWatch 가 InvalidParameterValue 로 거절해
   # 이 지표만 조용히 수집되지 않는다.
+  # PR(:0.5) 는 500ms 안에 응답한 요청의 비율(0~100)이다(Percentile rank, lc-infra #297). 이름이 aws_applicationelb_target_response_time_pr_:0_5_ 가 된다
   - aws_namespace: AWS/ApplicationELB
     aws_metric_name: TargetResponseTime
     aws_dimensions: [LoadBalancer]
     aws_statistics: [Average]
-    aws_extended_statistics: [p99]
+    aws_extended_statistics: [p99, "PR(:0.5)"]
     delay_seconds: 120
 
   # 대상 그룹의 정상과 비정상 대상 수다(lc-infra #171). 정상 0 은 CloudWatch 경보가 직접 보고, 여기서는 대시보드에서 한 대만 빠진 것을 본다

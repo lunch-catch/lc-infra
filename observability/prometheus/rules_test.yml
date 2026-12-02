@@ -902,3 +902,71 @@ tests:
       - eval_time: 25m
         alertname: PrometheusRuleEvaluationFailures
         exp_alerts: []
+
+  # ALB 에서 잰 5xx 비율(lc-infra #297). ALB 는 매분 1,000건을 넘긴다. API 서버의 5xx 는 처음 60분 매분 1건(0.1%), 그 뒤 매분 5건(0.5%)이다.
+  # ALB 가 직접 낸 5xx 는 없어 시계열이 없다. 빈 쪽을 0 으로 채워야 울린다. 30분에는 1시간 전 값이 없어 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x120'
+      - series: 'aws_applicationelb_httpcode_target_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1x60 5x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+      - eval_time: 62m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: HighFiveXXRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {description: "ALB 에서 잰 5xx 비율이 한 시간 전 대비 2배를 넘었다. 롤백을 판단하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#highfivexxrate"}
+
+  # ALB 가 직접 낸 5xx(앱에 닿지 못한 502, 504)도 센다. 1시간 전에는 0 이고 60분부터 매분 10건(1%)이다. 대상의 5xx 시계열은 없다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x120'
+      - series: 'aws_applicationelb_httpcode_elb_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '0x60 10x60'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: HighFiveXXRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {description: "ALB 에서 잰 5xx 비율이 한 시간 전 대비 2배를 넘었다. 롤백을 판단하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#highfivexxrate"}
+
+  # 1시간 전의 2배를 넘지 않으면 울리지 않는다(0.2% -> 0.3%). 요청이 없으면 분모를 비워 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x120 0x60'
+      - series: 'aws_applicationelb_httpcode_target_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '2x60 3x60 5x60'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+      - eval_time: 175m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+
+  # ALB p99 경보(lc-infra #297). 20분부터 30분 동안 800ms, 그 뒤 200ms 다. 10분 이어져야 울리고, 내려가면 풀린다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_target_response_time_p99{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '0.2x20 0.8x30 0.2x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: AlbLatencyHigh
+        exp_alerts: []
+      - eval_time: 45m
+        alertname: AlbLatencyHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {description: "ALB 에서 잰 서버 응답 시간 p99 가 800ms 로 10분 넘게 500ms 를 넘었다. API 대시보드에서 앱 p99 와 견줘 앱 밖(대기열)인지 앱 안인지 가려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#alblatencyhigh"}
+      - eval_time: 70m
+        alertname: AlbLatencyHigh
+        exp_alerts: []

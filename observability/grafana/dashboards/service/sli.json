@@ -1,7 +1,7 @@
 {
   "uid": "lc-sli",
   "title": "1. SLI",
-  "description": "API 의 성공 비율과 목표 안 비율을 본다 (lc-infra #165). 위의 숫자와 표는 보고 있는 범위의 원본 카운터로 정확히 세고, 아래 그래프는 Prometheus 가 기록한 5분 비율을 그린다. 목표(SLO)는 아직 정하지 않아 색과 선이 없고, 정하면 lc-backend #1250 에서 더한다",
+  "description": "API 의 성공 비율과 목표 안 비율을 본다 (lc-infra #165). 위의 숫자와 표는 보고 있는 범위의 원본 카운터로 정확히 세고, 아래 그래프는 Prometheus 가 기록한 5분 비율을 그린다. API 별 목표(SLO)는 아직 정하지 않아 색과 선이 없고, 정하면 lc-backend #1250 에서 더한다. 맨 아래 ALB 절은 서비스 전체를 ALB 에서 잰 값이고 목표선이 있다(lc-infra #297)",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -522,6 +522,360 @@
           "calcs": [
             "min",
             "mean"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      }
+    },
+    {
+      "id": 102,
+      "type": "row",
+      "title": "ALB 에서 잰 서비스 전체 SLI",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "ALB 성공 비율",
+      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 가운데 5xx 가 아닌 비율이다(lc-infra #297). 5xx 는 ALB 가 직접 낸 것(앱에 닿지 못한 502, 504)과 API 서버가 낸 것을 더한다. 위의 앱 성공 비율은 앱에 닿지 못한 요청을 세지 못한다. 목표는 99.9% 이고 넘으면 초록, 못 미치면 빨강이다. API 별로는 나뉘지 않는다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 38
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[$__range])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum[$__range])) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum[$__range])) > 0)",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.999
+              }
+            ]
+          },
+          "noValue": "요청 없음"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "ALB 요청 수",
+      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 수다(RequestCount). 헬스체크는 들지 않는다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 12,
+        "y": 38
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(sum_over_time(aws_applicationelb_request_count_sum[$__range]))",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "요청 없음"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "ALB 서버 응답 시간 p99(분당)",
+      "description": "ALB 의 TargetResponseTime 1분 p99 다(lc-infra #297). 요청이 ALB 를 떠난 뒤 API 서버가 응답 머리를 보내기 시작할 때까지라 Tomcat 대기열의 대기가 든다. 사용자 망 시간은 들지 않는다. 붉은 선은 목표 500ms(API 목표 가운데 큰 값, 노출)이고, 10분 넘게 넘으면 AlbLatencyHigh 가 울린다. 2. API 의 앱 p99 보다 크게 벌어지면 앱 밖(대기열)에서 기다린 것이다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 43
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(aws_applicationelb_target_response_time_p99)",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.5
+              }
+            ]
+          },
+          "noValue": "요청 없음"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "ALB 500ms 안 응답 비율(분당)",
+      "description": "ALB 의 TargetResponseTime 이 500ms 이하인 요청의 비율이다. CloudWatch 의 Percentile rank PR(:0.5) 다(lc-infra #297). 붉은 선은 목표 99%(p99 500ms 와 같은 뜻)다. 1분 통계라 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 43
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(aws_applicationelb_target_response_time_pr_:0_5_) / 100",
+          "legendFormat": "500ms 안"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.99
+              }
+            ]
+          },
+          "noValue": "요청 없음",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "ALB 성공 비율(분당)",
+      "description": "1분마다 ALB 가 넘긴 요청 가운데 5xx(ALB 가 낸 것 + API 서버가 낸 것)가 아닌 비율이다. 붉은 선은 목표 99.9% 다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[1m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum[1m])) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum[1m])) > 0)",
+          "legendFormat": "성공 비율"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.999
+              }
+            ]
+          },
+          "noValue": "요청 없음",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
           ]
         },
         "tooltip": {
