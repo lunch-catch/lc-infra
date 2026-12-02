@@ -245,8 +245,8 @@
     },
     {
       "type": "timeseries",
-      "title": "대상 그룹의 정상과 비정상 대상 수",
-      "description": "ALB 헬스체크로 본 대상 그룹마다의 정상 대상 수(1분 최소)와 비정상 대상 수(1분 최대)다. 정상이 0 이 되면 CloudWatch 경보 healthy_host_count 가 울린다",
+      "title": "API 서버 수 (ALB 헬스체크)",
+      "description": "ALB 헬스체크로 본 API 서버 수다. 정상은 요청을 받는 서버, 비정상은 등록됐지만 헬스체크에 실패해 요청을 받지 않는 서버다. 한 대만 빠져도 정상이 줄고, 정상이 0 이 되면 CloudWatch 경보 healthy_host_count 가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -280,8 +280,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "aws_applicationelb_healthy_host_count_minimum",
-          "legendFormat": "정상 {{target_group}}"
+          "expr": "min(aws_applicationelb_healthy_host_count_minimum{target_group=~\"targetgroup/[^/]+-(app|feed|swipes|impressions|wishlist|coupons)/.+\"})",
+          "legendFormat": "정상"
         },
         {
           "refId": "B",
@@ -289,8 +289,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "aws_applicationelb_un_healthy_host_count_maximum",
-          "legendFormat": "비정상 {{target_group}}"
+          "expr": "max(aws_applicationelb_un_healthy_host_count_maximum{target_group=~\"targetgroup/[^/]+-(app|feed|swipes|impressions|wishlist|coupons)/.+\"})",
+          "legendFormat": "비정상"
         }
       ],
       "gridPos": {
