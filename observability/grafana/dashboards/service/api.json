@@ -187,11 +187,11 @@
     {
       "type": "timeseries",
       "title": "ALB 가 직접 낸 5xx (분당)",
-      "description": "앱이 아니라 ALB 가 만든 5xx(HTTPCode_ELB_5XX)의 분당 건수다. 앱이 낸 500 은 들어가지 않는다. 앱의 5xx 는 시스템 개요의 5xx 비율과 API 대시보드의 API별 5xx 비율에서 본다.",
+      "description": "ALB 가 직접 낸 5xx(HTTPCode_ELB_5XX)의 분당 건수다. API 서버가 낸 5xx 는 들지 않는다",
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 12,
+        "w": 8,
         "h": 8
       },
       "datasource": {
@@ -245,67 +245,8 @@
     },
     {
       "type": "timeseries",
-      "title": "앱 응답시간 (ALB 측정)",
-      "description": "ALB 가 요청을 앱에 넘긴 뒤 응답이 오기까지의 시간(TargetResponseTime)이다. ALB 자신의 처리 시간이 아니다. 앱이 잰 응답시간(아래 API별 p99)과 다르면 앱 앞(톰캣 대기 줄, 연결)에서 기다렸을 수 있지만, 요청 집합과 집계 구간이 달라도 차이가 난다. 차이가 크면 트레이스로 어디서 기다렸는지 확인한다",
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          },
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "aws_applicationelb_target_response_time_p99",
-          "legendFormat": "p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "aws_applicationelb_target_response_time_average",
-          "legendFormat": "평균",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 13
-    },
-    {
-      "type": "timeseries",
       "title": "대상 그룹의 정상과 비정상 대상 수",
-      "description": "ALB 가 헬스체크로 본 대상 그룹의 정상 대상 수(1분 안의 최소)와 비정상 대상 수(최대)다. 한 대만 빠져도 여기서 보인다. 정상이 0 이 되면 CloudWatch 경보 healthy_host_count 가 울린다",
+      "description": "ALB 헬스체크로 본 대상 그룹마다의 정상 대상 수(1분 최소)와 비정상 대상 수(1분 최대)다. 정상이 0 이 되면 CloudWatch 경보 healthy_host_count 가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -353,9 +294,9 @@
         }
       ],
       "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 12,
+        "x": 8,
+        "y": 1,
+        "w": 8,
         "h": 8
       },
       "id": 14
@@ -363,7 +304,7 @@
     {
       "type": "timeseries",
       "title": "ALB 가 받지 못한 연결 (분당)",
-      "description": "ALB 가 연결 상한에 걸려 거절한 연결 수다(RejectedConnectionCount). 앱에 닿지 않아 앱 지표에는 나오지 않는 실패다. CloudWatch 는 거절이 없는 분에는 값을 내지 않아, 정상이면 비어 있다. CloudWatch 수집이 도는지는 같은 줄의 ALB 응답 시간이나 모니터링 상태의 cloudwatch 줄로 본다",
+      "description": "ALB 가 연결 상한에 걸려 거절한 연결 수다. 거절이 없는 분에는 CloudWatch 가 값을 내지 않아, 정상이면 비어 있다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -402,9 +343,9 @@
         }
       ],
       "gridPos": {
-        "x": 12,
-        "y": 9,
-        "w": 12,
+        "x": 16,
+        "y": 1,
+        "w": 8,
         "h": 8
       },
       "id": 15
@@ -416,7 +357,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 9,
         "w": 24,
         "h": 1
       },
@@ -426,15 +367,15 @@
       "id": 1,
       "type": "timeseries",
       "title": "기준을 넘은 그래프: API마다 응답 시간 p99",
-      "description": "목표가 있는 API(피드, 위시리스트, 스와이프, 노출, 쿠폰)는 ALB 가 잰 p99 가 목표를 넘은 순간을 그린다(lc-infra #299). API 마다 대상 그룹이 따로라 ALB 가 API 별 시간을 잰다. ALB 의 시간은 Tomcat 대기열에서 기다린 시간이 들어 사용자가 겪는 시간에 가깝다. 목표는 lc-backend 앱 설정 lunchcatch.observability.targets.api 와 같다. CloudWatch 를 거쳐 2~3분 늦게 들어온다. 목표가 없는 나머지 API 는 ALB 에서 나뉘지 않아 앱이 잰 p99 가 기본 목표 500ms 를 넘은 순간을 그린다. 점선은 목표가 있는 API 의 앱 p99 로, ALB 선과의 차이가 대기열에서 기다린 시간이다. 선의 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스 목록이 보고 있는 구간으로 열린다. 트레이스는 앱 안의 시간이라 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖(작업 스레드 부족)에서 기다린 것이다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "description": "ALB 가 잰 API(대상 그룹)마다의 p99 가 목표를 넘은 순간만 그린다. 목표는 피드, 위시리스트 300ms, 스와이프, 노출 500ms, 쿠폰 1초, 나머지 API 500ms 다. 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. CloudWatch 를 거쳐 2~3분 늦다\n\n트레이스 화면의 노란 스팬은 임계 경로다(필터의 Critical path 를 누르면 보인다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 Call Tree 로 본다\n- 트레이스는 앱 안의 시간이라 톰캣 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖에서 기다린 것이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
-        "w": 12,
+        "y": 10,
+        "w": 24,
         "h": 12
       },
       "targets": [
@@ -453,17 +394,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(histogram_quantile(0.99, sum by (uri, le) (rate(http_server_requests_histogram_seconds_bucket{job=\"app\", uri!~\"UNKNOWN|/actuator.*|/v1/feed|/v1/wishlist|/v1/swipes|/v1/impressions|/v1/coupons\"}[$__rate_interval]))), \"target\", \"0.5\", \"\", \"\") > 0.5",
-          "legendFormat": "{{uri}} (앱, 목표 없음)"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.99, sum by (uri, le) (rate(http_server_requests_histogram_seconds_bucket{job=\"app\", uri=~\"/v1/feed|/v1/wishlist|/v1/swipes|/v1/impressions|/v1/coupons\"}[$__rate_interval])))",
-          "legendFormat": "{{uri}} 앱 p99 (견줌)"
+          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5",
+          "legendFormat": "{{uri}} (ALB)"
         }
       ],
       "fieldConfig": {
@@ -499,22 +431,18 @@
           {
             "matcher": {
               "id": "byFrameRefID",
-              "options": "C"
+              "options": "B"
             },
             "properties": [
               {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    4
-                  ]
-                }
-              },
-              {
                 "id": "links",
-                "value": []
+                "value": [
+                  {
+                    "title": "목표가 없는 API 에서 0.5초보다 느린 요청 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20%26%26%20duration%20%3E%200.5s%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
+                    "targetBlank": true
+                  }
+                ]
               }
             ]
           }
@@ -531,101 +459,13 @@
       }
     },
     {
-      "type": "timeseries",
-      "title": "느린 엔드포인트 상위 10개 (p99)",
-      "description": "API별로 p99 를 계산해 가장 느린 열을 그린다. 지표는 API 종류 200 개까지 받는다(lc-backend#1093). 붉은 점선은 목표를 정하지 않은 API 의 기본 상한(0.5초)이다. 모든 API 의 기준은 아니다. API마다의 목표는 '기준을 넘은 그래프: API마다 응답 시간 p99' 패널이 견준다",
-      "gridPos": {
-        "x": 12,
-        "y": 18,
-        "w": 12,
-        "h": 12
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "기본 상한 0.5초"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "topk(10, histogram_quantile(0.99, sum by (le, uri) (rate(http_server_requests_histogram_seconds_bucket{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"}[$__rate_interval]))))",
-          "legendFormat": "{{uri}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(overrun_threshold_seconds{kind=\"api\", name=\"default\"})",
-          "legendFormat": "기본 상한 0.5초"
-        }
-      ],
-      "id": 3
-    },
-    {
       "type": "row",
-      "title": "API별",
+      "title": "엔드포인트별 (앱 측정)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 22,
         "w": 24,
         "h": 1
       },
@@ -633,8 +473,8 @@
     },
     {
       "type": "timeseries",
-      "title": "API별 요청률",
-      "description": "API별 초당 요청 수다",
+      "title": "엔드포인트별 요청률 (앱 측정)",
+      "description": "엔드포인트별 초당 요청 수다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -667,7 +507,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 23,
         "w": 12,
         "h": 8
       },
@@ -675,8 +515,8 @@
     },
     {
       "type": "timeseries",
-      "title": "API별 5xx 비율",
-      "description": "API별 요청 가운데 5xx 로 끝난 비율이다. 요청이 없는 구간은 비운다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다(lc-infra 오토스케일링 설계 8장). 운영 경보의 문턱이 아니다. 운영의 5xx 경보 HighFiveXXRate 는 시스템 개요의 5xx 비율이 그린다. 선이 보이도록 세로축을 0.5% 까지 먼저 보이고, 비율이 더 크면 늘린다",
+      "title": "엔드포인트별 5xx 비율 (앱 측정, 진단용)",
+      "description": "엔드포인트별 요청 가운데 5xx 로 끝난 비율이다. 앱에 닿지 못한 실패는 들지 않는다. 판정은 SLI 대시보드의 ALB 성공 비율을 본다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -730,7 +570,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 31,
+        "y": 23,
         "w": 12,
         "h": 8
       },
@@ -738,8 +578,8 @@
     },
     {
       "type": "timeseries",
-      "title": "API별 p99",
-      "description": "API별 처리 시간의 p99 다. 붉은 점선은 목표를 정하지 않은 API 의 기본 상한(0.5초)이다. 모든 API 의 기준은 아니다. API마다의 목표는 '기준을 넘은 그래프: API마다 응답 시간 p99' 패널이 견준다",
+      "title": "엔드포인트별 처리 시간 p99 (앱 측정, 진단용)",
+      "description": "앱이 잰 엔드포인트별 처리 시간 p99 다. 톰캣 대기열의 대기가 들지 않아 ALB 값보다 짧다. 판정과 목표는 SLI 대시보드의 ALB p99 를 본다. 범례는 최댓값 순이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -748,42 +588,18 @@
         "defaults": {
           "unit": "s"
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "기본 상한 0.5초"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
         },
         "tooltip": {
           "mode": "multi"
@@ -798,21 +614,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           }
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(overrun_threshold_seconds{kind=\"api\", name=\"default\"})",
-          "legendFormat": "기본 상한 0.5초"
         }
       ],
       "gridPos": {
         "x": 0,
-        "y": 39,
-        "w": 12,
+        "y": 31,
+        "w": 24,
         "h": 8
       },
       "id": 7
@@ -824,7 +631,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -832,8 +639,8 @@
     },
     {
       "type": "timeseries",
-      "title": "성공과 실패의 평균 처리 시간",
-      "description": "결과(outcome)마다 요청 하나의 평균 처리 시간이다. 실패는 빨리 끝나기도 해 섞으면 지연이 좋아 보이므로 나눠 본다. 분위수를 내는 히스토그램은 결과로 나뉘지 않아 평균으로 본다",
+      "title": "성공과 실패의 평균 처리 시간 (앱 측정, 진단용)",
+      "description": "결과(outcome)마다 요청 하나의 평균 처리 시간이다. 실패는 빨리 끝나기도 해 나눠 본다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -866,7 +673,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 40,
         "w": 12,
         "h": 8
       },
@@ -874,7 +681,7 @@
     },
     {
       "type": "timeseries",
-      "title": "성공과 실패의 가장 긴 처리 시간",
+      "title": "성공과 실패의 가장 긴 처리 시간 (앱 측정, 진단용)",
       "description": "결과(outcome)마다 가장 오래 걸린 요청의 처리 시간이다",
       "datasource": {
         "type": "prometheus",
@@ -908,7 +715,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 48,
+        "y": 40,
         "w": 12,
         "h": 8
       },
