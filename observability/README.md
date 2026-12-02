@@ -208,8 +208,8 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 
 | 파일 | 폴더 | 화면 | 무엇을 보나 |
 |---|---|---|---|
-| `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), ALB 가 잰 상태 코드 묶음별 요청 수, 5xx 비율, 서버 응답 시간 분위수. Grafana 의 홈 대시보드다 |
-| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 성공 비율, 요청 수, API(대상 그룹)마다의 목표 안 응답 비율 |
+| `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), 사용자 요청(로드밸런서)의 요청 수, 성공 비율, 서버 응답 p99, 목표 안 비율이 가장 낮은 API 카드. Grafana 의 홈 대시보드다 |
+| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 성공 비율, 요청 수, API(대상 그룹)마다의 목표 안 응답 비율, 상태 코드 묶음별 요청 수, 5xx 비율과 경보 문턱 |
 | `service/api.json` | 2. 서비스 | 2. API | ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수, ALB 가 받지 못한 연결, `기준을 넘은 그래프: API마다 응답 시간 p99`, 서버 측에서 잰 엔드포인트별 요청률, 5xx 비율, 처리 시간 p99, 성공과 실패의 처리 시간 |
 | `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 배치의 기준 초과와 밀린 양, 배치 마지막 성공과 그 기준 대비 |
 | `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실, 정산 청크, 캐시 장애로 건너뛴 규칙, 서빙 로그, 경고 로그 |
@@ -253,7 +253,7 @@ API 의 지연은 API 마다의 목표로 경보(`ApiLatencyHigh`)를 건다. �
 
 | 무엇 | 값 | 목표 |
 |---|---|---|
-| ALB 성공 비율 | 1 - (`HTTPCode_ELB_5XX_Count` + `HTTPCode_Target_5XX_Count`) / `RequestCount` | 99.9% |
+| ALB 성공 비율 | 1 - (`HTTPCode_ELB_5XX_Count` + `HTTPCode_Target_5XX_Count`) / `RequestCount` | 99.9%(명세서 NFR-017 의 가용성 목표를 요청 성공 비율의 목표로도 쓴다) |
 | ALB 서버 응답 시간 p99(API별) | 대상 그룹별 `TargetResponseTime` p99. 경보 `AlbLatencyHigh` 는 목표가 없는 나머지 API(대상 그룹 app)만 | API 목표, app 은 500ms |
 | ALB 목표 안 응답 비율(API별) | 대상 그룹별 `TargetResponseTime` 의 Percentile rank `PR(:0.3)`, `PR(:0.5)`, `PR(:1)` 가운데 그 API 목표의 것. 이름은 `aws_applicationelb_target_response_time_pr_:0_5_` 꼴이다. 경보 `ApiLatencyHigh` | 99% |
 | 5xx 급증 경보 `HighFiveXXRate` | ALB 성공 비율의 반대(오류율)가 1시간 전의 2배, 5분 | |

@@ -1891,7 +1891,7 @@
     },
     {
       "type": "row",
-      "title": "애플리케이션",
+      "title": "사용자 요청 (로드밸런서): 요청, 오류, 지연",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1903,41 +1903,90 @@
       "id": 17
     },
     {
-      "type": "timeseries",
-      "title": "요청 수 (상태 코드 묶음별, 분당, ALB)",
-      "description": "ALB 가 받은 요청을 상태 코드 묶음마다 1분 동안 센 수다. 2xx ~ 5xx 는 API 서버가 낸 응답이고, ALB 가 낸 4xx, 5xx 는 앱에 닿지 못한 요청이다. 상태 코드 하나하나(429, 409 등)는 API 대시보드의 서버 측 패널에서 본다. CloudWatch 를 거쳐 2~3분 늦다",
+      "id": 23,
+      "type": "stat",
+      "title": "요청 수 (분당)",
+      "description": "ALB 가 받은 요청의 1분 수다. CloudWatch 를 거쳐 2~3분 늦다",
       "gridPos": {
         "x": 0,
         "y": 23,
-        "w": 12,
-        "h": 8
+        "w": 6,
+        "h": 5
       },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "links": [
+        {
+          "title": "SLI",
+          "url": "/d/lc-sli?${__url_time_range}"
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(aws_applicationelb_request_count_sum{target_group=\"\"})",
+          "legendFormat": "요청 수 (분당)"
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          }
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "성공 비율",
+      "description": "ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)가 아닌 1분 비율이다. 목표 99.9%(명세서 NFR-017) 미만이면 빨강이다",
+      "gridPos": {
+        "x": 6,
+        "y": 23,
+        "w": 6,
+        "h": 5
       },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "SLI",
+          "url": "/d/lc-sli?${__url_time_range}"
+        }
+      ],
       "targets": [
         {
           "refId": "A",
@@ -1945,184 +1994,67 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(aws_applicationelb_httpcode_target_2_xx_count_sum)",
-          "legendFormat": "2xx"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_3_xx_count_sum)",
-          "legendFormat": "3xx"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_4_xx_count_sum)",
-          "legendFormat": "4xx"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"})",
-          "legendFormat": "5xx"
-        },
-        {
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_elb_4_xx_count_sum)",
-          "legendFormat": "ALB 가 낸 4xx"
-        },
-        {
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_elb_5_xx_count_sum)",
-          "legendFormat": "ALB 가 낸 5xx"
+          "expr": "1 - ((sum(aws_applicationelb_httpcode_elb_5_xx_count_sum) or vector(0)) + (sum(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}) or vector(0))) / (sum(aws_applicationelb_request_count_sum{target_group=\"\"}) > 0)",
+          "legendFormat": "성공 비율"
         }
       ],
-      "id": 18
-    },
-    {
-      "type": "timeseries",
-      "title": "5xx 비율 (ALB)",
-      "description": "ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)의 5분 비율이다. 붉은 점선은 1시간 전 비율의 2배이고, 5분 넘게 넘으면 HighFiveXXRate 가 울린다. CloudWatch 를 거쳐 2~3분 늦다",
-      "gridPos": {
-        "x": 12,
-        "y": 23,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "axisSoftMax": 0.01
-          },
-          "min": 0,
-          "noValue": "요청 없음"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "경보 문턱 (1시간 전의 2배)"
-            },
-            "properties": [
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
               {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
+                "color": "red",
+                "value": null
               },
               {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
+                "color": "green",
+                "value": 0.999
               }
             ]
-          }
-        ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m])) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m])) > 0)",
-          "legendFormat": "5xx",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "2 * ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m] offset 1h)) > 0)",
-          "legendFormat": "경보 문턱 (1시간 전의 2배)"
-        }
-      ],
-      "id": 19
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
-      "type": "timeseries",
-      "title": "전체 API 서버 응답 시간 분위수 (ALB)",
-      "description": "ALB 가 잰 모든 API 의 서버 응답 시간 1분 분위수다. 톰캣 대기열의 대기가 든다. 요청이 많은 노출에 끌려가므로 API별로는 API 대시보드의 기준을 넘은 그래프와 SLI 대시보드의 목표 안 응답 비율로 본다. CloudWatch 를 거쳐 2~3분 늦다",
+      "id": 25,
+      "type": "stat",
+      "title": "서버 응답 p99",
+      "description": "ALB 가 잰 모든 API 의 서버 응답 시간 1분 p99 다. 톰캣 대기열의 대기가 든다. 목표가 없는 API 의 목표 500ms 를 넘으면 노랑이다",
       "gridPos": {
-        "x": 0,
-        "y": 31,
-        "w": 12,
-        "h": 8
+        "x": 12,
+        "y": 23,
+        "w": 6,
+        "h": 5
       },
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+      "links": [
+        {
+          "title": "API",
+          "url": "/d/lc-api?${__url_time_range}"
         }
-      },
+      ],
       "targets": [
         {
           "refId": "A",
@@ -2131,28 +2063,111 @@
             "uid": "prometheus"
           },
           "expr": "max(aws_applicationelb_target_response_time_p99{target_group=\"\"})",
-          "legendFormat": "p99"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(aws_applicationelb_target_response_time_p95{target_group=\"\"})",
-          "legendFormat": "p95"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(aws_applicationelb_target_response_time_p50{target_group=\"\"})",
-          "legendFormat": "p50"
+          "legendFormat": "서버 응답 p99"
         }
       ],
-      "id": 20
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
+    },
+    {
+      "id": 26,
+      "type": "stat",
+      "title": "목표 안 비율이 가장 낮은 API",
+      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 1분 비율 가운데 가장 낮은 것이다. 99% 미만이면 빨강이고, 10분 넘게 이어지면 ApiLatencyHigh 가 울린다",
+      "gridPos": {
+        "x": 18,
+        "y": 23,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "API",
+          "url": "/d/lc-api?${__url_time_range}"
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "bottomk(1, max by (api) (label_replace(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(swipes|impressions|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-coupons/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) / 100)",
+          "legendFormat": "{{api}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.99
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true
+      }
     },
     {
       "type": "row",
@@ -2161,7 +2176,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 28,
         "w": 24,
         "h": 1
       },
@@ -2173,7 +2188,7 @@
       "description": "고른 범위에 API 서버와 배치 서버의 지표 수집이 빠진 칸(15초) 수다. 수집이 실패한 칸과 표본이 아예 없는 칸을 함께 센다. 0 이 아니면 그 구간의 다른 패널을 덜 믿는다",
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 29,
         "w": 24,
         "h": 3
       },

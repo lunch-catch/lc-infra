@@ -185,12 +185,107 @@
       "id": 11
     },
     {
+      "id": 1,
+      "type": "timeseries",
+      "title": "기준을 넘은 그래프: API마다 응답 시간 p99",
+      "description": "ALB 가 잰 API(대상 그룹)마다의 p99 가 목표를 넘은 순간만 그린다. 목표는 피드, 위시리스트 300ms, 스와이프, 노출 500ms, 쿠폰 1초, 나머지 API 500ms 다. 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. CloudWatch 를 거쳐 2~3분 늦다\n\n트레이스 화면의 노란 스팬은 임계 경로다(필터의 Critical path 를 누르면 보인다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 Call Tree 로 본다\n- 트레이스는 앱 안의 시간이라 톰캣 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖에서 기다린 것이다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
+          "legendFormat": "{{uri}} (ALB)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5",
+          "legendFormat": "{{uri}} (ALB)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "이 API 에서 목표보다 느린 요청 트레이스 (보고 있는 구간)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22%2C%20%22queries%22:%20%5B{%22refId%22:%20%22A%22%2C%20%22datasource%22:%20{%22type%22:%20%22tempo%22%2C%20%22uid%22:%20%22tempo%22}%2C%20%22queryType%22:%20%22traceql%22%2C%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%3D%20%5C%22${__field.labels.uri:percentencode}%5C%22%20%26%26%20duration%20%3E%20${__field.labels.target}s%20}%22%2C%20%22limit%22:%20100%2C%20%22tableType%22:%20%22traces%22}%5D%2C%20%22range%22:%20{%22from%22:%20%22${__from}%22%2C%20%22to%22:%20%22${__to}%22}}}",
+              "targetBlank": true
+            }
+          ],
+          "noValue": "기준을 넘은 것 없음"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "목표가 없는 API 에서 0.5초보다 느린 요청 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20%26%26%20duration%20%3E%200.5s%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
       "type": "timeseries",
       "title": "ALB 가 직접 낸 5xx (분당)",
       "description": "ALB 가 직접 낸 5xx(HTTPCode_ELB_5XX)의 분당 건수다. API 서버가 낸 5xx 는 들지 않는다",
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 13,
         "w": 8,
         "h": 8
       },
@@ -295,7 +390,7 @@
       ],
       "gridPos": {
         "x": 8,
-        "y": 1,
+        "y": 13,
         "w": 8,
         "h": 8
       },
@@ -344,119 +439,11 @@
       ],
       "gridPos": {
         "x": 16,
-        "y": 1,
+        "y": 13,
         "w": 8,
         "h": 8
       },
       "id": 15
-    },
-    {
-      "type": "row",
-      "title": "기준 초과",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 24,
-        "h": 1
-      },
-      "id": 2
-    },
-    {
-      "id": 1,
-      "type": "timeseries",
-      "title": "기준을 넘은 그래프: API마다 응답 시간 p99",
-      "description": "ALB 가 잰 API(대상 그룹)마다의 p99 가 목표를 넘은 순간만 그린다. 목표는 피드, 위시리스트 300ms, 스와이프, 노출 500ms, 쿠폰 1초, 나머지 API 500ms 다. 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. CloudWatch 를 거쳐 2~3분 늦다\n\n트레이스 화면의 노란 스팬은 임계 경로다(필터의 Critical path 를 누르면 보인다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 Call Tree 로 본다\n- 트레이스는 앱 안의 시간이라 톰캣 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖에서 기다린 것이다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 24,
-        "h": 12
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
-          "legendFormat": "{{uri}} (ALB)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5",
-          "legendFormat": "{{uri}} (ALB)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false,
-            "showPoints": "auto"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          },
-          "links": [
-            {
-              "title": "이 API 에서 목표보다 느린 요청 트레이스 (보고 있는 구간)",
-              "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22%2C%20%22queries%22:%20%5B{%22refId%22:%20%22A%22%2C%20%22datasource%22:%20{%22type%22:%20%22tempo%22%2C%20%22uid%22:%20%22tempo%22}%2C%20%22queryType%22:%20%22traceql%22%2C%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%3D%20%5C%22${__field.labels.uri:percentencode}%5C%22%20%26%26%20duration%20%3E%20${__field.labels.target}s%20}%22%2C%20%22limit%22:%20100%2C%20%22tableType%22:%20%22traces%22}%5D%2C%20%22range%22:%20{%22from%22:%20%22${__from}%22%2C%20%22to%22:%20%22${__to}%22}}}",
-              "targetBlank": true
-            }
-          ],
-          "noValue": "기준을 넘은 것 없음"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "목표가 없는 API 에서 0.5초보다 느린 요청 트레이스 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20%26%26%20duration%20%3E%200.5s%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
     },
     {
       "type": "row",
@@ -465,7 +452,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 21,
         "w": 24,
         "h": 1
       },
@@ -507,7 +494,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -570,7 +557,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 23,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -579,7 +566,7 @@
     {
       "type": "timeseries",
       "title": "엔드포인트별 처리 시간 p99 (서버 측)",
-      "description": "엔드포인트별 처리 시간 p99 다. Spring 필터부터 잰 시간이라 톰캣 대기열의 대기가 빠져 ALB 값보다 짧고, 판정과 목표에는 쓰지 않는다. 판정은 위의 기준을 넘은 그래프(ALB)가 본다. 범례는 최댓값 순이다",
+      "description": "엔드포인트별 처리 시간 p99 다. Spring 필터부터 잰 시간이라 톰캣 대기열의 대기가 빠져 ALB 값보다 짧고, 판정과 목표에는 쓰지 않는다. 판정은 맨 위의 기준을 넘은 그래프(ALB)가 본다. 범례는 최댓값 순이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -618,24 +605,11 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 30,
         "w": 24,
         "h": 8
       },
       "id": 7
-    },
-    {
-      "type": "row",
-      "title": "성공과 실패",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 39,
-        "w": 24,
-        "h": 1
-      },
-      "id": 8
     },
     {
       "type": "timeseries",
@@ -701,7 +675,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 38,
         "w": 24,
         "h": 8
       },
