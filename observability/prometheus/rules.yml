@@ -24,22 +24,34 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#cacheoomrejected"
           description: "캐시가 메모리 부족으로 쓰기를 거절했다. 키를 정리하거나 노드를 키워라"
 
-      # 배포 전 대비 2배, 3분 지속. 롤백 판단의 근거다.
+      # 배포 전 대비 2배, 5분 지속. 롤백 판단의 근거다.
+      # ALB 에서 잰 오류율이다(lc-infra #297). 앱의 5xx 만 보면 앱에 닿지 못한 요청(ALB 가 직접 낸 502, 504)을 놓친다.
+      # (ALB 가 낸 5xx + API 서버가 낸 5xx) / ALB 가 대상에 넘긴 요청이다. 0 인 분은 CloudWatch 가 점을 내지 않아 빈 쪽을 0 으로 채운다.
+      # CloudWatch 의 점이 1분마다 2분 늦게 들어와 창을 5분으로 둔다. 3분 창이면 점이 1~2개뿐이다.
+      # 대상이 모두 내려가 요청을 넘기지 못하면 분모가 비어 울리지 않는다. 그때는 HealthyHostCount 의 CloudWatch 경보가 본다
       - alert: HighFiveXXRate
         expr: |
-          sum(rate(http_server_requests_seconds_count{status=~"5.."}[3m]))
+          (
+            (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0))
+            +
+            (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum[5m])) or vector(0))
+          )
           /
-          sum(rate(http_server_requests_seconds_count[3m]))
+          (sum(sum_over_time(aws_applicationelb_request_count_sum[5m])) > 0)
           >
-          2 * sum(rate(http_server_requests_seconds_count{status=~"5.."}[3m] offset 1h))
+          2 * (
+            (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0))
+            +
+            (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum[5m] offset 1h)) or vector(0))
+          )
           /
-          sum(rate(http_server_requests_seconds_count[3m] offset 1h))
-        for: 3m
+          (sum(sum_over_time(aws_applicationelb_request_count_sum[5m] offset 1h)) > 0)
+        for: 5m
         labels:
           severity: critical
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#highfivexxrate"
-          description: "5xx 비율이 한 시간 전 대비 2배를 넘었다. 롤백을 판단하라"
+          description: "ALB 에서 잰 5xx 비율이 한 시간 전 대비 2배를 넘었다. 롤백을 판단하라"
 
       # 배치가 한 대도 살아 있지 않다. 00:00 묶음과 쿠폰 만료가 돌지 않는다.
       #
@@ -293,6 +305,8 @@ groups:
           description: "배치 {{ $labels.instance }} 의 {{ $labels.scheduler }} 가 주기를 넘겨 성공하지 못했다"
 
       # API 의 p99 가 그 API 의 목표를 넘었다(lc-infra #171). 사용자가 겪는 지연이라 스택의 가장 위인 API 에서 본다.
+      # 앱이 잰 p99 라 Tomcat 대기열의 대기가 빠져 서버가 밀릴수록 증상을 작게 본다. ALB 대상 그룹을 API 마다 나눠 ALB p99 로 바꾼다(lc-infra #299).
+      # 그 전까지 서비스 전체의 증상은 AlbLatencyHigh 가 본다
       # 목표는 앱 설정(lunchcatch.observability.targets)이 이름마다 내고, 이름이 없는 API 는 기본 목표를 쓴다. API 대시보드의 '기준을 넘은 그래프: API마다 응답 시간 p99' 와 같은 식이다.
       # 기다리는 시간은 릴레이 발행 지연(RelayPublishDelayHigh)과 같은 10분이다. 요청이 적은 API 는 p99 가 튀므로 한 번 넘은 것으로는 울리지 않는다
       - alert: ApiLatencyHigh
@@ -317,6 +331,21 @@ groups:
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#apilatencyhigh"
           description: "{{ $labels.uri }} 의 p99 가 10분 넘게 목표를 넘었다. API 대시보드의 '기준을 넘은 그래프: API마다 응답 시간 p99' 에서 트레이스를 확인하라"
+
+      # ALB 에서 잰 서버 응답 시간의 p99 가 500ms 를 넘었다(lc-infra #297). 서비스 전체의 사용자 영향 경보다.
+      # TargetResponseTime 은 요청이 ALB 를 떠난 뒤 API 서버가 응답 머리를 보내기 시작할 때까지라 Tomcat 대기열의 대기가 든다.
+      # ApiLatencyHigh(앱 p99, API 마다)는 대기열의 대기가 빠져 서버가 밀릴수록 늦게 울린다. 500ms 는 API 목표 가운데 큰 값(노출)이다.
+      # CloudWatch 의 1분 p99 라 요청이 적은 분에는 튄다. ApiLatencyHigh 와 같이 10분 이어져야 울린다(작성자가 2026-12-02 에 정했다).
+      # CloudWatch 가 2~3분 늦게 들어와 문제가 시작되고 약 13분 뒤에 울린다. 피크(10:50~11:05, 15분)가 거의 끝날 때다
+      - alert: AlbLatencyHigh
+        expr: |
+          max(aws_applicationelb_target_response_time_p99) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#alblatencyhigh"
+          description: "ALB 에서 잰 서버 응답 시간 p99 가 {{ $value | humanizeDuration }} 로 10분 넘게 500ms 를 넘었다. API 대시보드에서 앱 p99 와 견줘 앱 밖(대기열)인지 앱 안인지 가려라"
 
       # 수집 대상이 응답하지 않는다(lc-infra #171). 익스포터가 죽으면 그 지표를 보는 경보가 울리지 않고 조용히 멈춘다.
       # API 서버가 모두 내려간 것은 CloudWatch 의 HealthyHostCount 경보가, 배치가 모두 내려간 것은 BatchAllDown 이 본다. 여기서는 살아 있는 줄 알던 대상이 답하지 않는 것을 본다.

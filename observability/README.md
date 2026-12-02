@@ -246,7 +246,18 @@ API 의 응답 시간 패널(전체 분위수, 느린 엔드포인트, API별 p9
 안내 문구는 수집이 끊겨도 같이 뜬다. 수집이 끊겼는지는 문구에 기대지 않고 모니터링 상태 대시보드의 지표 수집 실패와 수집 대상 경보로 본다.
 
 **`(미정)` 을 채울 값을 읽는 자리도 표시해 두었다.** 톰캣 스레드 사용률과 502 발생률이 그것이고, 아래 표에 있다. 부하 시험 뒤 이 화면에서 읽어 `rules.yml` 에 넣는다.
-API 의 p99 는 이미 API 마다의 목표로 경보(`ApiLatencyHigh`)를 건다. SLI 의 SLO 목표선은 SLO 를 정한 뒤(lunch-catch/lc-backend#1250) 더한다.
+API 의 p99 는 이미 API 마다의 목표로 경보(`ApiLatencyHigh`)를 건다. API 별 SLI 의 SLO 목표선은 SLO 를 정한 뒤(lunch-catch/lc-backend#1250) 더한다.
+
+**서비스 전체 SLI 와 사용자 영향 경보는 ALB 에서 잰 값으로 둔다(#297).** 앱의 `http_server_requests` 는 작업 스레드가 요청을 잡은 뒤부터 재, Tomcat 대기열의 대기와 앱에 닿지 못한 요청(ALB 의 502, 504)이 빠진다. 서버가 밀릴수록 좋게 나온다(2026-12-02 부하 시험 v1: 앱 p99 9.0초, ALB 11.7초). 로드 밸런서 지표를 SLI 로 쓰는 것은 Google SRE Workbook(Implementing SLOs)의 예시와 같다.
+
+| 무엇 | 값 | 목표 |
+|---|---|---|
+| ALB 성공 비율 | 1 - (`HTTPCode_ELB_5XX_Count` + `HTTPCode_Target_5XX_Count`) / `RequestCount` | 99.9% |
+| ALB 서버 응답 시간 p99 | `TargetResponseTime` p99. 경보 `AlbLatencyHigh` | 500ms |
+| ALB 500ms 안 응답 비율 | `TargetResponseTime` 의 Percentile rank `PR(:0.5)`. 이름은 `aws_applicationelb_target_response_time_pr_:0_5_` | 99% |
+| 5xx 급증 경보 `HighFiveXXRate` | ALB 성공 비율의 반대(오류율)가 1시간 전의 2배, 5분 | |
+
+목표값 300ms, 500ms 는 서버 응답 시간(ALB 에서 잼, 사용자 망 시간 제외)이다. ALB 값은 API 별로 나뉘지 않아 API 별 목표는 앱 값으로 본다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.
 
 고치는 절차는 설정 파일과 같다.
 
