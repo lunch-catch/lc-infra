@@ -227,68 +227,6 @@
       "id": 2
     },
     {
-      "type": "stat",
-      "title": "RDS CPU 크레딧",
-      "description": "RDS 의 CPU 크레딧 잔량이다(CloudWatch CPUCreditBalance). 지금 값은 10분쯤 늦은 마지막 표본이다. CloudWatch 값은 익스포터가 10분 늦게 가져와, 최근 10분 남짓을 고르면 비어 있다. 비어 있으면 시간 범위를 넓혀 본다",
-      "gridPos": {
-        "x": 6,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 58
-              },
-              {
-                "color": "green",
-                "value": 173
-              }
-            ]
-          },
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "aws_rds_cpucredit_balance_average",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 3
-    },
-    {
       "type": "row",
       "title": "MySQL (mysqld_exporter)",
       "collapsed": false,
@@ -390,24 +328,6 @@
           "refId": "C",
           "expr": "mysql_global_variables_max_connections",
           "legendFormat": "상한",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "aws_rds_database_connections_average",
-          "legendFormat": "평균",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "E",
-          "expr": "aws_rds_database_connections_maximum",
-          "legendFormat": "최대",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -807,64 +727,6 @@
         "h": 8
       },
       "id": 12
-    },
-    {
-      "type": "timeseries",
-      "title": "RDS 읽기와 쓰기 지연",
-      "description": "RDS 가 디스크 I/O 한 번에 걸린 평균 시간이다(CloudWatch ReadLatency, WriteLatency). 쿼리 시간이 아니라 저장 장치의 지연이다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          },
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "aws_rds_read_latency_average",
-          "legendFormat": "읽기"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "aws_rds_write_latency_average",
-          "legendFormat": "쓰기"
-        }
-      ],
-      "gridPos": {
-        "x": 12,
-        "y": 31,
-        "w": 12,
-        "h": 8
-      },
-      "id": 13
     }
   ]
 }

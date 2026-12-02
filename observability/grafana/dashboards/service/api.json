@@ -341,7 +341,7 @@
     {
       "type": "timeseries",
       "title": "API 서버 수 (ALB 헬스체크)",
-      "description": "ALB 헬스체크로 본 API 서버 수다. 정상은 요청을 받는 서버, 비정상은 등록됐지만 헬스체크에 실패해 요청을 받지 않는 서버다. 요청을 받는 대상 그룹 6개 가운데 정상이 가장 적은 곳과 비정상이 가장 많은 곳을 그린다. CloudWatch 경보 healthy_host_count 는 대상 그룹 app 만 보고 정상이 0 이 되면 울린다",
+      "description": "ALB 헬스체크로 본 API 서버 수다(대상 그룹 app). 정상은 요청을 받는 서버, 비정상은 등록됐지만 헬스체크에 실패해 요청을 받지 않는 서버다. 정상이 0 이 되면 CloudWatch 경보 healthy_host_count 가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -375,7 +375,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min(aws_applicationelb_healthy_host_count_minimum{target_group=~\"targetgroup/[^/]+-(app|feed|swipes|impressions|wishlist|coupons)/.+\"})",
+          "expr": "min(aws_applicationelb_healthy_host_count_minimum{target_group=~\"targetgroup/[^/]+-app/.+\"})",
           "legendFormat": "정상"
         },
         {
@@ -384,7 +384,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(aws_applicationelb_un_healthy_host_count_maximum{target_group=~\"targetgroup/[^/]+-(app|feed|swipes|impressions|wishlist|coupons)/.+\"})",
+          "expr": "max(aws_applicationelb_un_healthy_host_count_maximum{target_group=~\"targetgroup/[^/]+-app/.+\"})",
           "legendFormat": "비정상"
         }
       ],
@@ -395,55 +395,6 @@
         "h": 8
       },
       "id": 14
-    },
-    {
-      "type": "timeseries",
-      "title": "ALB 가 받지 못한 연결 (분당)",
-      "description": "ALB 가 연결 상한에 걸려 거절한 연결 수다. 거절이 없는 분에는 CloudWatch 가 값을 내지 않아, 정상이면 비어 있다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          },
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "aws_applicationelb_rejected_connection_count_sum",
-          "legendFormat": "거절된 연결"
-        }
-      ],
-      "gridPos": {
-        "x": 16,
-        "y": 13,
-        "w": 8,
-        "h": 8
-      },
-      "id": 15
     },
     {
       "type": "row",

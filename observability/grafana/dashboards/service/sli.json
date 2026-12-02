@@ -248,7 +248,7 @@
       "id": 11,
       "type": "timeseries",
       "title": "ALB 성공 비율(분당)",
-      "description": "1분마다 ALB 가 받은 요청 가운데 5xx 가 아닌 비율이다. 전체는 ALB 가 낸 5xx 와 API 서버가 낸 5xx 를 더한다. API(대상 그룹)별 선은 API 서버가 낸 5xx 만 센다. ALB 가 낸 5xx 는 대상 그룹으로 나뉘지 않아서다. 붉은 선은 목표 99.9% 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "1분마다 ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)가 아닌 비율이다. 분모는 API 서버로 넘긴 요청에 ALB 가 낸 5xx 를 더한다. 붉은 선은 목표 99.9% 다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -268,15 +268,6 @@
           },
           "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[1m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[1m])) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[1m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[1m])) or vector(0)) > 0)",
           "legendFormat": "전체"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "1 - (sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) * 0) / (sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) > 0)",
-          "legendFormat": "{{api}}"
         }
       ],
       "fieldConfig": {
@@ -326,100 +317,6 @@
           "sort": "asc"
         }
       }
-    },
-    {
-      "type": "timeseries",
-      "title": "ALB 요청 수 (상태 코드 묶음별, 분당)",
-      "description": "ALB 가 받은 요청을 상태 코드 묶음마다 1분 동안 센 수다. 2xx ~ 5xx 는 API 서버가 낸 응답이고, ALB 가 낸 4xx, 5xx 는 앱에 닿지 못한 요청이다. 상태 코드 하나하나(429, 409 등)는 API 대시보드의 서버 측 패널에서 본다. CloudWatch 를 거쳐 2~3분 늦다",
-      "gridPos": {
-        "x": 0,
-        "y": 24,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_2_xx_count_sum)",
-          "legendFormat": "2xx"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_3_xx_count_sum)",
-          "legendFormat": "3xx"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_4_xx_count_sum)",
-          "legendFormat": "4xx"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"})",
-          "legendFormat": "5xx"
-        },
-        {
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_elb_4_xx_count_sum)",
-          "legendFormat": "ALB 가 낸 4xx"
-        },
-        {
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(aws_applicationelb_httpcode_elb_5_xx_count_sum)",
-          "legendFormat": "ALB 가 낸 5xx"
-        }
-      ],
-      "id": 12
     },
     {
       "type": "timeseries",

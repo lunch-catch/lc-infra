@@ -1,4 +1,5 @@
 # ALB, RDS, ElastiCache 의 인스턴스 레벨 지표를 CloudWatch 에서 가져온다.
+# 경보, SLI, 판정에 쓰는 값만 모은다(#299). CloudWatch 조회는 값마다 1분에 한 번씩 요금이 붙고 한 달 100만 건까지 무료라, 패널에만 쓰던 값은 뺐다.
 # period 와 range 는 CloudWatch 원본 해상도인 60초에 맞춘다. 더 촘촘히 긁으면 API 요청만 늘어난다.
 region: ap-northeast-2
 period_seconds: 60
@@ -13,33 +14,9 @@ metrics:
     aws_statistics: [Sum]
     delay_seconds: 120
 
+  # ALB 가 낸 5xx 가운데 502 다. 아직 정하지 않은 502 발생 경보의 기준값을 이 값으로 읽는다(observability/README.md 의 아직 채우지 못한 임계값)
   - aws_namespace: AWS/ApplicationELB
     aws_metric_name: HTTPCode_ELB_502_Count
-    aws_dimensions: [LoadBalancer]
-    aws_statistics: [Sum]
-    delay_seconds: 120
-
-  # 시스템 개요의 상태 코드 묶음별 요청 수다. ALB 는 상태 코드를 2XX, 3XX, 4XX, 5XX 묶음으로만 센다. 5XX 는 아래 대상 5xx 와 위의 ELB 5xx 가 맡는다
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: HTTPCode_Target_2XX_Count
-    aws_dimensions: [LoadBalancer]
-    aws_statistics: [Sum]
-    delay_seconds: 120
-
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: HTTPCode_Target_3XX_Count
-    aws_dimensions: [LoadBalancer]
-    aws_statistics: [Sum]
-    delay_seconds: 120
-
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: HTTPCode_Target_4XX_Count
-    aws_dimensions: [LoadBalancer]
-    aws_statistics: [Sum]
-    delay_seconds: 120
-
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: HTTPCode_ELB_4XX_Count
     aws_dimensions: [LoadBalancer]
     aws_statistics: [Sum]
     delay_seconds: 120
@@ -80,37 +57,21 @@ metrics:
     aws_extended_statistics: [p99, "PR(:0.3)", "PR(:0.5)", "PR(:1)"]
     delay_seconds: 120
 
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: RequestCount
-    aws_dimensions: [TargetGroup, LoadBalancer]
-    aws_statistics: [Sum]
-    delay_seconds: 120
-
-  # API(대상 그룹)마다의 성공 비율을 SLI 대시보드가 낸다. ALB 가 직접 낸 5xx 는 대상 그룹으로 나뉘지 않아 여기 없다
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: HTTPCode_Target_5XX_Count
-    aws_dimensions: [TargetGroup, LoadBalancer]
-    aws_statistics: [Sum]
-    delay_seconds: 120
-
   # 대상 그룹의 정상과 비정상 대상 수다(lc-infra #171). 정상 0 은 CloudWatch 경보가 직접 보고, 여기서는 대시보드에서 한 대만 빠진 것을 본다
   - aws_namespace: AWS/ApplicationELB
     aws_metric_name: HealthyHostCount
     aws_dimensions: [TargetGroup, LoadBalancer]
+    aws_dimension_select_regex:
+      TargetGroup: [".*-app/.*"]
     aws_statistics: [Minimum]
     delay_seconds: 120
 
   - aws_namespace: AWS/ApplicationELB
     aws_metric_name: UnHealthyHostCount
     aws_dimensions: [TargetGroup, LoadBalancer]
+    aws_dimension_select_regex:
+      TargetGroup: [".*-app/.*"]
     aws_statistics: [Maximum]
-    delay_seconds: 120
-
-  # 연결 상한에 걸려 ALB 가 받지 못한 연결 수다(lc-infra #171). 앱이 보지 못하는 실패다
-  - aws_namespace: AWS/ApplicationELB
-    aws_metric_name: RejectedConnectionCount
-    aws_dimensions: [LoadBalancer]
-    aws_statistics: [Sum]
     delay_seconds: 120
 
   - aws_namespace: AWS/RDS
@@ -128,25 +89,10 @@ metrics:
     # 경보가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #171)
     set_timestamp: false
 
-  - aws_namespace: AWS/RDS
-    aws_metric_name: DatabaseConnections
-    aws_dimensions: [DBInstanceIdentifier]
-    aws_statistics: [Average, Maximum]
-
   # DB 가 느린지를 앱의 커넥션 대기로 짐작하지 않고 DB 쪽에서 본다(lc-infra #171). AWS 권장 경보의 대상이다.
   # DBLoad 는 Performance Insights 를 켜야 나와 넣지 않는다
   - aws_namespace: AWS/RDS
     aws_metric_name: CPUUtilization
-    aws_dimensions: [DBInstanceIdentifier]
-    aws_statistics: [Average]
-
-  - aws_namespace: AWS/RDS
-    aws_metric_name: ReadLatency
-    aws_dimensions: [DBInstanceIdentifier]
-    aws_statistics: [Average]
-
-  - aws_namespace: AWS/RDS
-    aws_metric_name: WriteLatency
     aws_dimensions: [DBInstanceIdentifier]
     aws_statistics: [Average]
 
@@ -158,39 +104,14 @@ metrics:
     # 경보가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #171)
     set_timestamp: false
 
-  # 크레딧은 서서히 변한다. 300초로 긁어 API 요청을 아낀다.
-  - aws_namespace: AWS/RDS
-    aws_metric_name: CPUCreditBalance
-    aws_dimensions: [DBInstanceIdentifier]
-    aws_statistics: [Average]
-    period_seconds: 300
-
-  - aws_namespace: AWS/ElastiCache
-    aws_metric_name: CPUCreditBalance
-    aws_dimensions: [CacheClusterId]
-    aws_statistics: [Average]
-    period_seconds: 300
-
-  # EC2 크레딧은 이 경로로만 나온다.
-  # node_exporter 는 호스트 안에서 보는 것이라 하이퍼바이저가 관리하는 크레딧을 알지 못한다.
-  # 잔량은 대시보드와 시험 게이트가 보고, 알람은 아래 초과분 둘을 본다.
+  # EC2 크레딧은 이 경로로만 나온다. node_exporter 는 호스트 안에서 보는 것이라 하이퍼바이저가 관리하는 크레딧을 알지 못한다.
+  # 잔량은 모으지 않는다(#299). 대시보드만 썼고, 부하 시험 점검은 CloudWatch 를 직접 묻는다. 경보는 아래 초과분 둘을 본다.
   #
-  # range 를 전역값(300)보다 넓게 잡는다. CloudWatch 가 이 지표를 5분마다 내는데
-  # 조회 범위가 같은 5분이면 스크레이프가 빈 구간에 걸려 계열이 사라진다.
+  # range 를 전역값(300)보다 넓게 잡는다. CloudWatch 가 이 지표를 5분마다 내는데 조회 범위가 같은 5분이면 스크레이프가 빈 구간에 걸려 계열이 사라진다.
+  # set_timestamp 를 끄는 것이 짝이다. 켜 두면 익스포터가 CloudWatch 원본 시각을 붙이는데, 그 시각은 발행 지연 때문에 현재보다 수 분 전이다.
+  # Prometheus 의 순간 조회는 5분만 되돌아보므로 값이 수집되는데도 조회에서 비어 보인다. 끄면 스크레이프 시각으로 기록되어 알람의 for 절이 연속으로 성립한다.
   #
-  # set_timestamp 를 끄는 것이 짝이다. 켜 두면 익스포터가 CloudWatch 원본 시각을 그대로 붙이는데,
-  # 그 시각은 발행 지연 때문에 현재보다 수 분 전이다. Prometheus 의 순간 조회는 5분만 되돌아보므로
-  # 값이 멀쩡히 수집되는데도 조회에서는 계속 비어 보인다. 범위를 넓힐수록 더 오래된 값을 골라 악화된다.
-  # 끄면 스크레이프 시각으로 기록되어 알람의 for 절이 연속으로 성립한다.
-  - aws_namespace: AWS/EC2
-    aws_metric_name: CPUCreditBalance
-    aws_dimensions: [InstanceId]
-    aws_statistics: [Average]
-    period_seconds: 300
-    range_seconds: 900
-    set_timestamp: false
-
-  # 빌려 쓴 초과분이다. CpuSurplusCreditInUse 가 본다. 잔량과 같은 이유로 range 를 넓히고 시각을 끈다.
+  # 빌려 쓴 초과분이다. CpuSurplusCreditInUse 가 본다.
   - aws_namespace: AWS/EC2
     aws_metric_name: CPUSurplusCreditBalance
     aws_dimensions: [InstanceId]
