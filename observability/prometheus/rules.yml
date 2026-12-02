@@ -335,7 +335,8 @@ groups:
       # ALB 에서 잰 서버 응답 시간의 p99 가 500ms 를 넘었다(lc-infra #297). 서비스 전체의 사용자 영향 경보다.
       # TargetResponseTime 은 요청이 ALB 를 떠난 뒤 API 서버가 응답 머리를 보내기 시작할 때까지라 Tomcat 대기열의 대기가 든다.
       # ApiLatencyHigh(앱 p99, API 마다)는 대기열의 대기가 빠져 서버가 밀릴수록 늦게 울린다. 500ms 는 API 목표 가운데 큰 값(노출)이다.
-      # CloudWatch 의 1분 p99 라 요청이 적은 분에는 튄다. ApiLatencyHigh 와 같이 10분 이어져야 울린다
+      # CloudWatch 의 1분 p99 라 요청이 적은 분에는 튄다. ApiLatencyHigh 와 같이 10분 이어져야 울린다(작성자가 2026-12-02 에 정했다).
+      # CloudWatch 가 2~3분 늦게 들어와 문제가 시작되고 약 13분 뒤에 울린다. 피크(10:50~11:05, 15분)가 거의 끝날 때다
       - alert: AlbLatencyHigh
         expr: |
           max(aws_applicationelb_target_response_time_p99) > 0.5
