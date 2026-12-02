@@ -954,6 +954,21 @@ tests:
         alertname: HighFiveXXRate
         exp_alerts: []
 
+  # 대상이 모두 빠져 ALB 가 대상을 고르지 못하면 RequestCount 가 0 이 되고 ALB 가 낸 5xx 만 남는다(AWS ALB 지표 문서).
+  # 1시간 전에는 매분 1,000건을 넘기고 5xx 가 없었다. 60분부터 RequestCount 0, ALB 가 낸 5xx 매분 50건이다. 분모에 ALB 의 5xx 를 더해야 울린다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x60 0x60'
+      - series: 'aws_applicationelb_httpcode_elb_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '0x60 50x60'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: HighFiveXXRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {description: "ALB 에서 잰 5xx 비율이 한 시간 전 대비 2배를 넘었다. 롤백을 판단하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#highfivexxrate"}
+
   # 대상 그룹마다의 5xx 와 요청 수는 같은 지표 이름으로 들어온다. 로드밸런서 전체 시계열만 세어야 한다.
   # 로드밸런서 전체의 5xx 비율은 0.2% 그대로이고, 대상 그룹 feed 에만 60분부터 매분 50건이 있다. 그것까지 세면 울린다
   - interval: 1m

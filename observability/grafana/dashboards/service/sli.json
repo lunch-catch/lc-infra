@@ -1,7 +1,7 @@
 {
   "uid": "lc-sli",
   "title": "1. SLI",
-  "description": "API 의 성공 비율과 목표 안 비율을 본다 (lc-infra #165). 위의 숫자와 표는 보고 있는 범위의 원본 카운터로 정확히 세고, 아래 그래프는 Prometheus 가 기록한 5분 비율을 그린다. API 별 목표(SLO)는 아직 정하지 않아 색과 선이 없고, 정하면 lc-backend #1250 에서 더한다. 맨 아래 ALB 절은 ALB 에서 잰 값이고 목표선이 있다. 성공 비율은 서비스 전체, 지연은 API(대상 그룹)별이다(lc-infra #297, #299)",
+  "description": "API 의 SLI 를 ALB 에서 잰 값으로 본다(lc-infra #297, #299). 성공 비율은 서비스 전체, 목표 안 응답 비율은 API(대상 그룹)별이다. 성공 비율의 분모는 API 서버로 넘긴 요청에 ALB 가 낸 5xx 를 더한다. RequestCount 는 대상을 고르기 전에 거절된 요청을 세지 않아서다",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -72,7 +72,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[$__range])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[$__range])) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[$__range])) > 0)",
+          "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[$__range])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[$__range])) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[$__range])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[$__range])) or vector(0)) > 0)",
           "legendFormat": "",
           "instant": true
         }
@@ -174,7 +174,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "ALB 목표 안 응답 비율(API별, 분당)",
-      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 목표가 있는 API 는 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -266,7 +266,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[1m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[1m])) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[1m])) > 0)",
+          "expr": "1 - ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[1m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[1m])) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[1m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[1m])) or vector(0)) > 0)",
           "legendFormat": "전체"
         },
         {
@@ -493,7 +493,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m])) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m])) > 0)",
+          "expr": "((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m])) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) > 0)",
           "legendFormat": "5xx",
           "datasource": {
             "type": "prometheus",
@@ -506,7 +506,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "2 * ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0))) / (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m] offset 1h)) > 0)",
+          "expr": "2 * ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) > 0)",
           "legendFormat": "경보 문턱 (1시간 전의 2배)"
         }
       ],

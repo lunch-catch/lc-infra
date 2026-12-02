@@ -37,7 +37,7 @@ groups:
             (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=""}[5m])) or vector(0))
           )
           /
-          (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=""}[5m])) > 0)
+          ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=""}[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) > 0)
           >
           2 * (
             (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0))
@@ -45,7 +45,7 @@ groups:
             (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=""}[5m] offset 1h)) or vector(0))
           )
           /
-          (sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=""}[5m] offset 1h)) > 0)
+          ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=""}[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) > 0)
         for: 5m
         labels:
           severity: critical
