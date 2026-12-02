@@ -373,8 +373,9 @@ resource "aws_autoscaling_policy" "app_requests" {
       }
 
       metrics {
+        # AWS 는 label 에 ASCII 만 받는다. 한글이면 PutScalingPolicy 가 ValidationError 로 거절한다
         id          = "requests_per_target"
-        label       = "서버 한 대가 받은 분당 요청(대상 그룹 합)"
+        label       = "requests per target (sum of target groups)"
         expression  = join(" + ", [for i, _ in concat([var.app_target_group_arn_suffix], var.api_target_group_arn_suffixes) : "m${i}"])
         return_data = true
       }
