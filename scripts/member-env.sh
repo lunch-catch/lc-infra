@@ -240,6 +240,30 @@ mon_ready() {
   [ "$status" = "Success" ]
 }
 
+#
+# 앞 환경의 자동 정리 일정을 지운다(#302). terraform 이 새 정리 시각으로 다시 만든다.
+#
+# 정리 시각 가까이에 up 을 돌리면 terraform 이 일정을 미루기 전에 앞 정리가 돌아 배치 서버를 0대로 줄이고 NAT 를 지운 일이 있었다.
+# apply 앞에서 지우면 그 사이에 정리가 돌 수 없다. MEMBER_HOURS 를 주지 않은 up 은 원래 일정을 없애므로 결과가 같다
+#
+clear_cleanup_schedules() {
+  local names n=0 name
+  names=$(aws scheduler list-schedules --name-prefix "$PROJECT-member-cleanup" --query 'Schedules[].Name' --output text 2> /dev/null) || return 0
+  for name in $names; do
+    aws scheduler delete-schedule --name "$name" > /dev/null && n=$((n + 1))
+  done
+  [ "$n" -eq 0 ] || log "   앞 환경의 자동 정리 일정 $n개를 지웠다. apply 가 새 시각으로 다시 만든다"
+}
+
+# apply 뒤 API 서버와 배치 서버 그룹이 0대로 남지 않았는지 본다(#302). 자동 정리가 돌았거나 apply 가 중간에 멈춘 것이다
+check_asgs() {
+  local name min
+  for name in "$PROJECT-app" "$PROJECT-batch"; do
+    min=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$name" --query 'AutoScalingGroups[0].MinSize' --output text)
+    [ "$min" != 0 ] && [ "$min" != None ] || die "$name 가 0대로 남았다. 자동 정리가 돌았을 수 있다. up 을 다시 부르면 terraform 이 되살린다"
+  done
+}
+
 expires_at() {
   [ -n "$HOURS" ] || return 0
   date -u -d "+$HOURS hours" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -v+"$HOURS"H +%Y-%m-%dT%H:%M:%S
@@ -267,7 +291,10 @@ up)
   aws ssm put-parameter --name "/$PROJECT/current-sha" --type String --overwrite --value "$SHA" > /dev/null
 
   log "3. terraform apply (처음은 20분쯤 걸린다)"
+  # apply 바로 앞에서 지운다. 더 앞에서 지우고 up 이 멈추면 정리 없이 환경이 남는다
+  clear_cleanup_schedules
   terraform -chdir="$TF" apply -auto-approve -input=false -var-file="$VARS"
+  check_asgs
 
   ALB=$(terraform -chdir="$TF" output -raw alb_dns_name)
   log "4. 앱 대기 http://$ALB"
