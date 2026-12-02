@@ -68,6 +68,80 @@ resource "aws_lb_target_group" "app" {
 }
 
 /*
+ * 목표가 있는 API 마다 대상 그룹을 나눈다(lc-infra #299). ALB 는 TargetResponseTime 을 대상 그룹 단위로만 나눠,
+ * 나누지 않으면 API 별 지연을 ALB 에서 잴 수 없다. 앱이 잰 지연은 Tomcat 대기열의 대기가 빠져 서버가 밀릴수록 작게 나온다.
+ *
+ * 모두 같은 API 서버 그룹이 등록되고, 헬스체크와 slow start, 해제 대기는 app 과 같다. 나머지 API 는 app 으로 간다.
+ * 목표(target)는 lc-backend 앱 설정 lunchcatch.observability.targets.api 와 observability/alloy/tracing.alloy 의 기준과 같은 값이다.
+ * 셋 가운데 하나를 바꾸면 함께 바꾼다. 경보와 대시보드는 이 이름(대상 그룹 이름의 끝)으로 API 를 가른다
+ */
+locals {
+  api_target_groups = {
+    feed        = { method = "GET", path = "/v1/feed", priority = 100 }
+    swipes      = { method = "POST", path = "/v1/swipes", priority = 101 }
+    impressions = { method = "POST", path = "/v1/impressions", priority = 102 }
+    wishlist    = { method = "GET", path = "/v1/wishlist", priority = 103 }
+    coupons     = { method = "POST", path = "/v1/coupons", priority = 104 }
+  }
+}
+
+resource "aws_lb_target_group" "api" {
+  for_each = local.api_target_groups
+
+  name        = "${var.project}-${each.key}"
+  port        = 8080
+  protocol    = "HTTP"
+  vpc_id      = var.vpc_id
+  target_type = "instance"
+
+  deregistration_delay = aws_lb_target_group.app.deregistration_delay
+  slow_start           = aws_lb_target_group.app.slow_start
+
+  health_check {
+    path                = "/actuator/health/readiness"
+    port                = "8081"
+    protocol            = "HTTP"
+    interval            = 10
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+    matcher             = "200"
+  }
+
+  tags = {
+    Name = "${var.project}-${each.key}"
+  }
+}
+
+/*
+ * 경로와 메서드가 모두 맞는 요청만 그 API 의 대상 그룹으로 보낸다. 같은 경로의 다른 메서드(예: DELETE /v1/wishlist)는 app 으로 간다.
+ * 우선순위는 liveness(10), Grafana(20) 뒤다. 규칙 평가는 요청마다 10개까지 요금이 없다
+ */
+resource "aws_lb_listener_rule" "api" {
+  for_each = local.api_target_groups
+
+  listener_arn = local.public_listener_arn
+  priority     = each.value.priority
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.api[each.key].arn
+  }
+
+  condition {
+    path_pattern {
+      values = [each.value.path]
+    }
+  }
+
+  condition {
+    http_request_method {
+      values = [each.value.method]
+    }
+  }
+}
+
+/*
  * Route 53 헬스체크가 AWS 밖에서 liveness 를 찌른다 (INF-19).
  * Prometheus 는 VPC 안이라 ALB 가 죽어도 앱 지표는 정상으로 보인다. 그 사각지대를 메우는 눈이다.
  * 그 경로만 8081 로 보내려면 대상 그룹이 하나 더 있어야 한다.

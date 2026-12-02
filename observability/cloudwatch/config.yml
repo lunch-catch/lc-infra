@@ -44,6 +44,21 @@ metrics:
     aws_extended_statistics: [p99, "PR(:0.5)"]
     delay_seconds: 120
 
+  # API 마다 나눈 대상 그룹(lc-infra #299)별 서버 응답 시간과 요청 수다. 경보와 대시보드는 대상 그룹 이름의 끝(feed, impressions 등)으로 API 를 가른다.
+  # 목표 안 비율은 API 목표마다 하나씩 둔다: 300ms(피드, 위시리스트), 500ms(스와이프, 노출, 나머지), 1초(쿠폰).
+  # 목표는 lc-backend 앱 설정 lunchcatch.observability.targets.api 와 같다. 바꾸면 여기, 규칙의 ApiLatencyHigh, modules/edge/alb.tf 를 함께 고친다
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: TargetResponseTime
+    aws_dimensions: [TargetGroup, LoadBalancer]
+    aws_extended_statistics: [p99, "PR(:0.3)", "PR(:0.5)", "PR(:1)"]
+    delay_seconds: 120
+
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: RequestCount
+    aws_dimensions: [TargetGroup, LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
   # 대상 그룹의 정상과 비정상 대상 수다(lc-infra #171). 정상 0 은 CloudWatch 경보가 직접 보고, 여기서는 대시보드에서 한 대만 빠진 것을 본다
   - aws_namespace: AWS/ApplicationELB
     aws_metric_name: HealthyHostCount

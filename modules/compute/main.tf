@@ -291,10 +291,10 @@ resource "aws_autoscaling_group" "app" {
    */
   default_instance_warmup = 180
 
-  target_group_arns = [
+  target_group_arns = concat([
     var.app_target_group_arn,
     var.liveness_target_group_arn,
-  ]
+  ], var.api_target_group_arns)
 
   launch_template {
     id      = aws_launch_template.app.id
@@ -340,10 +340,44 @@ resource "aws_autoscaling_policy" "app_requests" {
   autoscaling_group_name = aws_autoscaling_group.app.name
   policy_type            = "TargetTrackingScaling"
 
+  /*
+   * 대상 그룹마다의 RequestCountPerTarget(대상 그룹의 요청 / 그 그룹의 healthy 대상 수)을 더한다(lc-infra #299).
+   * API 마다 대상 그룹을 나눠도 모든 그룹에 같은 서버가 등록돼, 합은 지금처럼 "서버 한 대가 받은 분당 요청" 이다.
+   * 미리 정의된 ALBRequestCountPerTarget 은 대상 그룹 하나만 봐 나눈 뒤에는 요청의 대부분을 놓친다.
+   * 목표값과 뜻은 그대로다. 대상 추적 정책은 metric math 의 결과가 대수에 반비례해야 하는데 이 합이 그렇다.
+   * RequestCountPerTarget 은 요청이 없어도 늘 보고돼(AWS 문서의 Reporting criteria) 빈 칸을 채우지 않는다
+   */
   target_tracking_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ALBRequestCountPerTarget"
-      resource_label         = "${var.alb_arn_suffix}/${var.app_target_group_arn_suffix}"
+    customized_metric_specification {
+      dynamic "metrics" {
+        for_each = concat([var.app_target_group_arn_suffix], var.api_target_group_arn_suffixes)
+
+        content {
+          id          = "m${metrics.key}"
+          return_data = false
+
+          metric_stat {
+            metric {
+              namespace   = "AWS/ApplicationELB"
+              metric_name = "RequestCountPerTarget"
+
+              dimensions {
+                name  = "TargetGroup"
+                value = metrics.value
+              }
+            }
+
+            stat = "Sum"
+          }
+        }
+      }
+
+      metrics {
+        id          = "requests_per_target"
+        label       = "서버 한 대가 받은 분당 요청(대상 그룹 합)"
+        expression  = join(" + ", [for i, _ in concat([var.app_target_group_arn_suffix], var.api_target_group_arn_suffixes) : "m${i}"])
+        return_data = true
+      }
     }
 
     target_value = var.app_target_requests_per_instance

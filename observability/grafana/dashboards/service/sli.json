@@ -1,7 +1,7 @@
 {
   "uid": "lc-sli",
   "title": "1. SLI",
-  "description": "API 의 성공 비율과 목표 안 비율을 본다 (lc-infra #165). 위의 숫자와 표는 보고 있는 범위의 원본 카운터로 정확히 세고, 아래 그래프는 Prometheus 가 기록한 5분 비율을 그린다. API 별 목표(SLO)는 아직 정하지 않아 색과 선이 없고, 정하면 lc-backend #1250 에서 더한다. 맨 아래 ALB 절은 서비스 전체를 ALB 에서 잰 값이고 목표선이 있다(lc-infra #297)",
+  "description": "API 의 성공 비율과 목표 안 비율을 본다 (lc-infra #165). 위의 숫자와 표는 보고 있는 범위의 원본 카운터로 정확히 세고, 아래 그래프는 Prometheus 가 기록한 5분 비율을 그린다. API 별 목표(SLO)는 아직 정하지 않아 색과 선이 없고, 정하면 lc-backend #1250 에서 더한다. 맨 아래 ALB 절은 ALB 에서 잰 값이고 목표선이 있다. 성공 비율은 서비스 전체, 지연은 API(대상 그룹)별이다(lc-infra #297, #299)",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -666,8 +666,8 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "ALB 서버 응답 시간 p99(분당)",
-      "description": "ALB 의 TargetResponseTime 1분 p99 다(lc-infra #297). 요청이 ALB 를 떠난 뒤 API 서버가 응답 머리를 보내기 시작할 때까지라 Tomcat 대기열의 대기가 든다. 사용자 망 시간은 들지 않는다. 붉은 선은 목표 500ms(API 목표 가운데 큰 값, 노출)이고, 10분 넘게 넘으면 AlbLatencyHigh 가 울린다. 2. API 의 앱 p99 보다 크게 벌어지면 앱 밖(대기열)에서 기다린 것이다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "title": "ALB 서버 응답 시간 p99(API별, 분당)",
+      "description": "ALB 의 TargetResponseTime 1분 p99 를 API(대상 그룹)마다 그린다(lc-infra #297, #299). 요청이 ALB 를 떠난 뒤 API 서버가 응답 머리를 보내기 시작할 때까지라 Tomcat 대기열의 대기가 든다. 사용자 망 시간은 들지 않는다. 목표는 API 마다 다르다: feed, wishlist 300ms, swipes, impressions 500ms, coupons 1초, app(목표가 없는 나머지) 500ms. 목표 대비는 오른쪽 목표 안 응답 비율이 본다. 붉은 선은 app 의 목표 500ms 이고, 10분 넘게 넘으면 AlbLatencyHigh 가 울린다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -685,8 +685,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(aws_applicationelb_target_response_time_p99)",
-          "legendFormat": "p99"
+          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
         }
       ],
       "fieldConfig": {
@@ -739,8 +739,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "ALB 500ms 안 응답 비율(분당)",
-      "description": "ALB 의 TargetResponseTime 이 500ms 이하인 요청의 비율이다. CloudWatch 의 Percentile rank PR(:0.5) 다(lc-infra #297). 붉은 선은 목표 99%(p99 500ms 와 같은 뜻)다. 1분 통계라 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
+      "title": "ALB 목표 안 응답 비율(API별, 분당)",
+      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. CloudWatch 의 Percentile rank(PR(:목표))다(lc-infra #299). 목표: feed, wishlist 300ms, swipes, impressions 500ms, coupons 1초, app(나머지) 500ms. 붉은 선은 99%(p99 가 목표 안이라는 것과 같은 뜻)다. 목표가 있는 API 가 10분 넘게 선 아래면 ApiLatencyHigh 가 울린다. 1분 통계라 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -758,8 +758,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(aws_applicationelb_target_response_time_pr_:0_5_) / 100",
-          "legendFormat": "500ms 안"
+          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(swipes|impressions|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-coupons/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) / 100",
+          "legendFormat": "{{api}}"
         }
       ],
       "fieldConfig": {
