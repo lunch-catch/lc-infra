@@ -208,7 +208,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 
 | 파일 | 폴더 | 화면 | 무엇을 보나 |
 |---|---|---|---|
-| `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), 요청률, ALB 가 잰 5xx 비율과 서버 응답 시간 분위수. Grafana 의 홈 대시보드다 |
+| `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), ALB 가 잰 상태 코드 묶음별 요청 수, 5xx 비율, 서버 응답 시간 분위수. Grafana 의 홈 대시보드다 |
 | `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 성공 비율, 요청 수, API(대상 그룹)마다의 목표 안 응답 비율 |
 | `service/api.json` | 2. 서비스 | 2. API | ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수, ALB 가 받지 못한 연결, `기준을 넘은 그래프: API마다 응답 시간 p99`, 서버 측에서 잰 엔드포인트별 요청률, 5xx 비율, 처리 시간 p99, 성공과 실패의 처리 시간 |
 | `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 배치의 기준 초과와 밀린 양, 배치 마지막 성공과 그 기준 대비 |

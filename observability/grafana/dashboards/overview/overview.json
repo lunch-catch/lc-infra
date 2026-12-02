@@ -1904,8 +1904,8 @@
     },
     {
       "type": "timeseries",
-      "title": "요청률 (상태코드별)",
-      "description": "API 서버(job=\"app\")가 받은 요청을 상태 코드마다 초당 요청 수로 더한 값이다",
+      "title": "요청 수 (상태 코드 묶음별, 분당, ALB)",
+      "description": "ALB 가 받은 요청을 상태 코드 묶음마다 1분 동안 센 수다. 2xx ~ 5xx 는 API 서버가 낸 응답이고, ALB 가 낸 4xx, 5xx 는 앱에 닿지 못한 요청이다. 상태 코드 하나하나(429, 409 등)는 API 대시보드의 서버 측 패널에서 본다. CloudWatch 를 거쳐 2~3분 늦다",
       "gridPos": {
         "x": 0,
         "y": 23,
@@ -1918,7 +1918,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "short",
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 6,
@@ -1941,12 +1941,57 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (status) (rate(http_server_requests_seconds_count{job=\"app\"}[$__rate_interval]))",
-          "legendFormat": "{{status}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "expr": "sum(aws_applicationelb_httpcode_target_2_xx_count_sum)",
+          "legendFormat": "2xx"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(aws_applicationelb_httpcode_target_3_xx_count_sum)",
+          "legendFormat": "3xx"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(aws_applicationelb_httpcode_target_4_xx_count_sum)",
+          "legendFormat": "4xx"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"})",
+          "legendFormat": "5xx"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(aws_applicationelb_httpcode_elb_4_xx_count_sum)",
+          "legendFormat": "ALB 가 낸 4xx"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(aws_applicationelb_httpcode_elb_5_xx_count_sum)",
+          "legendFormat": "ALB 가 낸 5xx"
         }
       ],
       "id": 18

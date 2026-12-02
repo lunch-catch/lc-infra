@@ -19,6 +19,31 @@ metrics:
     aws_statistics: [Sum]
     delay_seconds: 120
 
+  # 시스템 개요의 상태 코드 묶음별 요청 수다. ALB 는 상태 코드를 2XX, 3XX, 4XX, 5XX 묶음으로만 센다. 5XX 는 아래 대상 5xx 와 위의 ELB 5xx 가 맡는다
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: HTTPCode_Target_2XX_Count
+    aws_dimensions: [LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: HTTPCode_Target_3XX_Count
+    aws_dimensions: [LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: HTTPCode_Target_4XX_Count
+    aws_dimensions: [LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: HTTPCode_ELB_4XX_Count
+    aws_dimensions: [LoadBalancer]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
   # 대상(API 서버)이 낸 5xx 와 요청 수다(lc-infra #297). ELB 5xx 와 더해 ALB 오류율(HighFiveXXRate, SLI)을 낸다.
   # 둘 다 값이 0 이면 CloudWatch 가 점을 내지 않아 시계열이 비고, 규칙이 빈 쪽을 0 으로 채운다
   - aws_namespace: AWS/ApplicationELB
