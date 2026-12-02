@@ -23,6 +23,16 @@ output "app_target_group_arn_suffix" {
   value       = aws_lb_target_group.app.arn_suffix
 }
 
+output "api_target_group_arns" {
+  description = "API 마다 나눈 대상 그룹(lc-infra #299). API 서버 그룹이 app 과 함께 등록한다"
+  value       = [for tg in aws_lb_target_group.api : tg.arn]
+}
+
+output "api_target_group_arn_suffixes" {
+  description = "API 마다 나눈 대상 그룹의 CloudWatch 차원 식별자. 스케일링 정책이 요청 수를 합친다"
+  value       = [for tg in aws_lb_target_group.api : tg.arn_suffix]
+}
+
 output "liveness_target_group_arn" {
   description = "외부 감시용 liveness 대상 그룹"
   value       = aws_lb_target_group.liveness.arn

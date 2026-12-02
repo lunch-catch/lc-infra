@@ -94,18 +94,19 @@ module "compute" {
   security_group_ids  = module.network.security_group_ids
   deletion_protection = var.deletion_protection
 
-  alb_dns_name                = module.edge.alb_dns_name
-  alb_arn_suffix              = module.edge.alb_arn_suffix
-  app_target_group_arn        = module.edge.app_target_group_arn
-  app_target_group_arn_suffix = module.edge.app_target_group_arn_suffix
-  liveness_target_group_arn   = module.edge.liveness_target_group_arn
-  grafana_alb_enabled         = local.grafana_alb_enabled
-  grafana_target_group_arn    = module.edge.grafana_target_group_arn
-  grafana_host                = module.edge.grafana_host
-  domain_enabled              = local.has_domain
-  duckdns_hostname            = var.duckdns_hostname
-  cdn_domain                  = module.edge.cdn_domain
-  media_bucket                = module.edge.media_bucket
+  alb_dns_name                  = module.edge.alb_dns_name
+  app_target_group_arn          = module.edge.app_target_group_arn
+  app_target_group_arn_suffix   = module.edge.app_target_group_arn_suffix
+  liveness_target_group_arn     = module.edge.liveness_target_group_arn
+  api_target_group_arns         = module.edge.api_target_group_arns
+  api_target_group_arn_suffixes = module.edge.api_target_group_arn_suffixes
+  grafana_alb_enabled           = local.grafana_alb_enabled
+  grafana_target_group_arn      = module.edge.grafana_target_group_arn
+  grafana_host                  = module.edge.grafana_host
+  domain_enabled                = local.has_domain
+  duckdns_hostname              = var.duckdns_hostname
+  cdn_domain                    = module.edge.cdn_domain
+  media_bucket                  = module.edge.media_bucket
 
   db_address     = module.data.db_address
   db_name        = module.data.db_name

@@ -1,0 +1,29 @@
+# lc-backend 의 API 목표와 이 저장소의 ALB 판정(대상 그룹, 경보, 수집)이 맞는지 본다(#299)
+#
+# 개발자는 API 목표를 lc-backend 의 Spring 설정에 적는다. 이 저장소를 함께 고치지 않으면 그 목표는 판정에 쓰이지 않고
+# 아무 오류도 나지 않는다. 목표는 lc-backend 에서 바뀌므로 PR 때만이 아니라 매일 한 번 develop 과 견준다.
+# 실패하면 observability/README.md 의 "API 목표를 더할 때" 를 따라 이 저장소를 고친다
+
+name: API 목표 검사
+
+on:
+  pull_request:
+  schedule:
+    # 매일 09:00 KST
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: API 목표 게이트
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # lc-backend 는 공개 저장소라 토큰 없이 develop 의 application.yml 을 받는다. 표준 라이브러리만 쓴다
+      - name: Spring 목표와 대상 그룹, 경보, 수집 대조
+        run: python3 scripts/check-api-targets.py

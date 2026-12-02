@@ -28,11 +28,6 @@ variable "alb_dns_name" {
   type        = string
 }
 
-variable "alb_arn_suffix" {
-  description = "스케일링 정책이 볼 ALB 식별자"
-  type        = string
-}
-
 variable "app_target_group_arn" {
   description = "API 서버 ASG 를 붙일 대상 그룹"
   type        = string
@@ -41,6 +36,16 @@ variable "app_target_group_arn" {
 variable "app_target_group_arn_suffix" {
   description = "스케일링 정책이 볼 앱 대상 그룹 식별자"
   type        = string
+}
+
+variable "api_target_group_arns" {
+  description = "API 서버 ASG 를 함께 붙일, API 마다 나눈 대상 그룹(lc-infra #299)"
+  type        = list(string)
+}
+
+variable "api_target_group_arn_suffixes" {
+  description = "스케일링 정책이 요청 수를 합칠, API 마다 나눈 대상 그룹 식별자"
+  type        = list(string)
 }
 
 variable "liveness_target_group_arn" {
