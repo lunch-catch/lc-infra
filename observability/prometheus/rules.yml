@@ -305,6 +305,8 @@ groups:
           description: "배치 {{ $labels.instance }} 의 {{ $labels.scheduler }} 가 주기를 넘겨 성공하지 못했다"
 
       # API 의 p99 가 그 API 의 목표를 넘었다(lc-infra #171). 사용자가 겪는 지연이라 스택의 가장 위인 API 에서 본다.
+      # 앱이 잰 p99 라 Tomcat 대기열의 대기가 빠져 서버가 밀릴수록 증상을 작게 본다. ALB 대상 그룹을 API 마다 나눠 ALB p99 로 바꾼다(lc-infra #299).
+      # 그 전까지 서비스 전체의 증상은 AlbLatencyHigh 가 본다
       # 목표는 앱 설정(lunchcatch.observability.targets)이 이름마다 내고, 이름이 없는 API 는 기본 목표를 쓴다. API 대시보드의 '기준을 넘은 그래프: API마다 응답 시간 p99' 와 같은 식이다.
       # 기다리는 시간은 릴레이 발행 지연(RelayPublishDelayHigh)과 같은 10분이다. 요청이 적은 API 는 p99 가 튀므로 한 번 넘은 것으로는 울리지 않는다
       - alert: ApiLatencyHigh
