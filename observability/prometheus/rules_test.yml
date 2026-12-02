@@ -902,3 +902,66 @@ tests:
       - eval_time: 25m
         alertname: PrometheusRuleEvaluationFailures
         exp_alerts: []
+
+  # 서빙 로그 유실 경보(목표 1% 미만). 내려준 카드는 매분 1,000장이다. 버림은 10~40분에만 매분 15장(1.5%)이고 25분에 재시작으로 0 이 된다.
+  # 쓰기 실패 카운터는 처음 오를 때 생겨 이 시험에는 없다. 없는 쪽을 0 으로 채워야 울린다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0+1000x80'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 15+15x14 0+15x15 225x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {description: "서빙 로그 유실률이 1.35% 다. 목표는 1% 미만이다. 관리자 진단에 기록 없음이 는다", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingserveloglosshigh"}
+      - eval_time: 70m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
+
+  # 서빙 로그 유실이 목표 안(0.5%)이면 울리지 않는다. 버림과 쓰기 실패를 합쳐 센다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0+1000x40'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 3+3x30'
+      - series: 'adserving_serve_log_failed_total{job="app", instance="a1"}'
+        values: '0x10 2+2x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
+
+  # 버림과 쓰기 실패를 합쳐 1% 를 넘으면 울린다(버림 0.6% + 쓰기 실패 0.6%)
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0+1000x40'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 6+6x30'
+      - series: 'adserving_serve_log_failed_total{job="app", instance="a1"}'
+        values: '0x10 6+6x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {description: "서빙 로그 유실률이 1.2% 다. 목표는 1% 미만이다. 관리자 진단에 기록 없음이 는다", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingserveloglosshigh"}
+
+  # 피드가 없으면(내려준 카드 0) 분모를 비워 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0x40'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 5+5x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
