@@ -423,7 +423,7 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingbudgetunavailable"
           description: "예산 진행률을 읽지 못해 예산 규칙 없이 피드를 내보내고 있다. 예산을 넘긴 캠페인도 노출된다"
 
-      # 서빙 로그 유실률. 목표가 0.1% 미만이다 (lc-backend docs/design/adserving/feed-api-design.md).
+      # 서빙 로그 유실률. 목표가 1% 미만이다 (lc-backend docs/design/adserving/feed-api-design.md, NFR-015. 2026-12-02 에 0.1% 에서 바꿨다).
       #
       # 버린 것과 쓰기에 실패한 것을 합쳐 내려준 카드 수로 나눈다. 카운터는 처음 오를 때 생기므로
       # 한쪽이 아직 없으면 0 으로 채운다. 그러지 않으면 덧셈 결과가 비어 알람이 영영 서지 않는다.
@@ -437,13 +437,13 @@ groups:
           )
           /
           (sum(increase(adserving_served_cards_total[10m])) > 0)
-          > 0.001
+          > 0.01
         for: 10m
         labels:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingserveloglosshigh"
-          description: "서빙 로그 유실률이 {{ $value | humanizePercentage }} 다. 목표는 0.1% 미만이다. 관리자 진단에 기록 없음이 는다"
+          description: "서빙 로그 유실률이 {{ $value | humanizePercentage }} 다. 목표는 1% 미만이다. 관리자 진단에 기록 없음이 는다"
 
       # 추천 인원(FR-042)이 줄 수 있다. 분모로 삼을 지표가 없어 0 을 넘는지만 본다.
       - alert: AdservingFeedVisitWriteFailed
@@ -468,7 +468,7 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingimpressionexpired"
           description: "마감이 지나 넘기지 못한 노출이 1시간 사이 늘었다. 과금되지 않는다. 배치 서버와 노출 릴레이가 하루 넘게 멈췄는지 확인하라"
 
-      # 노출을 받고도 저장하지 못해 버렸다. 버린 노출은 과금되지 않는다. 유실 목표(0.1%, lc-backend#1065)를 기준으로 서빙 로그 유실과 같은 꼴로 본다.
+      # 노출을 받고도 저장하지 못해 버렸다. 버린 노출은 과금되지 않는다. 유실 목표(1%, NFR-015. 2026-12-02 에 lc-backend#1065 의 0.1% 에서 바꿨다)를 기준으로 서빙 로그 유실과 같은 꼴로 본다.
       # 대기열이 차서 버린 것과 재시도를 다 쓰고 버린 것을 합쳐 받은 노출(202 응답)로 나눈다. 받은 노출이 0 이면 분모를 비워 0 으로 나누지 않는다
       - alert: AdservingImpressionLossHigh
         expr: |
@@ -479,13 +479,13 @@ groups:
           )
           /
           (sum(increase(http_server_requests_seconds_count{uri="/v1/impressions", status="202"}[10m])) > 0)
-          > 0.001
+          > 0.01
         for: 10m
         labels:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingimpressionlosshigh"
-          description: "노출 유실률이 {{ $value | humanizePercentage }} 다. 목표는 0.1% 미만이다. 버린 노출은 과금되지 않는다. 노출 저장 워커의 대기 시간과 카운터 호출을 확인하라"
+          description: "노출 유실률이 {{ $value | humanizePercentage }} 다. 목표는 1% 미만이다. 버린 노출은 과금되지 않는다. 노출 저장 워커의 대기 시간과 카운터 호출을 확인하라"
 
       # 노출 릴레이의 실행 하나가 통째로 실패했다. 정산이 예외를 던졌거나(DB, Valkey 장애) 밀린 수를 못 셌거나 임대를 확인하지 못했다.
       # 노출마다의 실패(adserving_impression_dispatch_failed_total)는 다시 넘기니 경보를 두지 않는다. 끝내 실패하면 RelayAbandoned 가 잡는다
