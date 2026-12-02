@@ -1037,3 +1037,40 @@ tests:
       - eval_time: 35m
         alertname: AdservingServeLogLossHigh
         exp_alerts: []
+
+  # ALB 5xx 경보의 해소(lc-infra #297). 60~90분만 API 서버의 5xx 가 매분 5건(0.5%)이고 그 뒤 1건(0.1%)으로 돌아온다. 80분에 울리고 110분에는 풀린다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x120'
+      - series: 'aws_applicationelb_httpcode_target_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1x60 5x30 1x30'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: HighFiveXXRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {description: "ALB 에서 잰 5xx 비율이 한 시간 전 대비 2배를 넘었다. 롤백을 판단하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#highfivexxrate"}
+      - eval_time: 110m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+
+  # 요청 수 시계열이 아예 없으면(CloudWatch 수집이 빠짐) 분모가 비어 5xx 가 있어도 울리지 않는다. 수집이 빠진 것은 수집 대상 경보가 본다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_httpcode_target_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1x60 50x60'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+
+  # ALB p99 시계열이 아예 없으면(요청이 없거나 수집이 빠짐) AlbLatencyHigh 는 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AlbLatencyHigh
+        exp_alerts: []
