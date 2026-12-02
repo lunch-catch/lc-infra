@@ -232,8 +232,21 @@ CPU 크레딧 173 과 58(알람이 아니라 시험 전 참고선이다. 알람�
 경보가 0 보다 크면 울리는 값(OOM 거절, 커넥션 시간 제한, 실행 실패 같은 것)은 선을 긋지 않고 0 이 정상이라고 패널 설명에 적는다.
 **API 의 응답 시간은 ALB 가 잰 값으로 판정한다.** 앱이 잰 시간은 톰캣 대기열에서 기다린 시간이 빠져 서버가 밀릴수록 짧게 나온다. 그래서 SLI, 경보, 기준을 넘은 그래프는 ALB 값만 쓰고, 기준을 넘은 API 는 트레이스로 원인을 본다. ALB 는 경로로 가르지 못해 API 마다 대상 그룹을 두고, 대상 그룹이 없는 엔드포인트를 좁혀 볼 때만 앱 값을 쓴다. 그런 패널은 제목에 `(서버 측)` 을 붙이고, 판정에 쓰지 않는다는 것과 빠지는 구간을 설명에 적는다. 기준선은 긋지 않는다.
 **ALB 지표는 로드밸런서 전체 시계열과 대상 그룹 시계열이 같은 이름으로 들어온다.** 로드밸런서 전체 값은 `target_group=""` 로 골라 읽는다.
+
 배치 작업은 작업마다 BatchNotRun 기준이 달라(300초, 1800초, 90000초, 180000초) 선 하나를 긋지 않는다. 기준은 `prometheus/thresholds.yml` 의 `batch_job_not_run_threshold_seconds` 가 작업마다 갖고, 경보와 백그라운드 작업 대시보드의 기준 대비 패널(100% 선)이 같은 값을 읽는다.
 알람이 울리기 전에 어디쯤 와 있는지 화면에서 먼저 보라고 맞춰 둔 것이다.
+
+**API 목표를 더할 때.** API 목표는 lc-backend 의 Spring 설정(`lunchcatch.observability.targets.api`)에 적는다. 목표가 있는 API 는 ALB 가 그 API 만의 값을 재도록 대상 그룹을 하나씩 둔다. ALB 지표는 경로로 나뉘지 않아서다. 목표를 더하거나 바꾸면 이 저장소의 아래를 함께 고친다. 빠뜨리면 그 목표는 판정에 쓰이지 않는다.
+
+| 자리 | 고칠 것 |
+|---|---|
+| `modules/edge/alb.tf` 의 `api_target_groups` | 대상 그룹 이름, 메서드, 경로, 규칙 순서 한 줄 |
+| `observability/cloudwatch/config.yml` 의 대상 그룹 `TargetResponseTime` | 그 목표의 `PR(:목표 초)` 가 없으면 더한다 |
+| `observability/prometheus/rules.yml` 의 `ApiLatencyHigh` | 그 대상 그룹을 목표 값의 PR 줄에 넣는다. 규칙 시험도 고친다 |
+| `observability/grafana/dashboards/service/api.json` 의 기준을 넘은 그래프, `service/sli.json` 과 `overview/overview.json` 의 목표 안 응답 비율 | 그 API 의 목표 값으로 판정하는 줄 |
+| `observability/alloy/tracing.alloy` | 기준을 넘은 요청의 트레이스를 고르는 값 |
+
+앞의 셋은 `scripts/check-api-targets.py` 가 lc-backend develop 의 Spring 설정과 견준다. PR 과 매일 09:00 에 `API 목표 검사` 워크플로가 돌고, 어긋나면 실패한다. 부하 시험은 대상 그룹의 API 를 떠 있는 ALB 의 리스너 규칙에서 읽어 따로 고칠 것이 없다.
 
 **"No data" 는 수집이 끊겼을 때만 뜨게 한다(#243).** 비어 있는 패널이 수집이 끊긴 것인지, 일이 없었던 것인지 가르기 위해서다.
 
