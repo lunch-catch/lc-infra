@@ -528,7 +528,7 @@ tests:
         alertname: AdservingImpressionExpired
         exp_alerts: []
 
-  # 비동기 워커 경보(lc-infra #151). 노출은 매분 1,000건 받고, 10분 뒤부터 매분 5건을 버린다(0.5%).
+  # 비동기 워커 경보(lc-infra #151). 노출은 매분 1,000건 받고, 10분 뒤부터 매분 15건을 버린다(1.5%).
   # 노출 저장 워커의 대기 시간은 10분 뒤부터 30초다. 서빙 로그 워커는 이름별 기준(60초)이라 같은 30초에도 울리지 않는다.
   - interval: 1m
     input_series:
@@ -539,7 +539,7 @@ tests:
       - series: 'http_server_requests_seconds_count{job="app", instance="a1", uri="/v1/impressions", status="202"}'
         values: '0+1000x40'
       - series: 'adserving_impression_dropped_total{job="app", instance="a1"}'
-        values: '0x10 5+5x30'
+        values: '0x10 15+15x30'
       - series: 'async_worker_oldest_age_seconds{job="app", instance="a1", worker="adserving.impression-write"}'
         values: '1x10 30x30'
       - series: 'async_worker_oldest_age_seconds{job="app", instance="a1", worker="adserving.serve-log-write"}'
@@ -560,9 +560,9 @@ tests:
         alertname: AdservingImpressionLossHigh
         exp_alerts:
           - exp_labels: {severity: warning}
-            exp_annotations: {description: "노출 유실률이 0.5% 다. 목표는 0.1% 미만이다. 버린 노출은 과금되지 않는다. 노출 저장 워커의 대기 시간과 카운터 호출을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingimpressionlosshigh"}
+            exp_annotations: {description: "노출 유실률이 1.5% 다. 목표는 1% 미만이다. 버린 노출은 과금되지 않는다. 노출 저장 워커의 대기 시간과 카운터 호출을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingimpressionlosshigh"}
 
-  # 워커 경보의 해소와 카운터 초기화(lc-infra #151). 노출은 10~40분에만 0.5% 를 버리고 워커 대기는 10~40분에만 30초다.
+  # 워커 경보의 해소와 카운터 초기화(lc-infra #151). 노출은 10~40분에만 1.5% 를 버리고 워커 대기는 10~40분에만 30초다.
   # 버린 노출 카운터는 25분에 재시작으로 0 이 된다.
   - interval: 1m
     input_series:
@@ -571,7 +571,7 @@ tests:
       - series: 'http_server_requests_seconds_count{job="app", instance="a1", uri="/v1/impressions", status="202"}'
         values: '0+1000x120'
       - series: 'adserving_impression_dropped_total{job="app", instance="a1"}'
-        values: '0x10 5+5x14 0+5x15 75x80'
+        values: '0x10 15+15x14 0+15x15 225x80'
       - series: 'async_worker_oldest_age_seconds{job="app", instance="a1", worker="adserving.impression-write"}'
         values: '1x10 30x30 1x80'
     alert_rule_test:
@@ -586,12 +586,12 @@ tests:
         exp_alerts:
           - exp_labels: {severity: warning, worker: adserving.impression-write}
             exp_annotations: {description: "워커 adserving.impression-write 의 대기열이 5분 넘게 기준보다 오래 기다린다. 곧 차서 일을 버린다. 백그라운드 작업 대시보드의 워커 줄을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#workerwaithigh"}
-      # 카운터가 25분에 0 으로 돌아가도 increase 가 재시작을 이어 붙여 계속 울린다. 0 으로 떨어진 한 칸의 증가분은 빠져 0.45% 로 센다
+      # 카운터가 25분에 0 으로 돌아가도 increase 가 재시작을 이어 붙여 계속 울린다. 0 으로 떨어진 한 칸의 증가분은 빠져 1.35% 로 센다
       - eval_time: 35m
         alertname: AdservingImpressionLossHigh
         exp_alerts:
           - exp_labels: {severity: warning}
-            exp_annotations: {description: "노출 유실률이 0.45% 다. 목표는 0.1% 미만이다. 버린 노출은 과금되지 않는다. 노출 저장 워커의 대기 시간과 카운터 호출을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingimpressionlosshigh"}
+            exp_annotations: {description: "노출 유실률이 1.35% 다. 목표는 1% 미만이다. 버린 노출은 과금되지 않는다. 노출 저장 워커의 대기 시간과 카운터 호출을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingimpressionlosshigh"}
       - eval_time: 70m
         alertname: WorkerWaitHigh
         exp_alerts: []
@@ -969,4 +969,65 @@ tests:
             exp_annotations: {description: "ALB 에서 잰 서버 응답 시간 p99 가 800ms 로 10분 넘게 500ms 를 넘었다. API 대시보드에서 앱 p99 와 견줘 앱 밖(대기열)인지 앱 안인지 가려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#alblatencyhigh"}
       - eval_time: 70m
         alertname: AlbLatencyHigh
+  # 서빙 로그 유실 경보(목표 1% 미만). 내려준 카드는 매분 1,000장이다. 버림은 10~40분에만 매분 15장(1.5%)이고 25분에 재시작으로 0 이 된다.
+  # 쓰기 실패 카운터는 처음 오를 때 생겨 이 시험에는 없다. 없는 쪽을 0 으로 채워야 울린다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0+1000x80'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 15+15x14 0+15x15 225x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {description: "서빙 로그 유실률이 1.35% 다. 목표는 1% 미만이다. 관리자 진단에 기록 없음이 는다", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingserveloglosshigh"}
+      - eval_time: 70m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
+
+  # 서빙 로그 유실이 목표 안(0.5%)이면 울리지 않는다. 버림과 쓰기 실패를 합쳐 센다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0+1000x40'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 3+3x30'
+      - series: 'adserving_serve_log_failed_total{job="app", instance="a1"}'
+        values: '0x10 2+2x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts: []
+
+  # 버림과 쓰기 실패를 합쳐 1% 를 넘으면 울린다(버림 0.6% + 쓰기 실패 0.6%)
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0+1000x40'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 6+6x30'
+      - series: 'adserving_serve_log_failed_total{job="app", instance="a1"}'
+        values: '0x10 6+6x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {description: "서빙 로그 유실률이 1.2% 다. 목표는 1% 미만이다. 관리자 진단에 기록 없음이 는다", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingserveloglosshigh"}
+
+  # 피드가 없으면(내려준 카드 0) 분모를 비워 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_served_cards_total{job="app", instance="a1"}'
+        values: '0x40'
+      - series: 'adserving_serve_log_dropped_total{job="app", instance="a1"}'
+        values: '0x10 5+5x30'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: AdservingServeLogLossHigh
         exp_alerts: []
