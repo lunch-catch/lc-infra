@@ -2045,7 +2045,7 @@
     {
       "type": "timeseries",
       "title": "전체 API 서버 응답 시간 분위수 (ALB)",
-      "description": "ALB 가 잰 모든 API 의 서버 응답 시간 1분 분위수다. 톰캣 대기열의 대기가 든다. 요청이 많은 노출에 끌려가므로 API별로는 SLI 대시보드에서 본다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "ALB 가 잰 모든 API 의 서버 응답 시간 1분 분위수다. 톰캣 대기열의 대기가 든다. 요청이 많은 노출에 끌려가므로 API별로는 API 대시보드의 기준을 넘은 그래프와 SLI 대시보드의 목표 안 응답 비율로 본다. CloudWatch 를 거쳐 2~3분 늦다",
       "gridPos": {
         "x": 0,
         "y": 31,

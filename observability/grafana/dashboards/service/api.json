@@ -579,7 +579,7 @@
     {
       "type": "timeseries",
       "title": "엔드포인트별 처리 시간 p99 (앱 측정, 진단용)",
-      "description": "앱이 잰 엔드포인트별 처리 시간 p99 다. 톰캣 대기열의 대기가 들지 않아 ALB 값보다 짧다. 판정과 목표는 SLI 대시보드의 ALB p99 를 본다. 범례는 최댓값 순이다",
+      "description": "앱이 잰 엔드포인트별 처리 시간 p99 다. 톰캣 대기열의 대기가 들지 않아 ALB 값보다 짧다. 판정과 목표는 위의 기준을 넘은 그래프(ALB)가 본다. 범례는 최댓값 순이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -639,8 +639,8 @@
     },
     {
       "type": "timeseries",
-      "title": "성공과 실패의 평균 처리 시간 (앱 측정, 진단용)",
-      "description": "결과(outcome)마다 요청 하나의 평균 처리 시간이다. 실패는 빨리 끝나기도 해 나눠 본다",
+      "title": "성공과 실패의 처리 시간 평균과 최대 (앱 측정, 진단용)",
+      "description": "결과(outcome)마다 요청 하나의 평균 처리 시간(실선)과 가장 오래 걸린 처리 시간(점선)이다. 실패는 빨리 끝나기도 해 나눠 본다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -649,7 +649,26 @@
         "defaults": {
           "unit": "s"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -664,7 +683,16 @@
         {
           "refId": "A",
           "expr": "sum by (outcome) (rate(http_server_requests_seconds_sum{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"}[$__rate_interval])) / sum by (outcome) (rate(http_server_requests_seconds_count{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"}[$__rate_interval]))",
-          "legendFormat": "{{outcome}}",
+          "legendFormat": "{{outcome}} 평균",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (outcome) (http_server_requests_seconds_max{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"})",
+          "legendFormat": "{{outcome}} 최대",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -674,52 +702,10 @@
       "gridPos": {
         "x": 0,
         "y": 40,
-        "w": 12,
+        "w": 24,
         "h": 8
       },
       "id": 9
-    },
-    {
-      "type": "timeseries",
-      "title": "성공과 실패의 가장 긴 처리 시간 (앱 측정, 진단용)",
-      "description": "결과(outcome)마다 가장 오래 걸린 요청의 처리 시간이다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (outcome) (http_server_requests_seconds_max{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"})",
-          "legendFormat": "{{outcome}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "gridPos": {
-        "x": 12,
-        "y": 40,
-        "w": 12,
-        "h": 8
-      },
-      "id": 10
     }
   ]
 }
