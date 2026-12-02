@@ -954,6 +954,23 @@ tests:
         alertname: HighFiveXXRate
         exp_alerts: []
 
+  # 대상 그룹마다의 5xx 와 요청 수는 같은 지표 이름으로 들어온다. 로드밸런서 전체 시계열만 세어야 한다.
+  # 로드밸런서 전체의 5xx 비율은 0.2% 그대로이고, 대상 그룹 feed 에만 60분부터 매분 50건이 있다. 그것까지 세면 울린다
+  - interval: 1m
+    input_series:
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '1000x120'
+      - series: 'aws_applicationelb_httpcode_target_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1"}'
+        values: '2x120'
+      - series: 'aws_applicationelb_request_count_sum{job="aws_applicationelb", load_balancer="app/lt/1", target_group="targetgroup/lunchcatch-lt-feed/1"}'
+        values: '100x120'
+      - series: 'aws_applicationelb_httpcode_target_5_xx_count_sum{job="aws_applicationelb", load_balancer="app/lt/1", target_group="targetgroup/lunchcatch-lt-feed/1"}'
+        values: '0x60 50x60'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: HighFiveXXRate
+        exp_alerts: []
+
   # ALB p99 경보(lc-infra #297, #299). 대상 그룹 app(목표가 없는 API)이 20분부터 30분 동안 800ms, 그 뒤 200ms 다. 10분 이어져야 울리고, 내려가면 풀린다
   - interval: 1m
     input_series:
