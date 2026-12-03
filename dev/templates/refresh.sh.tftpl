@@ -98,6 +98,13 @@ schedule_standby_stop() {
   systemd-run --quiet --unit="$STANDBY_UNIT" --on-active="$${STANDBY_MINUTES}m" /usr/local/bin/${project}-dev-refresh standby-stop
 }
 
+# 배포, 롤백, 대기 멈춤은 한 번에 하나만 돈다 (#306 리뷰). 겹치면 롤백이 넘긴 직후 배포가 같은 자리를 덮거나,
+# 대기 멈춤 타이머가 방금 넘긴 쪽을 멈출 수 있다. 상태 조회는 읽기만 해서 잠그지 않는다. 잠금은 이 프로세스가 끝날 때 풀린다
+if [ "$${1:-deploy}" != status ]; then
+  exec 9> "$DIR/.refresh.lock"
+  flock -w 900 9 || { echo "다른 배포나 롤백이 15분 넘게 돌고 있다. 끝난 뒤 다시 돈다" >&2; exit 1; }
+fi
+
 case "$${1:-deploy}" in
   deploy) ;;
   status)
@@ -134,10 +141,17 @@ case "$${1:-deploy}" in
       echo "옛 버전 $s 가 정상이 아니라 되돌리지 않는다. $a 에 그대로 보낸다" >&2
       exit 1
     fi
-    switch_to "$s"
-    # 문제의 버전은 지우지 않고 멈춘다. 로그를 볼 수 있고 다음 배포가 이 자리에 새 버전을 띄운다
-    docker compose stop "$a" > /dev/null
+    # 넘기기 전에 문제의 SHA 를 적는다 (#306 리뷰). 넘긴 뒤에 적으면 그 사이에 끊기거나 멈춤이 실패할 때 기록이 없다.
+    # 넘기지 못하면 이전 기록으로 되돌린다
+    prev_mark=$(cat "$ROLLED_BACK_FILE" 2> /dev/null || true)
     app_sha "$a" > "$ROLLED_BACK_FILE"
+    if ! switch_to "$s"; then
+      if [ -n "$prev_mark" ]; then printf '%s\n' "$prev_mark" > "$ROLLED_BACK_FILE"; else rm -f "$ROLLED_BACK_FILE"; fi
+      exit 1
+    fi
+    # 문제의 버전은 지우지 않고 멈춘다. 로그를 볼 수 있고 다음 배포가 이 자리에 새 버전을 띄운다.
+    # 멈춤이 실패해도 요청은 이미 넘어갔으므로 롤백은 성공으로 끝낸다
+    docker compose stop "$a" > /dev/null || echo "문제의 버전 $a 를 멈추지 못했다. 요청은 이미 $s 로 간다. 손으로 멈춘다" >&2
     echo "ROLLED_BACK_SHA=$(app_sha "$s")"
     echo "$a($(app_sha "$a")) 에서 $s($(app_sha "$s")) 로 되돌렸다. $a 는 멈춰 두었다"
     exit 0
