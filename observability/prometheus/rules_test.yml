@@ -361,9 +361,13 @@ tests:
         values: '0+100x60'
       - series: 'outbox_relay_publish_delay_seconds_bucket{relay="billing.recheck", le="+Inf"}'
         values: '0+100x60'
-      # 미발행은 10분 동안 50건, 그 뒤 150건이다
-      - series: 'outbox_relay_backlog{job="batch", instance="b1", relay="adserving.impression"}'
-        values: '50x10 150x50'
+      # 대기 시간은 10분 동안 1초, 그 뒤 8초다. billing.recheck 는 이름별 기준(30초)이라 8초에도 울리지 않는다. 릴레이를 맡지 않은 배치 서버(b2)는 0 이다
+      - series: 'outbox_relay_oldest_age_seconds{job="batch", instance="b1", relay="adserving.impression"}'
+        values: '1x10 8x50'
+      - series: 'outbox_relay_oldest_age_seconds{job="batch", instance="b2", relay="adserving.impression"}'
+        values: '0x60'
+      - series: 'outbox_relay_oldest_age_seconds{job="batch", instance="b1", relay="billing.recheck"}'
+        values: '8x60'
       # 포기한 건은 10분 뒤 2건이 생긴다
       - series: 'outbox_relay_abandoned{job="batch", instance="b1", relay="adserving.impression"}'
         values: '0x10 2x50'
@@ -379,15 +383,15 @@ tests:
         exp_alerts:
           - exp_labels: {severity: warning, relay: adserving.impression}
             exp_annotations: {description: "릴레이 adserving.impression 의 발행 지연 p99 가 10분 넘게 기준을 넘었다. 백그라운드 작업 대시보드의 릴레이 줄에서 실행 트레이스를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaypublishdelayhigh"}
-      # 적체는 11분부터 100건을 넘고 10분 지속 뒤 울린다
+      # 대기 시간은 11분부터 기준을 넘고 10분 지속 뒤 울린다
       - eval_time: 15m
-        alertname: RelayBacklogHigh
+        alertname: RelayWaitHigh
         exp_alerts: []
       - eval_time: 25m
-        alertname: RelayBacklogHigh
+        alertname: RelayWaitHigh
         exp_alerts:
           - exp_labels: {severity: warning, relay: adserving.impression}
-            exp_annotations: {description: "릴레이 adserving.impression 의 미발행이 150 건이다. 기준은 100건이다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 발행 지연과 포기한 건수를, 배치 로그에서 실행 실패를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaybackloghigh"}
+            exp_annotations: {description: "릴레이 adserving.impression 에서 가장 오래 기다린 건이 10분 넘게 기준보다 오래 기다린다. 릴레이가 멈췄거나 들어오는 양을 못 따라간다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 초당 발행 수와 포기한 건수를, 배치 로그에서 실행 실패를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaywaithigh"}
       # 포기한 건은 기다리지 않고 곧바로 울린다
       - eval_time: 5m
         alertname: RelayAbandoned
@@ -438,7 +442,7 @@ tests:
         exp_alerts: []
 
   # 릴레이 경보의 해소와 카운터 초기화(lc-infra #150). 앞의 시험은 기준을 넘은 채로 끝나 해소를 보지 못한다.
-  # 발행 지연은 10~40분에만 느리고, 미발행과 포기는 10~40분에만 넘고, 실행 실패는 10~40분에만 오른다. 실행 실패 카운터는 25분에 재시작으로 0 이 된다.
+  # 발행 지연은 10~40분에만 느리고, 대기 시간과 포기는 10~40분에만 넘고, 실행 실패는 10~40분에만 오른다. 실행 실패 카운터는 25분에 재시작으로 0 이 된다.
   - interval: 1m
     input_series:
       - series: 'overrun_threshold_seconds{kind="relay", name="default"}'
@@ -450,8 +454,8 @@ tests:
         values: '0+100x120'
       - series: 'outbox_relay_publish_delay_seconds_bucket{relay="adserving.impression", le="+Inf"}'
         values: '0+100x120'
-      - series: 'outbox_relay_backlog{job="batch", instance="b1", relay="adserving.impression"}'
-        values: '10x10 150x30 10x80'
+      - series: 'outbox_relay_oldest_age_seconds{job="batch", instance="b1", relay="adserving.impression"}'
+        values: '1x10 8x30 1x80'
       - series: 'outbox_relay_abandoned{job="batch", instance="b1", relay="adserving.impression"}'
         values: '0x10 2x30 0x80'
       - series: 'adserving_impression_dispatch_error_total{job="batch", instance="b1"}'
@@ -462,7 +466,7 @@ tests:
         alertname: RelayPublishDelayHigh
         exp_alerts: []
       - eval_time: 5m
-        alertname: RelayBacklogHigh
+        alertname: RelayWaitHigh
         exp_alerts: []
       - eval_time: 5m
         alertname: RelayAbandoned
@@ -483,10 +487,10 @@ tests:
           - exp_labels: {severity: warning, relay: adserving.impression}
             exp_annotations: {description: "릴레이 adserving.impression 의 발행 지연 p99 가 10분 넘게 기준을 넘었다. 백그라운드 작업 대시보드의 릴레이 줄에서 실행 트레이스를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaypublishdelayhigh"}
       - eval_time: 35m
-        alertname: RelayBacklogHigh
+        alertname: RelayWaitHigh
         exp_alerts:
           - exp_labels: {severity: warning, relay: adserving.impression}
-            exp_annotations: {description: "릴레이 adserving.impression 의 미발행이 150 건이다. 기준은 100건이다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 발행 지연과 포기한 건수를, 배치 로그에서 실행 실패를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaybackloghigh"}
+            exp_annotations: {description: "릴레이 adserving.impression 에서 가장 오래 기다린 건이 10분 넘게 기준보다 오래 기다린다. 릴레이가 멈췄거나 들어오는 양을 못 따라간다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 초당 발행 수와 포기한 건수를, 배치 로그에서 실행 실패를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaywaithigh"}
       - eval_time: 35m
         alertname: RelayAbandoned
         exp_alerts:
@@ -497,7 +501,7 @@ tests:
         alertname: RelayPublishDelayHigh
         exp_alerts: []
       - eval_time: 60m
-        alertname: RelayBacklogHigh
+        alertname: RelayWaitHigh
         exp_alerts: []
       - eval_time: 60m
         alertname: RelayAbandoned
@@ -505,6 +509,43 @@ tests:
       - eval_time: 60m
         alertname: AdservingDispatchError
         exp_alerts: []
+
+  # 미발행이 많아도 기준 안에 넘기면 울리지 않는다(#311). 초당 1,000건을 1초마다 넘기는 노출 릴레이의 정상 모습이다
+  - interval: 1m
+    input_series:
+      - series: 'overrun_threshold_seconds{kind="relay", name="default"}'
+        values: '5x40'
+      - series: 'outbox_relay_backlog{job="batch", instance="b1", relay="adserving.impression"}'
+        values: '1000x40'
+      - series: 'outbox_relay_oldest_age_seconds{job="batch", instance="b1", relay="adserving.impression"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: RelayWaitHigh
+        exp_alerts: []
+
+  # 릴레이가 멈춰 아무것도 넘기지 못한다(#311). 발행 지연은 새 값이 없어 울리지 않고 대기 시간이 잡는다
+  - interval: 1m
+    input_series:
+      - series: 'overrun_threshold_seconds{kind="relay", name="default"}'
+        values: '5x40'
+      - series: 'outbox_relay_publish_delay_seconds_bucket{relay="adserving.impression", le="5.0"}'
+        values: '1000x40'
+      - series: 'outbox_relay_publish_delay_seconds_bucket{relay="adserving.impression", le="10.0"}'
+        values: '1000x40'
+      - series: 'outbox_relay_publish_delay_seconds_bucket{relay="adserving.impression", le="+Inf"}'
+        values: '1000x40'
+      - series: 'outbox_relay_oldest_age_seconds{job="batch", instance="b1", relay="adserving.impression"}'
+        values: '0+60x40'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: RelayPublishDelayHigh
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: RelayWaitHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, relay: adserving.impression}
+            exp_annotations: {description: "릴레이 adserving.impression 에서 가장 오래 기다린 건이 10분 넘게 기준보다 오래 기다린다. 릴레이가 멈췄거나 들어오는 양을 못 따라간다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 초당 발행 수와 포기한 건수를, 배치 로그에서 실행 실패를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaywaithigh"}
 
   # 릴레이 지표가 아예 없으면(릴레이가 아직 없거나 배치가 지표를 내지 않음) 아무것도 울리지 않는다
   - interval: 1m
@@ -516,7 +557,7 @@ tests:
         alertname: RelayPublishDelayHigh
         exp_alerts: []
       - eval_time: 20m
-        alertname: RelayBacklogHigh
+        alertname: RelayWaitHigh
         exp_alerts: []
       - eval_time: 20m
         alertname: RelayAbandoned
