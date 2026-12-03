@@ -29,40 +29,57 @@ instance_id=$(aws ec2 describe-instances --region "$REGION" \
   --query 'Reservations[0].Instances[0].InstanceId' --output text)
 [ -n "$instance_id" ] && [ "$instance_id" != "None" ] || die "떠 있는 개발 서버가 없다"
 
-# SSM 명령의 끝을 기다린다. 실패하면 서버가 남긴 이유(표준 오류)를 그대로 보인다
+# SSM 명령의 끝을 기다린다. 끝나지 않았거나 실패하면 서버가 남긴 이유(표준 오류)를 보이고 1 을 돌려준다.
+# 롤백은 옛 버전이 멈춰 있으면 켜서 healthy 를 최대 5분 기다리고, 스모크와 전환 뒤 문제의 버전을 멈춘다(종료 유예 45초).
+# 그래서 한도를 15분으로 둔다. 짧으면 서버는 넘겼는데 여기서 먼저 실패로 끝나 current-sha 를 못 맞춘다 (#306 리뷰)
 run_on_server() {
-  local cmd_id st
+  local cmd_id st=Pending limit="${2:-120}"
   cmd_id=$(aws ssm send-command --instance-ids "$instance_id" --region "$REGION" \
     --document-name AWS-RunShellScript --parameters "commands=[\"$1\"]" \
     --query 'Command.CommandId' --output text)
-  for _ in $(seq 1 60); do
+  for _ in $(seq 1 "$limit"); do
     st=$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
       --query Status --output text 2> /dev/null || echo Pending)
     case "$st" in Success|Failed|Cancelled|TimedOut) break ;; esac
     sleep 5
   done
+  aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
+    --query StandardOutputContent --output text 2> /dev/null || true
   if [ "$st" != "Success" ]; then
     aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
-      --query StandardErrorContent --output text >&2 || true
-    die "서버 명령이 실패했다 ($st). 요청은 그대로 지금 버전으로 간다"
+      --query StandardErrorContent --output text >&2 2> /dev/null || true
+    printf '서버 명령 %s 가 %s 다\n' "$cmd_id" "$st" >&2
+    return 1
   fi
-  aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
-    --query StandardOutputContent --output text
 }
 
+active_sha() { printf '%s\n' "$1" | sed -n 's/^ACTIVE_SHA=//p' | tr -d '[:space:]'; }
+
 log "1. 서버의 두 벌 ($instance_id)"
-status=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh status")
+status=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh status" 24) || die "서버 상태를 읽지 못했다"
 printf '%s\n' "$status" | sed 's/^/   /'
+before_sha=$(active_sha "$status")
 standby_sha=$(printf '%s\n' "$status" | sed -n 's/^STANDBY_SHA=//p' | tr -d '[:space:]')
 [ -n "$standby_sha" ] || die "되돌릴 옛 버전이 서버에 없다. 이전 SHA 로 다시 배포한다"
 
 log "2. 옛 버전($standby_sha)으로 넘긴다"
-out=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh rollback")
+out=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh rollback" 180) || true
 printf '%s\n' "$out" | sed 's/^/   /'
-sha=$(printf '%s\n' "$out" | sed -n 's/^ROLLED_BACK_SHA=//p' | tr -d '[:space:]')
-[ -n "$sha" ] || die "서버가 되돌린 SHA 를 알려 주지 않았다. 위 출력을 본다"
 
-log "3. SSM /$PROJECT/dev/current-sha 를 $sha 로 맞춘다"
-aws ssm put-parameter --region "$REGION" --name "/$PROJECT/dev/current-sha" \
-  --type String --value "$sha" --overwrite > /dev/null
+# 명령의 결과가 아니라 서버가 실제로 어느 버전에 요청을 보내는지로 판단한다
+log "3. 넘어갔는지 확인한다"
+after=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh status" 24) \
+  || die "서버 상태를 읽지 못했다. 서버에서 $PROJECT-dev-refresh status 로 운영 중인 SHA 를 보고 dev/current-sha 를 그 값으로 맞춘다"
+after_sha=$(active_sha "$after")
+if [ "$after_sha" = "$before_sha" ]; then
+  die "넘어가지 않았다. 요청은 그대로 $before_sha 로 간다. 위 서버 출력을 본다"
+fi
+[ "$after_sha" = "$standby_sha" ] || log "   예상($standby_sha)과 다른 $after_sha 로 넘어갔다. 그 값으로 맞춘다"
+
+log "4. SSM /$PROJECT/dev/current-sha 를 $after_sha 로 맞춘다"
+if ! aws ssm put-parameter --region "$REGION" --name "/$PROJECT/dev/current-sha" \
+    --type String --value "$after_sha" --overwrite > /dev/null; then
+  die "요청은 $after_sha 로 넘어갔지만 current-sha 를 못 적었다. 다음 dev-up.sh 가 문제의 버전을 다시 띄우지 않게 직접 적는다:
+  aws ssm put-parameter --region $REGION --name /$PROJECT/dev/current-sha --type String --value $after_sha --overwrite"
+fi
 log "   끝났다. 다음 develop 병합은 새 버전을 다시 배포한다"
