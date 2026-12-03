@@ -240,6 +240,45 @@ mon_ready() {
   [ "$status" = "Success" ]
 }
 
+#
+# 앞 환경의 자동 정리 일정을 지운다(#302). terraform 이 새 정리 시각으로 다시 만든다.
+#
+# 정리 시각 가까이에 up 을 돌리면 terraform 이 일정을 미루기 전에 앞 정리가 돌아 배치 서버를 0대로 줄이고 NAT 를 지운 일이 있었다.
+# apply 앞에서 지우면 그 사이에 정리가 돌 수 없다. MEMBER_HOURS 를 주지 않은 up 은 원래 일정을 없애므로 결과가 같다
+#
+clear_cleanup_schedules() {
+  local names n=0 name
+  # 묻거나 지우지 못하면 앞 일정이 남은 채 apply 하게 되어 그 사이 정리가 돌 수 있다. 그래서 apply 전에 멈춘다
+  names=$(aws scheduler list-schedules --name-prefix "$PROJECT-member-cleanup" --query 'Schedules[].Name' --output text) \
+    || die "자동 정리 일정을 묻지 못했다. apply 하지 않고 멈춘다. 권한(scheduler:ListSchedules)과 리전을 본다"
+  for name in $names; do
+    [ "$name" != None ] || continue
+    aws scheduler delete-schedule --name "$name" > /dev/null || die "자동 정리 일정 $name 을 지우지 못했다. apply 하지 않고 멈춘다"
+    n=$((n + 1))
+  done
+  [ "$n" -eq 0 ] || log "   앞 환경의 자동 정리 일정 $n개를 지웠다. apply 가 새 시각으로 다시 만든다"
+}
+
+#
+# apply 뒤 API 서버와 배치 서버 그룹이 0대로 남지 않았는지 본다(#302). 0대면 앞 자동 정리가 돌았거나 apply 가 중간에 멈춘 것이다.
+#
+# API 서버 그룹은 apply 가 min_size 를 되돌리므로 여기서 0 이면 apply 가 끝나지 않은 것이라 멈춘다.
+# 배치 서버 그룹은 Terraform 이 min_size 를 무시해(modules/compute 의 ignore_changes) apply 로 되살아나지 않는다.
+# 그래서 Terraform 의 min_size 2 로 되돌린다. start.sh 가 재가동 때 하는 일과 같다
+#
+check_asgs() {
+  local min
+  min=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$PROJECT-app" --query 'AutoScalingGroups[0].MinSize' --output text)
+  [ "$min" != 0 ] && [ "$min" != None ] || die "$PROJECT-app 가 0대로 남았다. apply 가 끝나지 않았을 수 있다. up 을 다시 부른다"
+  min=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$PROJECT-batch" --query 'AutoScalingGroups[0].MinSize' --output text)
+  [ "$min" != None ] || die "$PROJECT-batch 가 없다. apply 가 끝나지 않았을 수 있다. up 을 다시 부른다"
+  if [ "$min" = 0 ]; then
+    aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$PROJECT-batch" --min-size 2 --desired-capacity 2 \
+      || die "$PROJECT-batch 가 0대로 남았는데 되돌리지 못했다"
+    log "   $PROJECT-batch 가 0대로 남아 있어 2대로 되돌렸다. 앞 자동 정리가 돈 것이다"
+  fi
+}
+
 expires_at() {
   [ -n "$HOURS" ] || return 0
   date -u -d "+$HOURS hours" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -v+"$HOURS"H +%Y-%m-%dT%H:%M:%S
@@ -267,7 +306,10 @@ up)
   aws ssm put-parameter --name "/$PROJECT/current-sha" --type String --overwrite --value "$SHA" > /dev/null
 
   log "3. terraform apply (처음은 20분쯤 걸린다)"
+  # apply 바로 앞에서 지운다. 더 앞에서 지우고 up 이 멈추면 정리 없이 환경이 남는다
+  clear_cleanup_schedules
   terraform -chdir="$TF" apply -auto-approve -input=false -var-file="$VARS"
+  check_asgs
 
   ALB=$(terraform -chdir="$TF" output -raw alb_dns_name)
   log "4. 앱 대기 http://$ALB"
