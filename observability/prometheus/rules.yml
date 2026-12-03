@@ -625,16 +625,25 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaypublishdelayhigh"
           description: "릴레이 {{ $labels.relay }} 의 발행 지연 p99 가 10분 넘게 기준을 넘었다. 백그라운드 작업 대시보드의 릴레이 줄에서 실행 트레이스를 확인하라"
 
-      # 품질 문서의 아웃박스 미발행 적체(100건 초과 시 경보)다. 포기한 건은 빠지고 다시 넘길 시각을 기다리는 건은 든다
-      - alert: RelayBacklogHigh
+      # 지금 넘길 수 있는 건 가운데 가장 오래 기다린 건의 대기 시간이 그 릴레이의 기준을 넘었다. 기준은 발행 지연과 같다.
+      # 미발행 건수로 판정하지 않는다. 노출 릴레이는 1초마다 묶어 넘겨 초당 1,000건이면 정상으로 돌아도 수백 건이 쌓인다(#311).
+      # 발행 지연은 넘긴 건으로 재서 아무것도 넘기지 못하면 값이 없다. 대기 시간은 그때도 계속 늘어 멈춘 것을 잡는다.
+      # 포기한 건과 다시 넘길 시각을 기다리는 건은 빠진다
+      - alert: RelayWaitHigh
         expr: |
-          max by (relay) (outbox_relay_backlog) > 100
+          max by (relay) (outbox_relay_oldest_age_seconds)
+          > on(relay) group_left()
+          (
+            max by (relay) (label_replace(overrun_threshold_seconds{kind="relay", name!="default"}, "relay", "$1", "name", "(.+)"))
+            or
+            max by (relay) (outbox_relay_oldest_age_seconds) * 0 + scalar(max(overrun_threshold_seconds{kind="relay", name="default"}))
+          )
         for: 10m
         labels:
           severity: warning
         annotations:
-          runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaybackloghigh"
-          description: "릴레이 {{ $labels.relay }} 의 미발행이 {{ $value }} 건이다. 기준은 100건이다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 발행 지연과 포기한 건수를, 배치 로그에서 실행 실패를 확인하라"
+          runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#relaywaithigh"
+          description: "릴레이 {{ $labels.relay }} 에서 가장 오래 기다린 건이 10분 넘게 기준보다 오래 기다린다. 릴레이가 멈췄거나 들어오는 양을 못 따라간다. 백그라운드 작업 대시보드의 아웃박스 릴레이 줄에서 초당 발행 수와 포기한 건수를, 배치 로그에서 실행 실패를 확인하라"
 
       # 상한만큼 실패해 넘기기를 포기한 건이 있다. 데드레터처럼 사람이 원인을 고쳐야 줄어드니 기다리지 않고 곧바로 울린다
       - alert: RelayAbandoned
