@@ -155,7 +155,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "핵심 지표: 유실률과 과금",
+      "title": "유실률과 과금",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -354,7 +354,7 @@
     },
     {
       "type": "row",
-      "title": "피드",
+      "title": "피드 캐시와 후보 적재",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -446,7 +446,7 @@
       "id": 20,
       "type": "timeseries",
       "title": "후보 적재에서 빠진 캠페인 (최근 24시간)",
-      "description": "00:00 적재에서 가게나 메뉴를 찾지 못해 빠진 캠페인 수를 사유마다 그린다. 빠진 캠페인은 그날 피드에 나오지 않는다. 0 이 정상이다. store_missing 은 가게가 없거나 좌표가 없음, menu_missing 은 할인 메뉴가 없음, menu_invalid 는 메뉴 이미지의 데이터 오류다. 적재를 다시 돌리면 다시 센다",
+      "description": "00:00 적재에서 가게나 메뉴를 찾지 못해 빠진 캠페인 수를 사유마다 그린다. 빠진 캠페인은 그날 피드에 나오지 않는다. 0 이 정상이다. 지표의 reason 값은 차례로 store_missing, menu_missing, menu_invalid 다. 적재를 다시 돌리면 다시 센다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -468,7 +468,44 @@
           "min": 0,
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "store_missing"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "가게가 없거나 좌표 없음"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "menu_missing"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "할인 메뉴 없음"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "menu_invalid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "메뉴 이미지 데이터 오류"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -495,7 +532,7 @@
     },
     {
       "type": "row",
-      "title": "노출 저장과 정산",
+      "title": "노출 저장",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -509,12 +546,12 @@
     {
       "type": "timeseries",
       "title": "버리거나 못 쓴 노출 (분당)",
-      "description": "큐가 차서 버린 노출, 끝내 못 쓴 노출(왼쪽, 노출 건수)과 저장이 실패한 묶음(오른쪽, 묶음 수)이다. 정상이면 모두 0 이다. 실패한 묶음은 다시 쓴다. 노출 수집 v3 부터 있는 지표라 그 전 버전에서는 비어 있다",
+      "description": "저장하지 못해 잃은 노출 수를 서버마다 그린다. 대기열이 차서 버린 노출과, 다시 써도 실패해 끝내 DB 에 쓰지 못한 노출이다. 0 이 정상이다. 노출 수집 v3 부터 있는 지표라 그 전 버전에서는 비어 있다",
       "gridPos": {
+        "h": 8,
+        "w": 12,
         "x": 0,
-        "y": 19,
-        "w": 8,
-        "h": 8
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -532,24 +569,7 @@
             }
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "실패 묶음.*"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -565,8 +585,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(adserving_impression_dropped_total[$__rate_interval])) * 60",
-          "legendFormat": "버림 {{instance}}",
+          "expr": "sum by (instance, instance_id) (rate(adserving_impression_dropped_total[$__rate_interval])) * 60",
+          "legendFormat": "대기열이 차서 버림 {{instance}} {{instance_id}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -574,34 +594,108 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (instance) (rate(adserving_impression_write_lost_total[$__rate_interval])) * 60",
-          "legendFormat": "못 씀 {{instance}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum by (instance) (rate(adserving_impression_write_failed_total[$__rate_interval])) * 60",
-          "legendFormat": "실패 묶음(묶음 수) {{instance}}",
+          "expr": "sum by (instance, instance_id) (rate(adserving_impression_write_lost_total[$__rate_interval])) * 60",
+          "legendFormat": "끝내 DB 에 못 씀 {{instance}} {{instance_id}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           }
         }
       ],
-      "id": 11
+      "id": 11,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "DB 저장에 실패한 묶음 (분당)",
+      "description": "노출 묶음을 DB 에 쓰다 실패한 횟수를 서버마다 그린다. 단위가 노출 수가 아니라 묶음 수다. 실패한 묶음은 다시 쓰고, 끝내 쓰지 못한 노출은 옆 패널이 센다. 0 이 정상이고, 늘면 DB 를 먼저 본다. 노출 수집 v3 부터 있는 지표라 그 전 버전에서는 비어 있다",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, instance_id) (rate(adserving_impression_write_failed_total[$__rate_interval])) * 60",
+          "legendFormat": "{{instance}} {{instance_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 23,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
+    },
+    {
+      "id": 1003,
+      "type": "row",
+      "title": "정산과 과금 판정",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "panels": []
     },
     {
       "type": "timeseries",
       "title": "정산 한 번에 걸린 평균 시간",
       "description": "노출 릴레이가 정산을 한 번 부를 때 걸린 평균 시간이다. 길어지면 초당 넘긴 노출이 준다. 노출 수집 v2 부터 있는 지표라 그 전 버전에서는 비어 있다",
       "gridPos": {
-        "x": 8,
-        "y": 19,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 0,
+        "y": 28
       },
       "datasource": {
         "type": "prometheus",
@@ -637,7 +731,7 @@
         {
           "refId": "A",
           "expr": "sum(rate(adserving_impression_dispatch_deduct_seconds_sum[$__rate_interval])) / sum(rate(adserving_impression_dispatch_deduct_seconds_count[$__rate_interval]))",
-          "legendFormat": "정산 평균 시간",
+          "legendFormat": "평균 시간",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -656,10 +750,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
-        "y": 19,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 8,
+        "y": 28
       },
       "fieldConfig": {
         "defaults": {
@@ -700,16 +794,16 @@
       "id": 22,
       "type": "timeseries",
       "title": "정산 실패 (분당)",
-      "description": "실행 실패는 노출 릴레이의 실행 하나가 통째로 실패한 수다(정산이 예외를 던졌거나 임대를 확인하지 못함). 이어지면 경보 AdservingDispatchError 가 울린다. 노출 실패는 노출마다의 실패이고 다시 넘기므로 경보가 없다. 0 이 정상이다",
+      "description": "정산 실행이 실패한 횟수는 노출 릴레이의 실행 하나가 통째로 실패한 수다(정산이 예외를 던졌거나 임대를 확인하지 못함). 이어지면 경보 AdservingDispatchError 가 울린다. 정산하지 못한 노출 수는 실행 안에서 노출마다 실패한 건수이고 다시 넘기므로 경보가 없다. 둘 다 0 이 정상이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 27,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 16,
+        "y": 28
       },
       "fieldConfig": {
         "defaults": {
@@ -721,7 +815,38 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "정산 실행이 실패한 횟수"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "정산하지 못한 노출 수"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -742,7 +867,7 @@
             "uid": "prometheus"
           },
           "expr": "((sum(rate(adserving_impression_dispatch_error_total[$__rate_interval])) or vector(0)) and on() (sum(up{job=\"batch\"}) > 0)) * 60",
-          "legendFormat": "실행 실패"
+          "legendFormat": "정산 실행이 실패한 횟수"
         },
         {
           "refId": "B",
@@ -751,7 +876,7 @@
             "uid": "prometheus"
           },
           "expr": "sum(rate(adserving_impression_dispatch_failed_total[$__rate_interval])) * 60",
-          "legendFormat": "노출 실패"
+          "legendFormat": "정산하지 못한 노출 수"
         }
       ]
     },
@@ -790,22 +915,22 @@
         }
       ],
       "gridPos": {
-        "x": 8,
-        "y": 27,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 0,
+        "y": 36
       },
       "id": 13
     },
     {
       "type": "timeseries",
       "title": "판정별 노출 수 (분당)",
-      "description": "유효 노출을 과금 판정별로 쌓아 그린다. BILLED 는 과금했다. NOT_BILLED_BUDGET 은 그날 예약액에 닿았다. NOT_BILLED_PAUSED 는 캠페인이 중단된 뒤 도착했다. NOT_BILLED_NO_PLAN 은 노출을 받은 날의 예산 계획이 없었다(00:00 예약 전, 자정 직후 30분 안). NOT_BILLED_CLOSED 는 정산이 승인할 때 노출 영업일의 자정 마감이 지났다. NOT_BILLED_SOLD_OUT 은 쿠폰이 다 나간 뒤 도착해 정산에 넘기지 않았다. 앞의 다섯은 배치 서버의 릴레이가, 마지막은 API 서버의 노출 저장이 센다",
+      "description": "유효 노출을 과금 판정별로 쌓아 그린다. 과금(BILLED)만 매출이 된다. 예산 소진(NOT_BILLED_BUDGET)은 그날 예약액에 닿았다. 캠페인 중단(NOT_BILLED_PAUSED)은 캠페인이 중단된 뒤 도착했다. 예산 계획 없음(NOT_BILLED_NO_PLAN)은 노출을 받은 날의 예산 계획이 없었다(00:00 예약 전, 자정 직후 30분 안). 자정 마감 지남(NOT_BILLED_CLOSED)은 정산이 승인할 때 노출 영업일의 자정 마감이 지났다. 쿠폰 소진(NOT_BILLED_SOLD_OUT)은 쿠폰이 다 나간 뒤 도착해 정산에 넘기지 않았다. 앞의 다섯은 배치 서버의 릴레이가, 마지막은 API 서버의 노출 저장이 센다",
       "gridPos": {
-        "x": 16,
-        "y": 27,
-        "w": 8,
-        "h": 8
+        "h": 8,
+        "w": 16,
+        "x": 8,
+        "y": 36
       },
       "datasource": {
         "type": "prometheus",
@@ -825,7 +950,122 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BILLED"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "과금"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NOT_BILLED_BUDGET"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "예산 소진"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NOT_BILLED_PAUSED"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "캠페인 중단"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NOT_BILLED_NO_PLAN"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "예산 계획 없음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NOT_BILLED_CLOSED"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "자정 마감 지남"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NOT_BILLED_SOLD_OUT"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 소진"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -857,7 +1097,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 35,
+        "y": 44,
         "w": 24,
         "h": 1
       },
@@ -867,11 +1107,11 @@
     {
       "type": "timeseries",
       "title": "캐시 장애로 건너뛴 규칙 (분당)",
-      "description": "Valkey 명령이 실패해 그 규칙을 건너뛴 횟수다. 정상이면 0 이다. 10분 넘게 이어지면 AdservingCacheBypass 가 use 별로 울린다.",
+      "description": "Valkey 명령이 실패해 그 규칙을 건너뛴 횟수다. 0 이 정상이다. 10분 넘게 이어지면 AdservingCacheBypass 가 use 별로 울린다. 지표의 use 값은 당일 제외한 카드 exclusion, 피드 필터 캐시 feed_filter, 30일 찜 캐시 feed_wishes, 피드 요청 제한 feed_rate_limit, 캠페인 노출 상한 impression_count, 같은 카드 노출 횟수 제한 serve_frequency, serve 기록 serve_record 다. serve 기록을 쓰거나 읽지 못하면 그 카드의 노출이 무효로 저장되어 과금되지 않는다",
       "id": 2,
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 45,
         "w": 12,
         "h": 8
       },
@@ -889,7 +1129,92 @@
             "showPoints": "never"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "exclusion"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "당일 제외한 카드"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "feed_filter"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "피드 필터 캐시"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "feed_wishes"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "30일 찜 캐시"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "feed_rate_limit"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "피드 요청 제한"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "impression_count"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "캠페인 노출 상한"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "serve_frequency"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "같은 카드 노출 횟수 제한"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "serve_record"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "serve 기록 (과금 근거)"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -921,7 +1246,7 @@
       "id": 3,
       "gridPos": {
         "x": 12,
-        "y": 36,
+        "y": 45,
         "w": 12,
         "h": 8
       },
@@ -970,7 +1295,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 53,
         "w": 24,
         "h": 1
       },
@@ -980,12 +1305,12 @@
     {
       "type": "timeseries",
       "title": "못 쓴 서빙 로그와 첫 접속 위치 (분당)",
-      "description": "버린 서빙 로그, 쓰지 못한 서빙 로그, 쓰지 못한 첫 접속 위치의 분당 수다. 0 이 정상이다. 첫 접속 위치 쓰기가 10분 넘게 실패하면 경보 AdservingFeedVisitWriteFailed 가 울린다",
+      "description": "저장하지 못한 서빙 로그와 첫 접속 위치의 분당 수다. 서빙 로그 버림은 대기열이 차서, 저장 실패는 DB 에 쓰지 못해 잃은 것이다. 0 이 정상이다. 첫 접속 위치 쓰기가 10분 넘게 실패하면 경보 AdservingFeedVisitWriteFailed 가 울린다",
       "id": 6,
       "gridPos": {
         "x": 0,
-        "y": 45,
-        "w": 8,
+        "y": 54,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -1018,8 +1343,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(adserving_serve_log_dropped_total[$__rate_interval]) * 60)",
-          "legendFormat": "버림 {{instance}}",
+          "expr": "sum by (instance, instance_id) (rate(adserving_serve_log_dropped_total[$__rate_interval]) * 60)",
+          "legendFormat": "서빙 로그 버림 {{instance}} {{instance_id}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1027,8 +1352,8 @@
         },
         {
           "refId": "B",
-          "expr": "sum by (instance) (rate(adserving_serve_log_failed_total[$__rate_interval]) * 60)",
-          "legendFormat": "서빙 로그 실패 {{instance}}",
+          "expr": "sum by (instance, instance_id) (rate(adserving_serve_log_failed_total[$__rate_interval]) * 60)",
+          "legendFormat": "서빙 로그 저장 실패 {{instance}} {{instance_id}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1036,11 +1361,20 @@
         },
         {
           "refId": "C",
-          "expr": "sum by (instance) (rate(adserving_feed_visit_failed_total[$__rate_interval]) * 60)",
-          "legendFormat": "첫 접속 위치 실패 {{instance}}",
+          "expr": "sum by (instance, instance_id) (rate(adserving_feed_visit_failed_total[$__rate_interval]) * 60)",
+          "legendFormat": "첫 접속 위치 저장 실패 {{instance}} {{instance_id}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
           }
         }
       ]
@@ -1051,9 +1385,9 @@
       "description": "피드로 내려준 카드 수다. 경보 대상이 아니고 유실률의 분모다.",
       "id": 7,
       "gridPos": {
-        "x": 8,
-        "y": 45,
-        "w": 8,
+        "x": 12,
+        "y": 54,
+        "w": 6,
         "h": 8
       },
       "datasource": {
@@ -1086,11 +1420,20 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(adserving_served_cards_total[$__rate_interval])) * 60",
-          "legendFormat": "{{instance}}",
+          "expr": "sum by (instance, instance_id) (rate(adserving_served_cards_total[$__rate_interval])) * 60",
+          "legendFormat": "{{instance}} {{instance_id}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
           }
         }
       ]
@@ -1101,9 +1444,9 @@
       "description": "노출 요청의 캠페인이 serve 기록과 다른 횟수다. 클라이언트 버그나 조작된 요청이다. 판정은 serve 기록으로 해서 알람은 두지 않는다.",
       "id": 8,
       "gridPos": {
-        "x": 16,
-        "y": 45,
-        "w": 8,
+        "x": 18,
+        "y": 54,
+        "w": 6,
         "h": 8
       },
       "datasource": {
@@ -1151,7 +1494,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 62,
         "w": 24,
         "h": 1
       },
@@ -1165,7 +1508,7 @@
       "id": 10,
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 63,
         "w": 24,
         "h": 10
       },

@@ -310,7 +310,7 @@
       "id": 14,
       "type": "timeseries",
       "title": "ALB 성공 비율(API별, 분당)",
-      "description": "API(대상 그룹)마다 1분 동안 API 서버에 넘긴 요청 가운데 API 서버가 5xx 로 답하지 않은 비율이다. app 은 목표가 없는 나머지 API 다. ALB 가 직접 낸 5xx(502, 504)는 API 별로 나뉘지 않아 들지 않는다. 그것은 ALB 성공 비율(분당)로 본다. 붉은 선은 전체 성공 비율의 목표 99.9% 다. 요청이 적은 분에는 튄다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "API(대상 그룹)마다 1분 동안 API 서버에 넘긴 요청 가운데 API 서버가 5xx 로 답하지 않은 비율이다. 나머지 API 는 목표가 없는 API 를 묶은 대상 그룹 app 이다. ALB 가 직접 낸 5xx(502, 504)는 API 별로 나뉘지 않아 들지 않는다. 그것은 ALB 성공 비율(분당)로 본다. 붉은 선은 전체 성공 비율의 목표 99.9% 다. 요청이 적은 분에는 튄다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -362,7 +362,20 @@
           "noValue": "요청 없음",
           "max": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -384,7 +397,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "ALB 목표 안 응답 비율(API별, 분당)",
-      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 목표가 있는 API 는 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 목표가 있는 API 는 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 목표가 없는 나머지 API(대상 그룹 app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -436,7 +449,20 @@
           "noValue": "요청 없음",
           "max": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {

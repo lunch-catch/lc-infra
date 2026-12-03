@@ -173,7 +173,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "로드밸런서 (ALB, CloudWatch)",
+      "title": "로드밸런서(ALB)가 잰 값",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -188,7 +188,7 @@
       "id": 15,
       "type": "timeseries",
       "title": "API별 요청 수 (분당)",
-      "description": "API(대상 그룹)마다 ALB 가 API 서버에 넘긴 1분 요청 수다. app 은 목표가 없는 나머지 API 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "API(대상 그룹)마다 ALB 가 API 서버에 넘긴 1분 요청 수다. 나머지 API 는 목표가 없는 API 를 묶은 대상 그룹 app 이다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -210,7 +210,20 @@
           "min": 0,
           "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -239,7 +252,7 @@
       "id": 16,
       "type": "timeseries",
       "title": "API별 5xx (분당)",
-      "description": "API(대상 그룹)마다 API 서버가 5xx 로 답한 1분 건수다. 0 이 정상이다. ALB 가 직접 낸 5xx 는 API 별로 나뉘지 않아 아래 패널로 본다. app 은 목표가 없는 나머지 API 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "API(대상 그룹)마다 API 서버가 5xx 로 답한 1분 건수다. 0 이 정상이다. ALB 가 직접 낸 5xx 는 API 별로 나뉘지 않아 아래 패널로 본다. 나머지 API 는 목표가 없는 API 를 묶은 대상 그룹 app 이다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -261,7 +274,20 @@
           "min": 0,
           "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -290,7 +316,7 @@
       "id": 17,
       "type": "timeseries",
       "title": "API별 응답 시간 p99",
-      "description": "API(대상 그룹)마다 ALB 가 잰 p99 를 항상 그린다. 평소 값과 오르는 추세를 본다. 목표를 넘었는지는 아래 기준을 넘은 그래프로 본다. app 은 목표가 없는 나머지 API 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "API(대상 그룹)마다 ALB 가 잰 p99 를 항상 그린다. 평소 값과 오르는 추세를 본다. 목표를 넘었는지는 아래 기준을 넘은 그래프로 본다. 나머지 API 는 목표가 없는 API 를 묶은 대상 그룹 app 이다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -312,7 +338,20 @@
           "min": 0,
           "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -435,7 +474,7 @@
     {
       "type": "timeseries",
       "title": "ALB 가 직접 낸 5xx (분당)",
-      "description": "ALB 가 직접 낸 5xx(HTTPCode_ELB_5XX)의 분당 건수다. API 서버가 낸 5xx 는 들지 않는다",
+      "description": "ALB 가 직접 낸 5xx(HTTPCode_ELB_5XX)의 분당 건수다. API 서버가 낸 5xx 는 들지 않는다. 502 는 전체에 들어 있고, API 서버와 연결하지 못했거나 응답이 끊긴 것이다",
       "gridPos": {
         "x": 0,
         "y": 19,
@@ -473,7 +512,7 @@
         {
           "refId": "A",
           "expr": "aws_applicationelb_httpcode_elb_5_xx_count_sum",
-          "legendFormat": "5xx 전체",
+          "legendFormat": "전체",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -482,7 +521,7 @@
         {
           "refId": "B",
           "expr": "aws_applicationelb_httpcode_elb_502_count_sum",
-          "legendFormat": "502",
+          "legendFormat": "그중 502",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -551,7 +590,7 @@
     },
     {
       "type": "row",
-      "title": "엔드포인트별 (서버 측)",
+      "title": "API 서버가 잰 값 (톰캣 대기열에서 기다린 시간은 빠짐)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -564,7 +603,7 @@
     },
     {
       "type": "timeseries",
-      "title": "엔드포인트별 요청률 (서버 측)",
+      "title": "엔드포인트별 요청 수 (초당)",
       "description": "엔드포인트별 초당 요청 수다",
       "datasource": {
         "type": "prometheus",
@@ -606,7 +645,7 @@
     },
     {
       "type": "timeseries",
-      "title": "엔드포인트별 5xx 비율 (서버 측)",
+      "title": "엔드포인트별 5xx 비율",
       "description": "엔드포인트별 요청 가운데 5xx 로 끝난 비율이다. 앱에 닿지 못한 실패는 들지 않아 판정에는 쓰지 않는다. 판정은 SLI 대시보드의 ALB 성공 비율이 본다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다",
       "datasource": {
         "type": "prometheus",
@@ -669,7 +708,7 @@
     },
     {
       "type": "timeseries",
-      "title": "엔드포인트별 처리 시간 p99 (서버 측)",
+      "title": "엔드포인트별 처리 시간 p99",
       "description": "엔드포인트별 처리 시간 p99 다. Spring 필터부터 잰 시간이라 톰캣 대기열의 대기가 빠져 ALB 값보다 짧고, 판정과 목표에는 쓰지 않는다. 판정은 맨 위의 기준을 넘은 그래프(ALB)가 본다. 범례는 최댓값 순이다",
       "datasource": {
         "type": "prometheus",
@@ -717,7 +756,7 @@
     },
     {
       "type": "timeseries",
-      "title": "성공과 실패의 처리 시간 평균과 최대 (서버 측)",
+      "title": "성공과 실패의 처리 시간 (평균과 최대)",
       "description": "결과(outcome)마다 요청 하나의 평균 처리 시간(실선)과 가장 오래 걸린 처리 시간(점선)이다. 실패는 빨리 끝나기도 해 나눠 본다. Spring 필터부터 잰 시간이라 톰캣 대기열의 대기가 빠져, 판정과 목표에는 쓰지 않는다",
       "datasource": {
         "type": "prometheus",
@@ -742,6 +781,158 @@
                     6,
                     4
                   ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SUCCESS 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "성공 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SUCCESS 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "성공 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "REDIRECTION 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3xx 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "REDIRECTION 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3xx 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CLIENT_ERROR 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4xx 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CLIENT_ERROR 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4xx 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SERVER_ERROR 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5xx 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SERVER_ERROR 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5xx 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
                 }
               }
             ]

@@ -266,7 +266,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "릴레이마다 지금 발행할 수 있는 건의 가장 오래 기다린 시간",
+      "title": "가장 오래 기다린 건의 대기 시간 (지금 발행할 수 있는 건)",
       "description": "지금 발행할 수 있는 미발행 가운데 가장 오래 기다린 건의 대기 시간을 그린다. 재시도를 기다리는 건과 포기한 건은 넣지 않는다. 릴레이가 멈추거나 못 따라가면 계속 자란다. 빨간 점선은 그 릴레이의 기준(기본 5초)이고 10분 넘게 넘으면 RelayWaitHigh 경보가 울린다",
       "datasource": {
         "type": "prometheus",
@@ -364,7 +364,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "릴레이마다 미발행 건수",
+      "title": "미발행 건수",
       "description": "릴레이마다 미발행 건수를 그린다. 1초마다 묶어 넘기는 릴레이는 정상으로 돌아도 쌓여 판정하지 않는다. 밀렸는지는 가장 오래 기다린 시간으로 본다",
       "datasource": {
         "type": "prometheus",
@@ -423,7 +423,7 @@
     {
       "id": 114,
       "type": "timeseries",
-      "title": "릴레이마다 포기한 건수",
+      "title": "포기한 건수",
       "description": "상한만큼 실패해 발행을 포기한 건수를 그린다. 0 이 정상이고, 0 보다 크면 RelayAbandoned 경보가 울린다",
       "datasource": {
         "type": "prometheus",
@@ -481,7 +481,7 @@
     },
     {
       "type": "timeseries",
-      "title": "릴레이마다 초당 발행 수",
+      "title": "발행 수 (초당)",
       "description": "릴레이마다 초당 발행한 건수다. 미발행이 쌓일 때 발행이 멈췄는지 느려졌는지 가른다",
       "datasource": {
         "type": "prometheus",
@@ -616,7 +616,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "워커마다 대기열 길이",
+      "title": "대기열 길이",
       "description": "워커마다 대기열 길이를 그린다. 대기 시간이 올랐을 때 밀린 양도 함께 늘었는지 본다",
       "datasource": {
         "type": "prometheus",
@@ -670,12 +670,21 @@
         "tooltip": {
           "mode": "multi"
         }
-      }
+      },
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "id": 12,
       "type": "timeseries",
-      "title": "워커마다 대기열이 찬 비율",
+      "title": "대기열이 찬 비율",
       "description": "대기열 길이를 용량으로 나눈 비율이다. 100% 면 새로 들어온 일을 버린다. 용량이 정해진 워커(노출 저장, 서빙 로그 저장)만 그린다",
       "datasource": {
         "type": "prometheus",
@@ -720,6 +729,15 @@
           },
           "expr": "max by (worker, instance, instance_id) (async_worker_queue_size / async_worker_queue_capacity)",
           "legendFormat": "{{worker}} {{instance}} {{instance_id}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
         }
       ]
     },
@@ -795,12 +813,21 @@
         "w": 12,
         "h": 9
       },
-      "id": 6
+      "id": 6,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "id": 136,
       "type": "timeseries",
-      "title": "cron 작업마다 실행 한 번에 걸린 시간",
+      "title": "실행 한 번에 걸린 시간",
       "description": "cron 작업마다 최근 10분에 끝난 실행 가운데 가장 오래 걸린 시간이다. 작업이 돈 때에만 점이 나온다. 날마다 견줘 점점 느려지는지 본다. 하루 한 번 도는 작업은 시간 범위를 며칠로 넓혀 본다",
       "datasource": {
         "type": "prometheus",
@@ -998,7 +1025,7 @@
     },
     {
       "type": "timeseries",
-      "title": "예약 작업마다 실패한 실행 수 (1시간)",
+      "title": "실패한 실행 수 (1시간)",
       "description": "예약 작업마다 최근 1시간에 실패로 끝난 실행 수다. 0 이 정상이다. 같은 줄의 다른 패널과 달리 cron 만이 아니라 fixedDelay 로 도는 작업(발행, 재조회, 재예약, 생존 신호, 이어받기)도 센다. 이 작업들은 곧 다시 돌아 마지막 성공 시각만으로는 한 번의 실패가 남지 않는다",
       "datasource": {
         "type": "prometheus",

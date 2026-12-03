@@ -206,7 +206,16 @@
           "mode": "multi"
         }
       },
-      "id": 1
+      "id": 1,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "stat",
@@ -277,7 +286,16 @@
           "values": false
         }
       },
-      "id": 2
+      "id": 2,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -412,8 +430,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (instance) (rate(otelcol_processor_tail_sampling_sampling_trace_dropped_too_early_total[$__rate_interval])) * 60",
-          "legendFormat": "{{instance}}"
+          "expr": "sum by (instance, instance_id) (rate(otelcol_processor_tail_sampling_sampling_trace_dropped_too_early_total[$__rate_interval])) * 60",
+          "legendFormat": "{{instance}} {{instance_id}}"
         }
       ],
       "gridPos": {
@@ -422,7 +440,16 @@
         "w": 8,
         "h": 8
       },
-      "id": 5
+      "id": 5,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -460,8 +487,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (instance) (rate(otelcol_receiver_refused_spans_total{job=\"alloy\"}[$__rate_interval])) * 60",
-          "legendFormat": "{{instance}}"
+          "expr": "sum by (instance, instance_id) (rate(otelcol_receiver_refused_spans_total{job=\"alloy\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{instance}} {{instance_id}}"
         }
       ],
       "gridPos": {
@@ -470,7 +497,16 @@
         "w": 8,
         "h": 8
       },
-      "id": 6
+      "id": 6,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",

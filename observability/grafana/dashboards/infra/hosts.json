@@ -146,7 +146,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "핵심 지표: 기계마다 CPU, 메모리, 부하",
+      "title": "CPU, 메모리, 부하",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -206,7 +206,16 @@
           }
         }
       ],
-      "id": 4
+      "id": 4,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -273,7 +282,16 @@
           }
         }
       ],
-      "id": 5
+      "id": 5,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -323,7 +341,16 @@
           }
         }
       ],
-      "id": 7
+      "id": 7,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "row",
@@ -403,7 +430,16 @@
           }
         }
       ],
-      "id": 6
+      "id": 6,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -455,7 +491,16 @@
         "w": 12,
         "h": 8
       },
-      "id": 12
+      "id": 12,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*)i-[0-9a-f]+([0-9a-f]{4})$",
+            "renamePattern": "$1$2"
+          }
+        }
+      ]
     },
     {
       "type": "row",
@@ -472,7 +517,7 @@
     },
     {
       "type": "timeseries",
-      "title": "컨테이너 CPU",
+      "title": "컨테이너 CPU (코어)",
       "description": "그 기계의 컨테이너마다 쓰는 CPU 를 코어 수로 그린다. 기계 전체의 CPU 사용률이 높을 때 어느 컨테이너가 쓰는지 가른다. 운영의 앱 컨테이너에는 CPU 상한이 없어 제한(throttling)은 그리지 않는다 로컬 구성(맥의 Docker Desktop)에서는 cadvisor 가 컨테이너 이름을 읽지 못해 비어 있다.",
       "datasource": {
         "type": "prometheus",
@@ -510,7 +555,16 @@
         "w": 12,
         "h": 8
       },
-      "id": 9
+      "id": 9,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -559,7 +613,16 @@
           }
         }
       ],
-      "id": 10
+      "id": 10,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
@@ -624,7 +687,16 @@
           }
         }
       ],
-      "id": 11
+      "id": 11,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1$2 $3$4"
+          }
+        }
+      ]
     }
   ]
 }

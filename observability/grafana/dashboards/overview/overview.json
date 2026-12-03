@@ -840,7 +840,7 @@
       "id": 26,
       "type": "stat",
       "title": "목표 안 비율이 가장 낮은 API",
-      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 1분 비율 가운데 지금 가장 낮은 것이다. 99% 미만이면 빨강이다. 목표가 있는 API 는 10분 넘게 99% 아래면 ApiLatencyHigh 가 울리고, 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다",
+      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 1분 비율 가운데 지금 가장 낮은 것이다. 99% 미만이면 빨강이다. 목표가 있는 API 는 10분 넘게 99% 아래면 ApiLatencyHigh 가 울리고, 목표가 없는 나머지 API(대상 그룹 app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다",
       "gridPos": {
         "x": 18,
         "y": 12,
@@ -889,7 +889,20 @@
           },
           "decimals": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -1838,7 +1851,7 @@
         {
           "refId": "C",
           "expr": "max(tomcat_threads_busy_threads / tomcat_threads_config_max_threads)",
-          "legendFormat": "톰캣 스레드",
+          "legendFormat": "스레드 사용률",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1851,7 +1864,7 @@
     {
       "type": "stat",
       "title": "DB 커넥션",
-      "description": "API 서버(job=\"app\")의 DB 커넥션 풀이 가장 많이 찬 비율과 기다리는 요청 수, 고른 범위에 커넥션을 얻지 못하고 시간 제한에 걸린 횟수다. 기다리는 요청은 9 를 넘으면 빨강이다(경보 HikariPendingHigh 와 같은 값). 배치 서버의 풀은 애플리케이션 서버 자원에서 본다",
+      "description": "API 서버(job=\"app\")의 DB 커넥션 풀이 가장 많이 찬 비율과 커넥션을 기다리는 스레드 수, 고른 범위에 커넥션을 얻지 못하고 시간 제한에 걸린 횟수다. 기다리는 스레드는 9 를 넘으면 빨강이다(경보 HikariPendingHigh 와 같은 값). 배치 서버의 풀은 애플리케이션 서버 자원에서 본다",
       "gridPos": {
         "x": 12,
         "y": 23,
@@ -2010,7 +2023,7 @@
         {
           "refId": "B",
           "expr": "max(hikaricp_connections_pending{job=\"app\"})",
-          "legendFormat": "기다리는 요청",
+          "legendFormat": "기다리는 스레드",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2020,7 +2033,7 @@
         {
           "refId": "C",
           "expr": "sum(increase(hikaricp_connections_timeout_total{job=\"app\"}[$__range])) or vector(0)",
-          "legendFormat": "시간 제한",
+          "legendFormat": "시간 제한 초과",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

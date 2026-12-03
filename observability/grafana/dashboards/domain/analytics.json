@@ -145,12 +145,25 @@
   ],
   "panels": [
     {
+      "id": 105,
+      "type": "row",
+      "title": "일 집계",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
       "type": "timeseries",
       "title": "일 집계 결과 (1시간 증가)",
-      "description": "01:00 일 집계의 결과다. failed 는 경보 AnalyticsAggregationFailed 가 알린다. source_not_ready 는 원천 데이터가 아직 준비되지 않아 다음 실행으로 미룬 것이다.",
+      "description": "01:00 일 집계의 결과다. 실패(failed)는 경보 AnalyticsAggregationFailed 가 알린다. 원천 데이터가 준비되지 않음(source_not_ready)은 다음 실행으로 미룬 것이다. 실행 권한을 잃음(lease_lost)은 집계하다 다른 서버가 이어받은 것이다. 성공은 success, 다른 서버가 실행 중은 busy 다",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 1,
         "w": 12,
         "h": 8
       },
@@ -171,7 +184,103 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "success"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "성공"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "실패"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "busy"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "다른 서버가 실행 중"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lease_lost"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "실행 권한을 잃음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "source_not_ready"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "원천 데이터가 준비되지 않음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -203,7 +312,7 @@
       "description": "집계하지 못하고 밀린 날짜 수다. 배치 서버만 본다. 붉은 선은 3일이다. 3일 이상인 상태가 10분 이어지면 경보 AnalyticsPendingDatesHigh 가 울린다",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 1,
         "w": 12,
         "h": 8
       },
@@ -266,10 +375,10 @@
     {
       "type": "timeseries",
       "title": "정합성 위반 (마지막으로 집계한 서버)",
-      "description": "집계 결과의 정합성 검사가 찾은 위반 수다. 다른 서버에 남은 옛 값이 섞이지 않게 마지막으로 집계에 성공한 서버의 값만 그린다. 0 이 아니면 경보 AnalyticsConsistencyViolation 이 울린다.",
+      "description": "집계 결과의 정합성 검사가 찾은 위반 수다. 다른 서버에 남은 옛 값이 섞이지 않게 마지막으로 집계에 성공한 서버의 값만 그린다. 0 이 아니면 경보 AnalyticsConsistencyViolation 이 울린다. 리포트의 유효 노출 수가 다른 캠페인의 check 값은 CAMPAIGN_REPORT_VALID_IMPRESSION 이다.",
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 9,
         "w": 12,
         "h": 8
       },
@@ -291,7 +400,56 @@
           },
           "noValue": "일 집계가 돈 뒤에 나온다"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "V-2"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "차감이 예약보다 많은 캠페인 (V-2)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "V-3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "반환액이 맞지 않는 캠페인 (V-3)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "V-7"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "플랫폼 소진액 합계 불일치 (V-7)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAMPAIGN_REPORT_VALID_IMPRESSION"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "리포트의 유효 노출 수가 다른 캠페인"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -320,10 +478,10 @@
     {
       "type": "timeseries",
       "title": "집계 단계별 시간 (하루 평균)",
-      "description": "일 집계의 단계마다 걸린 시간이다. 하루 한 번 돌아 하루 창으로 평균을 낸다.",
+      "description": "일 집계의 단계마다 걸린 시간이다. 하루 한 번 돌아 하루 창으로 평균을 낸다. 단계의 코드 이름은 지표의 step 값(예: 캠페인 리포트는 CampaignReportStep)이다.",
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 9,
         "w": 12,
         "h": 8
       },
@@ -345,7 +503,128 @@
           },
           "noValue": "일 집계가 돈 뒤에 나온다"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MemberMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "회원 지표"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "StoreMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "가게 지표"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FunnelMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "퍼널"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "InvalidMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "무효 노출"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NotBilledMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "미과금 노출"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FraudMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "부정 경고"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CampaignReportStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "캠페인 리포트"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MemberUsageStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "회원 사용 통계"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SettlementMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "정산 지표"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SettlementConsistencyStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "정산 정합성 확인"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -372,12 +651,25 @@
       "id": 4
     },
     {
+      "id": 205,
+      "type": "row",
+      "title": "퍼널 이벤트",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
       "type": "timeseries",
       "title": "퍼널 이벤트 기록 결과 (분당)",
-      "description": "사용자 행동 이벤트를 기록한 결과다. rejected 와 failed 가 늘면 이벤트가 유실되고 있다.",
+      "description": "사용자 행동 이벤트를 기록한 결과다. 대기열이 차서 버림(rejected)과 DB 에 못 써 버림(failed)이 늘면 이벤트가 유실되고 있다. 기록함은 recorded, 중복이라 넣지 않음은 duplicate 다",
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -398,7 +690,84 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "recorded"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "기록함"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "duplicate"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "중복이라 넣지 않음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rejected"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "대기열이 차서 버림"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "DB 에 못 써 버림"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {

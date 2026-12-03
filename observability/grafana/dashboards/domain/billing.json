@@ -145,12 +145,25 @@
   ],
   "panels": [
     {
+      "id": 106,
+      "type": "row",
+      "title": "결제",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
       "type": "timeseries",
-      "title": "재조회 소진과 PG 대사 (1시간 증가)",
-      "description": "평소 0 이어야 하는 값이다. 재조회 소진은 사람이 PG 화면에서 확정해야 하는 결제이고, PG 대사는 01:30 에 PG 와 우리 기록을 맞춘 결과다. 경보 BillingRecheckExhausted, BillingPgReconMismatch 와 같은 값이다.",
+      "title": "확인이 필요한 결제 (1시간 증가)",
+      "description": "평소 0 이어야 하는 값이다. 재조회를 다 써도 모르는 결제는 사람이 PG 화면에서 확정해야 한다. PG 대사는 01:30 에 PG 와 우리 기록을 맞춘 결과다. 지표의 result 값은 불일치 mismatch, 빠진 충전을 채움 recovered, PG 조회 실패 inquiry_failed, 처리 중 예외 error 다. 경보 BillingRecheckExhausted, BillingPgReconMismatch 와 같은 값이다",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 1,
         "w": 12,
         "h": 8
       },
@@ -171,7 +184,99 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PG 대사 mismatch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 대사: 금액이나 점주 불일치"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PG 대사 recovered"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 대사: 빠진 충전을 채움"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PG 대사 inquiry_failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 대사: PG 조회 실패"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PG 대사 error"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 대사: 처리 중 예외"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "재조회를 다 써도 모르는 결제"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -188,7 +293,7 @@
         {
           "refId": "A",
           "expr": "sum(increase(billing_payment_recheck_exhausted_total[1h]))",
-          "legendFormat": "재조회 소진",
+          "legendFormat": "재조회를 다 써도 모르는 결제",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -209,10 +314,10 @@
     {
       "type": "timeseries",
       "title": "결제 승인 결과 (분당)",
-      "description": "PG 승인 요청의 결과다. not_sent 는 PG 에 보내지 못한 것, unknown 은 보냈지만 결과를 모르는 것이다. 둘은 재조회가 결과를 채운다.",
+      "description": "PG 승인 요청의 결과다. 결과 모름(unknown)은 보냈지만 답을 받지 못한 것이고 재조회가 결과를 채운다. PG 에 보내지 못함(not_sent)은 돈이 나가지 않은 것이고 점주에게 다시 시도하라고 답한다. 승인은 approved, 승인 실패는 failed 다",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 1,
         "w": 12,
         "h": 8
       },
@@ -233,7 +338,84 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "approved"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "승인"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "승인 실패"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unknown"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "결과 모름"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not_sent"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 에 보내지 못함"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -262,10 +444,10 @@
     {
       "type": "timeseries",
       "title": "결제 재조회 결과 (분당)",
-      "description": "승인 결과를 모르는 결제를 PG 에 다시 물은 결과다. error 가 이어지면 PG 조회가 실패하고 있다.",
+      "description": "승인 결과를 모르는 결제를 PG 에 다시 물은 결과다. 아직 확정하지 못함은 다시 묻는다. 처리 중 예외가 이어지면 앱 로그의 BILLING_PAYMENT_RECHECK_FAILED 를 본다. 지표의 result 값은 차례로 approve, fail, cancel, miss, error 다",
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 9,
         "w": 12,
         "h": 8
       },
@@ -286,7 +468,103 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "approve"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "승인 확인"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fail"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "실패 확인"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cancel"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "취소나 만료 확인"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "miss"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "아직 확정하지 못함"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "처리 중 예외"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -315,10 +593,10 @@
     {
       "type": "timeseries",
       "title": "웹훅 처리 결과 (분당)",
-      "description": "PG 가 보낸 결제 웹훅을 처리한 결과다.",
+      "description": "PG 가 보낸 결제 웹훅을 처리한 결과다. 결제 실패 반영(failed)은 웹훅 처리가 실패한 것이 아니라 결제가 실패했음을 반영한 것이다. 반영할 것 없음(ignored)은 이미 결과가 정해졌거나 우리 주문이 아닌 웹훅이다. PG 조회를 제한해 다시 받음(throttled)은 같은 주문의 조회가 잦아 PG 가 다시 보내게 한 것이다. 승인 반영은 approved, 취소나 만료 반영은 cancelled 다",
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 9,
         "w": 12,
         "h": 8
       },
@@ -339,7 +617,103 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "approved"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "승인 반영"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "결제 실패 반영"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cancelled"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "취소나 만료 반영"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ignored"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "반영할 것 없음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "throttled"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 조회를 제한해 다시 받음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -366,17 +740,30 @@
       "id": 3
     },
     {
+      "id": 206,
+      "type": "row",
+      "title": "충전금과 노출 차감",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
       "id": 6,
       "type": "timeseries",
       "title": "충전 뒤 재예약을 못 한 건수 (1시간 증가)",
-      "description": "점주가 충전한 뒤 그날 예산을 다시 잡지 못한 건수다. 0 이 정상이다. failed 는 실패해 다시 시도하는 건, error 는 처리하다 예외가 난 건이다. expired 는 그날 안에 못 잡아 닫은 건이라, 점주가 충전했어도 그날 광고가 다시 켜지지 않았다. 잔액은 다음 날 00:00 예약이 쓴다",
+      "description": "점주가 충전한 뒤 그날 예산을 다시 잡지 못한 건수다. 0 이 정상이다. 그날 안에 못 잡고 닫음(expired)은 점주가 충전했어도 그날 광고가 다시 켜지지 않은 건이다. 잔액은 다음 날 00:00 예약이 쓴다. 실패해 다시 시도함은 failed, 처리 중 예외는 error 다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -390,7 +777,65 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "실패해 다시 시도함"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "expired"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "그날 안에 못 잡고 닫음"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "처리 중 예외"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -417,11 +862,11 @@
     },
     {
       "type": "timeseries",
-      "title": "노출 차감 (분당)",
-      "description": "노출을 예산에서 차감하는 쪽의 이상 신호다. 묶음 실패와 하나씩 다시 하기(fallback), 차감 되돌리기 결과를 그린다.",
+      "title": "노출 차감의 이상 신호 (분당)",
+      "description": "노출을 예산에서 차감하는 쪽의 이상 신호다. 차감하지 못한 노출은 릴레이가 다음 실행에서 다시 넘긴다. 묶음을 점주별로 다시 처리한 횟수는 한 트랜잭션이 실패해 점주마다 나눠 처리한 묶음 수다. 소진 되돌리기는 DB 가 롤백되어 Valkey 에 올린 소진을 되돌린 노출 수다(ok, failed). 되돌리기가 실패하면 소진이 실제보다 크게 남는다",
       "gridPos": {
         "x": 12,
-        "y": 16,
+        "y": 18,
         "w": 12,
         "h": 8
       },
@@ -442,7 +887,39 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "되돌리기 ok"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "소진 되돌리기 성공"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "되돌리기 failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "소진 되돌리기 실패"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -459,7 +936,7 @@
         {
           "refId": "A",
           "expr": "sum(rate(billing_deduct_batch_failed_total[$__rate_interval])) * 60",
-          "legendFormat": "묶음 실패",
+          "legendFormat": "차감하지 못한 노출",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -468,7 +945,7 @@
         {
           "refId": "B",
           "expr": "sum(rate(billing_deduct_batch_fallback_total[$__rate_interval])) * 60",
-          "legendFormat": "하나씩 다시 하기",
+          "legendFormat": "묶음을 점주별로 다시 처리한 횟수",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

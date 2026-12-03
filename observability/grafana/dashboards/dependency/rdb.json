@@ -146,7 +146,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "핵심 지표",
+      "title": "CPU, 연결, 느린 쿼리",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -314,7 +314,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Slow query (분당)",
+      "title": "느린 쿼리 (분당)",
       "description": "그 MySQL 의 long_query_time 을 넘긴 쿼리 수를 분당으로 본다. 운영 RDS 는 파라미터 그룹에서 1초로 둔다(modules/data/rds.tf). 문턱이 다른 MySQL 에서는 0 이어도 1초를 넘긴 쿼리가 없었다는 뜻이 아니다. 어떤 쿼리였는지는 이 패널로 알 수 없다. 운영 RDS 에서는 쿼리 원문과 걸린 시간, lock wait 시간(Lock_time)이 CloudWatch Logs 의 /aws/rds/instance/<project>-db/slowquery 에 있다.",
       "gridPos": {
         "x": 16,
@@ -356,7 +356,7 @@
         {
           "refId": "A",
           "expr": "sum(rate(mysql_global_status_slow_queries[$__rate_interval])) * 60",
-          "legendFormat": "slow query/분",
+          "legendFormat": "느린 쿼리",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -380,8 +380,8 @@
     },
     {
       "type": "timeseries",
-      "title": "쿼리",
-      "description": "MySQL 이 처리한 쿼리 수를 초당으로 본다. slow query 는 값의 크기가 달라 아래 패널에 따로 그린다.",
+      "title": "쿼리 수 (초당)",
+      "description": "MySQL 이 처리한 쿼리 수를 초당으로 본다. 느린 쿼리는 값의 크기가 달라 위 패널에 따로 그린다.",
       "gridPos": {
         "x": 0,
         "y": 10,
@@ -418,7 +418,7 @@
         {
           "refId": "A",
           "expr": "rate(mysql_global_status_queries[$__rate_interval])",
-          "legendFormat": "쿼리/초",
+          "legendFormat": "쿼리",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -429,8 +429,8 @@
     },
     {
       "type": "timeseries",
-      "title": "InnoDB row lock wait",
-      "description": "쿼리가 다른 트랜잭션이 잡은 행을 기다린 row lock wait 횟수(분당)와 한 번 기다린 평균 시간(오른쪽 축), 지금 기다리는 수다. 모두 0 이면 그 구간에 관측된 InnoDB 행 잠금 대기가 없었다는 뜻이다. 메타데이터 잠금 같은 다른 잠금의 대기는 여기에 잡히지 않는다. 대기 횟수가 0 이면 평균 대기 시간은 정의되지 않아 비어 있다.",
+      "title": "행 잠금 대기",
+      "description": "쿼리가 다른 트랜잭션이 잡은 행을 기다린 횟수(분당, InnoDB row lock wait)와 한 번 기다린 평균 시간(오른쪽 축), 지금 기다리는 수다. 모두 0 이면 그 구간에 관측된 InnoDB 행 잠금 대기가 없었다는 뜻이다. 메타데이터 잠금 같은 다른 잠금의 대기는 여기에 잡히지 않는다. 대기 횟수가 0 이면 평균 대기 시간은 정의되지 않아 비어 있다.",
       "gridPos": {
         "x": 12,
         "y": 10,
@@ -458,7 +458,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "평균 wait (ms)"
+              "options": "한 번 기다린 평균 시간"
             },
             "properties": [
               {
@@ -488,7 +488,7 @@
         {
           "refId": "A",
           "expr": "sum(rate(mysql_global_status_innodb_row_lock_waits[$__rate_interval])) * 60",
-          "legendFormat": "row lock wait/분",
+          "legendFormat": "대기 횟수 (분당)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -497,7 +497,7 @@
         {
           "refId": "B",
           "expr": "sum(rate(mysql_global_status_innodb_row_lock_time[$__rate_interval])) / (sum(rate(mysql_global_status_innodb_row_lock_waits[$__rate_interval])) > 0)",
-          "legendFormat": "평균 wait (ms)",
+          "legendFormat": "한 번 기다린 평균 시간",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -506,7 +506,7 @@
         {
           "refId": "C",
           "expr": "sum(mysql_global_status_innodb_row_lock_current_waits)",
-          "legendFormat": "현재 wait",
+          "legendFormat": "지금 기다리는 수",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
