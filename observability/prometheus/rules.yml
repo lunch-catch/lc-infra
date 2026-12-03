@@ -436,15 +436,17 @@ groups:
           description: "광고 서빙이 {{ $labels.use }} 규칙을 10분 넘게 건너뛰고 있다. Valkey 명령 실패를 확인하라"
 
       # 예산을 넘긴 캠페인도 피드에 나간다. 정산의 예산 진행률 조회를 확인한다.
+      # 예산은 10분마다 읽어 카운터도 10분에 한 번 오른다. 창이 10분보다 짧으면 매번 실패해도 값이 끊겨 울리지 않는다.
+      # 창 15분은 다음 실패까지 값을 잇는다. 한 번의 실패는 15분만 참이라 20분을 채우지 못하고, 연달아 실패해야 울린다.
       - alert: AdservingBudgetUnavailable
         expr: |
-          sum(increase(adserving_budget_unavailable_total[5m])) > 0
-        for: 10m
+          sum(increase(adserving_budget_unavailable_total[15m])) > 0
+        for: 20m
         labels:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingbudgetunavailable"
-          description: "예산 진행률을 읽지 못해 예산 규칙 없이 피드를 내보내고 있다. 예산을 넘긴 캠페인도 노출된다"
+          description: "정산의 예산을 연달아 읽지 못했다. 마지막으로 읽은 값으로 피드를 내보내고, 읽은 적이 없으면 예산 규칙 없이 내보낸다. 정산의 예산 조회가 실패한 원인을 로그에서 확인하라"
 
       # 서빙 로그 유실률. 목표가 1% 미만이다 (lc-backend docs/design/adserving/feed-api-design.md, NFR-015. 2026-12-02 에 0.1% 에서 바꿨다).
       #
