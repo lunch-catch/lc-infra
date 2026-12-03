@@ -188,7 +188,7 @@
       "id": 1,
       "type": "timeseries",
       "title": "기준을 넘은 그래프: API마다 응답 시간 p99",
-      "description": "ALB 가 잰 API(대상 그룹)마다의 p99 가 목표를 넘은 순간만 그린다. 목표는 피드, 위시리스트 300ms, 스와이프, 노출 500ms, 쿠폰 1초, 나머지 API 500ms 다. 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. CloudWatch 를 거쳐 2~3분 늦다\n\n트레이스 화면의 노란 스팬은 임계 경로다(필터의 Critical path 를 누르면 보인다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 Call Tree 로 본다\n- 트레이스는 앱 안의 시간이라 톰캣 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖에서 기다린 것이다",
+      "description": "ALB 가 잰 API(대상 그룹)마다의 p99 가 목표를 넘은 순간만 그린다. 목표는 피드, 위시리스트, 스와이프 300ms, 노출 500ms, 쿠폰 1초, 나머지 API 500ms 다. 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. CloudWatch 를 거쳐 2~3분 늦다\n\n트레이스 화면의 노란 스팬은 임계 경로다(필터의 Critical path 를 누르면 보인다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 Call Tree 로 본다\n- 트레이스는 앱 안의 시간이라 톰캣 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖에서 기다린 것이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -206,7 +206,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
+          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
           "legendFormat": "{{uri}} (ALB)"
         },
         {
