@@ -1905,8 +1905,8 @@
     },
     {
       "type": "stat",
-      "title": "EC2, RDS, ElastiCache 의 CPU",
-      "description": "CPU 사용률이다. 같은 역할의 EC2 가 여러 대면 가장 바쁜 서버의 값이다. RDS 와 ElastiCache 는 10분 남짓 늦다",
+      "title": "서버, RDB, 캐시의 CPU",
+      "description": "CPU 사용률이다. 서버가 여러 대면 가장 바쁜 서버의 값이다. RDB 와 캐시는 10분 남짓 늦다",
       "gridPos": {
         "w": 6,
         "h": 5,
@@ -1986,7 +1986,7 @@
         {
           "refId": "C",
           "expr": "max(last_over_time(aws_rds_cpuutilization_average[20m])) / 100",
-          "legendFormat": "RDS",
+          "legendFormat": "RDB",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1996,7 +1996,7 @@
         {
           "refId": "D",
           "expr": "max(last_over_time(aws_elasticache_engine_cpuutilization_average[20m])) / 100",
-          "legendFormat": "ElastiCache",
+          "legendFormat": "캐시",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
