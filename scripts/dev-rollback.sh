@@ -29,7 +29,7 @@ instance_id=$(aws ec2 describe-instances --region "$REGION" \
   --query 'Reservations[0].Instances[0].InstanceId' --output text)
 [ -n "$instance_id" ] && [ "$instance_id" != "None" ] || die "떠 있는 개발 서버가 없다"
 
-# SSM 명령의 끝을 기다린다. 끝나지 않았거나 실패하면 서버가 남긴 이유(표준 오류)를 보이고 1 을 돌려준다.
+# SSM 명령의 끝을 기다린다. 실패하면 서버가 남긴 이유(표준 오류)를 보이고 1 을, 한도 안에 끝나지 않으면 2 를 돌려준다.
 # 롤백은 옛 버전이 멈춰 있으면 켜서 healthy 를 최대 5분 기다리고, 스모크와 전환 뒤 문제의 버전을 멈춘다(종료 유예 45초).
 # 그래서 한도를 15분으로 둔다. 짧으면 서버는 넘겼는데 여기서 먼저 실패로 끝나 current-sha 를 못 맞춘다 (#306 리뷰)
 run_on_server() {
@@ -49,7 +49,7 @@ run_on_server() {
     aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
       --query StandardErrorContent --output text >&2 2> /dev/null || true
     printf '서버 명령 %s 가 %s 다\n' "$cmd_id" "$st" >&2
-    return 1
+    case "$st" in Failed|Cancelled|TimedOut) return 1 ;; *) return 2 ;; esac
   fi
 }
 
@@ -63,8 +63,16 @@ standby_sha=$(printf '%s\n' "$status" | sed -n 's/^STANDBY_SHA=//p' | tr -d '[:s
 [ -n "$standby_sha" ] || die "되돌릴 옛 버전이 서버에 없다. 이전 SHA 로 다시 배포한다"
 
 log "2. 옛 버전($standby_sha)으로 넘긴다"
-out=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh rollback" 180) || true
+rc=0
+out=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh rollback" 180) || rc=$?
 printf '%s\n' "$out" | sed 's/^/   /'
+# 끝나지 않은 채 상태를 보면, 그 뒤에 서버가 넘어가도 여기서는 "안 넘어갔다" 로 끝나 current-sha 를 못 맞춘다 (#306 리뷰).
+# 그래서 결론을 내리지 않는다. 다음 배포는 서버가 롤백한 SHA 를 기록해 두어 막힌다
+if [ "$rc" = 2 ]; then
+  die "서버의 롤백이 아직 끝나지 않아 넘어갔는지 정하지 않는다. 끝난 뒤 이 둘로 맞춘다:
+  aws ssm start-session --target $instance_id 로 들어가 sudo $PROJECT-dev-refresh status 의 ACTIVE_SHA 를 본다
+  aws ssm put-parameter --region $REGION --name /$PROJECT/dev/current-sha --type String --value <ACTIVE_SHA> --overwrite"
+fi
 
 # 명령의 결과가 아니라 서버가 실제로 어느 버전에 요청을 보내는지로 판단한다
 log "3. 넘어갔는지 확인한다"
@@ -79,7 +87,7 @@ fi
 log "4. SSM /$PROJECT/dev/current-sha 를 $after_sha 로 맞춘다"
 if ! aws ssm put-parameter --region "$REGION" --name "/$PROJECT/dev/current-sha" \
     --type String --value "$after_sha" --overwrite > /dev/null; then
-  die "요청은 $after_sha 로 넘어갔지만 current-sha 를 못 적었다. 다음 dev-up.sh 가 문제의 버전을 다시 띄우지 않게 직접 적는다:
+  die "요청은 $after_sha 로 넘어갔지만 current-sha 를 못 적었다. 서버는 내린 $before_sha 를 다시 배포하지 않지만, 값을 직접 맞춘다:
   aws ssm put-parameter --region $REGION --name /$PROJECT/dev/current-sha --type String --value $after_sha --overwrite"
 fi
 log "   끝났다. 다음 develop 병합은 새 버전을 다시 배포한다"

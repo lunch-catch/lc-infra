@@ -32,6 +32,9 @@ install -d -m 0755 "$DIR"
 # 운영 배치 서버 두 대가 함께 도는 것과 같은 장치다. 어느 쪽 코드가 맡을지는 정해져 있지 않아 대기를 30분으로 짧게 둔다.
 #
 UP_DIR="$DIR/caddy-upstream"
+# 롤백으로 내린 SHA 다. 배포가 이 SHA 를 다시 띄우지 않는다. current-sha 를 못 맞췄거나 같은 SHA 로 배포를 다시 돌려도 막힌다 (#306 리뷰).
+# 다른 SHA 를 넘기면 지운다. 일부러 다시 띄우려면 이 파일을 지운다
+ROLLED_BACK_FILE="$DIR/rolled-back-sha"
 STANDBY_MINUTES=30
 STANDBY_UNIT="${project}-dev-standby-stop"
 
@@ -134,6 +137,7 @@ case "$${1:-deploy}" in
     switch_to "$s"
     # 문제의 버전은 지우지 않고 멈춘다. 로그를 볼 수 있고 다음 배포가 이 자리에 새 버전을 띄운다
     docker compose stop "$a" > /dev/null
+    app_sha "$a" > "$ROLLED_BACK_FILE"
     echo "ROLLED_BACK_SHA=$(app_sha "$s")"
     echo "$a($(app_sha "$a")) 에서 $s($(app_sha "$s")) 로 되돌렸다. $a 는 멈춰 두었다"
     exit 0
@@ -263,6 +267,10 @@ fi
 # dev-up.sh 로 켠 뒤 같은 SHA 로 다시 돌아도 대기 중인 옛 버전을 같은 버전으로 덮지 않게 한다
 ACTIVE=$(active_app)
 NEXT=$(other_app "$ACTIVE")
+if [ "$(cat "$ROLLED_BACK_FILE" 2> /dev/null)" = "$GIT_SHA" ]; then
+  echo "$GIT_SHA 는 롤백으로 내린 버전이다. 배포하지 않는다. 고친 SHA 를 배포하거나, 일부러면 $ROLLED_BACK_FILE 를 지운다" >&2
+  exit 1
+fi
 if is_running "$ACTIVE" && [ "$(app_sha "$ACTIVE")" = "$GIT_SHA" ]; then
   echo "운영 중인 $ACTIVE 가 이미 $GIT_SHA 다. 앱은 그대로 둔다"
 else
@@ -277,6 +285,7 @@ else
     exit 1
   fi
   switch_to "$NEXT" || { docker compose stop "$NEXT"; exit 1; }
+  rm -f "$ROLLED_BACK_FILE"
   if is_running "$ACTIVE"; then
     echo "$ACTIVE($(app_sha "$ACTIVE")) 는 $${STANDBY_MINUTES}분 동안 켜 둔 채 대기한다. 그 안의 롤백은 요청만 되돌린다"
     schedule_standby_stop
