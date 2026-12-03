@@ -590,7 +590,7 @@
     },
     {
       "type": "row",
-      "title": "API 서버가 잰 값 (톰캣 대기 시간 제외)",
+      "title": "API 서버가 잰 값 (톰캣 요청 대기 시간 제외)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
