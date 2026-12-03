@@ -151,9 +151,13 @@ case "$${1:-deploy}" in
     fi
     # 문제의 버전은 지우지 않고 멈춘다. 로그를 볼 수 있고 다음 배포가 이 자리에 새 버전을 띄운다.
     # 멈춤이 실패해도 요청은 이미 넘어갔으므로 롤백은 성공으로 끝낸다
-    docker compose stop "$a" > /dev/null || echo "문제의 버전 $a 를 멈추지 못했다. 요청은 이미 $s 로 간다. 손으로 멈춘다" >&2
+    stopped="멈춰 두었다"
+    if ! docker compose stop "$a" > /dev/null; then
+      stopped="멈추지 못했다. 요청은 받지 않지만 떠 있으니 손으로 멈춘다(docker compose stop $a)"
+      echo "경고: 문제의 버전 $a 를 $stopped" >&2
+    fi
     echo "ROLLED_BACK_SHA=$(app_sha "$s")"
-    echo "$a($(app_sha "$a")) 에서 $s($(app_sha "$s")) 로 되돌렸다. $a 는 멈춰 두었다"
+    echo "$a($(app_sha "$a")) 에서 $s($(app_sha "$s")) 로 되돌렸다. $a 는 $stopped"
     exit 0
     ;;
   *) echo "모르는 명령 $1 (deploy, rollback, status, standby-stop)" >&2; exit 1 ;;

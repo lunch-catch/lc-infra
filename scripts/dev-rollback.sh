@@ -45,9 +45,10 @@ run_on_server() {
   done
   aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
     --query StandardOutputContent --output text 2> /dev/null || true
+  # 성공해도 서버가 남긴 경고(문제의 버전을 멈추지 못함 등)를 보인다 (#306 리뷰)
+  aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
+    --query StandardErrorContent --output text 2> /dev/null | sed '/^[[:space:]]*$/d' >&2 || true
   if [ "$st" != "Success" ]; then
-    aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$instance_id" --region "$REGION" \
-      --query StandardErrorContent --output text >&2 2> /dev/null || true
     printf '서버 명령 %s 가 %s 다\n' "$cmd_id" "$st" >&2
     case "$st" in Failed|Cancelled|TimedOut) return 1 ;; *) return 2 ;; esac
   fi
