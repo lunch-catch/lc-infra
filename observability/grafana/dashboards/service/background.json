@@ -267,7 +267,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "릴레이마다 지금 발행할 수 있는 건의 가장 오래 기다린 시간",
-      "description": "지금 발행할 수 있는 미발행 가운데 가장 오래 기다린 건의 대기 시간을 그린다. 재시도를 기다리는 건과 포기한 건은 넣지 않는다. 릴레이가 멈추거나 못 따라가면 계속 자란다",
+      "description": "지금 발행할 수 있는 미발행 가운데 가장 오래 기다린 건의 대기 시간을 그린다. 재시도를 기다리는 건과 포기한 건은 넣지 않는다. 릴레이가 멈추거나 못 따라가면 계속 자란다. 빨간 점선은 그 릴레이의 기준(기본 5초)이고 10분 넘게 넘으면 RelayWaitHigh 경보가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -287,65 +287,6 @@
           },
           "expr": "max by (relay) (outbox_relay_oldest_age_seconds)",
           "legendFormat": "{{relay}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "pointSize": 4,
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 9,
-      "type": "timeseries",
-      "title": "릴레이마다 미발행 건수",
-      "description": "릴레이마다 미발행 건수를 그린다. 빨간 점선은 적체 기준(100건)이고 RelayBacklogHigh 경보의 기준이다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (relay) (outbox_relay_backlog)",
-          "legendFormat": "{{relay}}"
         },
         {
           "refId": "Z",
@@ -353,13 +294,13 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (relay) (outbox_relay_backlog) * 0 + 100",
+          "expr": "max by (relay) (label_replace(overrun_threshold_seconds{kind=\"relay\", name!=\"default\"}, \"relay\", \"$1\", \"name\", \"(.+)\")) and on (relay) max by (relay) (outbox_relay_oldest_age_seconds) or max by (relay) (outbox_relay_oldest_age_seconds) * 0 + scalar(max(overrun_threshold_seconds{kind=\"relay\", name=\"default\"}))",
           "legendFormat": "기준 {{relay}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "s",
           "min": 0,
           "custom": {
             "drawStyle": "lines",
@@ -409,6 +350,65 @@
             ]
           }
         ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "릴레이마다 미발행 건수",
+      "description": "릴레이마다 미발행 건수를 그린다. 1초마다 묶어 넘기는 릴레이는 정상으로 돌아도 쌓여 판정하지 않는다. 밀렸는지는 가장 오래 기다린 시간으로 본다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (relay) (outbox_relay_backlog)",
+          "legendFormat": "{{relay}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "pointSize": 4,
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
       },
       "options": {
         "legend": {
