@@ -160,7 +160,7 @@
     {
       "type": "timeseries",
       "title": "RDS CPU 사용률",
-      "description": "RDS 인스턴스의 CPU 사용률이다(CloudWatch CPUUtilization). 느린 쿼리와 커넥션 대기의 원인이 DB 쪽인지 가른다",
+      "description": "RDS 의 CPU 사용률이다. 10분 남짓 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -209,7 +209,7 @@
     {
       "type": "timeseries",
       "title": "MySQL 연결 수",
-      "description": "MySQL 연결 수를 두 출처로 함께 그린다. mysqld_exporter 는 수집한 그 순간의 연결 수와 쿼리를 도는 스레드 수다. CloudWatch 는 RDS 가 1분마다 집계한 연결 수의 평균과 최대이고, 몇 분 늦게 들어와 같은 시각의 exporter 값과 바로 맞지 않을 수 있다. CloudWatch 값은 익스포터가 10분 늦게 가져와, 최근 10분 남짓을 고르면 비어 있다. 비어 있으면 시간 범위를 넓혀 본다. 붉은 점선은 상한의 90% 다. exporter 가 잰 연결 수가 5분 넘게 이 선을 넘으면 경보 MysqlConnectionsHigh 가 울린다",
+      "description": "실시간 값(exporter)과 10분 남짓 늦은 CloudWatch 값을 함께 그린다. 붉은 점선은 상한의 90% 다. 경보: MysqlConnectionsHigh",
       "gridPos": {
         "x": 8,
         "y": 1,
@@ -233,7 +233,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "경보 문턱 (상한의 90%)"
+              "options": "경보 기준 (상한의 90%)"
             },
             "properties": [
               {
@@ -306,7 +306,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "legendFormat": "경보 문턱 (상한의 90%)",
+          "legendFormat": "경보 기준 (상한의 90%)",
           "expr": "max(mysql_global_variables_max_connections) * 0.9"
         }
       ],
@@ -314,8 +314,8 @@
     },
     {
       "type": "timeseries",
-      "title": "느린 쿼리 (분당)",
-      "description": "그 MySQL 의 long_query_time 을 넘긴 쿼리 수를 분당으로 본다. 운영 RDS 는 파라미터 그룹에서 1초로 둔다(modules/data/rds.tf). 문턱이 다른 MySQL 에서는 0 이어도 1초를 넘긴 쿼리가 없었다는 뜻이 아니다. 어떤 쿼리였는지는 이 패널로 알 수 없다. 운영 RDS 에서는 쿼리 원문과 걸린 시간, lock wait 시간(Lock_time)이 CloudWatch Logs 의 /aws/rds/instance/<project>-db/slowquery 에 있다.",
+      "title": "느린 쿼리 수 (분당)",
+      "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 CloudWatch Logs 의 slowquery 로그에서 본다",
       "gridPos": {
         "x": 16,
         "y": 1,
@@ -380,8 +380,8 @@
     },
     {
       "type": "timeseries",
-      "title": "쿼리 수 (초당)",
-      "description": "MySQL 이 처리한 쿼리 수를 초당으로 본다. 느린 쿼리는 값의 크기가 달라 위 패널에 따로 그린다.",
+      "title": "MySQL 이 처리한 쿼리 수 (초당)",
+      "description": "MySQL 이 처리한 초당 쿼리 수다",
       "gridPos": {
         "x": 0,
         "y": 10,
@@ -429,8 +429,8 @@
     },
     {
       "type": "timeseries",
-      "title": "행 잠금 대기",
-      "description": "쿼리가 다른 트랜잭션이 잡은 행을 기다린 횟수(분당, InnoDB row lock wait)와 한 번 기다린 평균 시간(오른쪽 축), 지금 기다리는 수다. 모두 0 이면 그 구간에 관측된 InnoDB 행 잠금 대기가 없었다는 뜻이다. 메타데이터 잠금 같은 다른 잠금의 대기는 여기에 잡히지 않는다. 대기 횟수가 0 이면 평균 대기 시간은 정의되지 않아 비어 있다.",
+      "title": "행 잠금을 기다린 횟수와 시간",
+      "description": "다른 트랜잭션이 잡은 행을 기다린 횟수와 평균 시간(오른쪽 축), 지금 기다리는 수다. 0 이 정상이다",
       "gridPos": {
         "x": 12,
         "y": 10,
@@ -530,8 +530,8 @@
     },
     {
       "type": "timeseries",
-      "title": "여유 메모리",
-      "description": "RDS 의 여유 메모리다(CloudWatch FreeableMemory). CloudWatch 값은 익스포터가 10분 늦게 가져와, 최근 10분 남짓을 고르면 비어 있다. 비어 있으면 시간 범위를 넓혀 본다. 붉은 선 256MiB(db.t4g.micro 1GiB 의 25%) 아래로 15분 넘게 머물면 경보 RdsFreeableMemoryLow 가 울린다",
+      "title": "RDS 여유 메모리",
+      "description": "붉은 선 64MiB 아래로 15분 넘게 머물면 경보가 울린다. 10분 남짓 늦다. 경보: RdsFreeableMemoryLow",
       "gridPos": {
         "x": 0,
         "y": 19,
@@ -596,12 +596,12 @@
     },
     {
       "type": "timeseries",
-      "title": "남은 저장 공간",
+      "title": "RDS 남은 저장 공간",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "RDS 의 남은 저장 공간이다(CloudWatch FreeStorageSpace). 자동 확장을 켜지 않아 다 차면 쓰기가 멈춘다. 붉은 선 2GiB(할당량 20GiB 의 10%) 아래로 5분 넘게 머물면 경보 RdsStorageLow 가 울린다",
+      "description": "다 차면 쓰기가 멈춘다. 붉은 선은 2GiB 다. 10분 남짓 늦다. 경보: RdsStorageLow",
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",

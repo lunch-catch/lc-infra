@@ -1,7 +1,7 @@
 {
   "uid": "lc-background",
   "title": "3. 백그라운드 작업",
-  "description": "아웃박스 릴레이, 비동기 워커, cron 배치가 밀리지 않고 제때 도는지 본다. 모든 도메인이 쓰는 공통 지표만 그리고, 도메인만의 값은 그 도메인 대시보드에 있다. 기준을 넘은 그래프의 점을 누르면 그 구간의 트레이스가 열리고, 위쪽의 Profiling 링크에서 그 작업의 코드를 본다",
+  "description": "아웃박스 릴레이, 비동기 워커, cron 배치가 밀리지 않고 제때 도는지 본다. 모든 도메인이 쓰는 공통 지표만 그리고, 도메인만의 값은 그 도메인 대시보드에 있다. 기준을 넘은 패널의 점을 누르면 그 구간의 트레이스가 열리고, 위쪽의 Profiling 링크에서 그 작업의 코드를 본다",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -187,8 +187,8 @@
     {
       "id": 113,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: 릴레이마다 발행 지연 p99",
-      "description": "기준을 넘은 동안의 발행 지연 p99 를 릴레이마다 그린다. 발행 지연은 건이 생긴 뒤 발행하기까지의 시간이다. 기준은 기본 5초이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 릴레이 작업의 실행 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "title": "기준을 넘은 릴레이별 발행 지연 p99",
+      "description": "건이 생긴 뒤 발행할 때까지 걸린 시간이 기준(기본 5초)을 넘은 순간만 그린다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -266,8 +266,8 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "가장 오래 기다린 건의 대기 시간 (지금 발행할 수 있는 건)",
-      "description": "지금 발행할 수 있는 미발행 가운데 가장 오래 기다린 건의 대기 시간을 그린다. 재시도를 기다리는 건과 포기한 건은 넣지 않는다. 릴레이가 멈추거나 못 따라가면 계속 자란다. 빨간 점선은 그 릴레이의 기준(기본 5초)이고 10분 넘게 넘으면 RelayWaitHigh 경보가 울린다",
+      "title": "릴레이별 가장 오래된 미발행 건의 대기 시간",
+      "description": "지금 발행할 수 있는 건 가운데 가장 오래 기다린 시간이다. 계속 늘면 릴레이가 멈췄거나 느리다. 붉은 점선은 릴레이별 기준이다. 경보: RelayWaitHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -364,8 +364,8 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "미발행 건수",
-      "description": "릴레이마다 미발행 건수를 그린다. 1초마다 묶어 넘기는 릴레이는 정상으로 돌아도 쌓여 판정하지 않는다. 밀렸는지는 가장 오래 기다린 시간으로 본다",
+      "title": "릴레이별 미발행 건수",
+      "description": "아직 발행하지 않은 건수다. 정상일 때도 쌓이므로 밀렸는지는 대기 시간으로 본다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -423,8 +423,8 @@
     {
       "id": 114,
       "type": "timeseries",
-      "title": "포기한 건수",
-      "description": "상한만큼 실패해 발행을 포기한 건수를 그린다. 0 이 정상이고, 0 보다 크면 RelayAbandoned 경보가 울린다",
+      "title": "릴레이별 발행을 포기한 건수",
+      "description": "여러 번 실패해 발행을 포기한 건수다. 0 이 정상이다. 경보: RelayAbandoned",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -481,8 +481,8 @@
     },
     {
       "type": "timeseries",
-      "title": "발행 수 (초당)",
-      "description": "릴레이마다 초당 발행한 건수다. 미발행이 쌓일 때 발행이 멈췄는지 느려졌는지 가른다",
+      "title": "릴레이별 발행 건수 (초당)",
+      "description": "초당 발행한 건수다. 미발행이 쌓일 때 발행이 멈췄는지 느려졌는지 가른다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -537,8 +537,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: 워커마다 가장 오래 기다린 작업의 대기 시간",
-      "description": "기준을 넘은 동안의 가장 오래 기다린 작업의 대기 시간을 워커마다 그린다. 기준은 기본 5초이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 워커 스레드의 SQL 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "title": "기준을 넘은 워커별 작업 대기 시간",
+      "description": "가장 오래 기다린 작업의 대기 시간이 기준(기본 5초)을 넘은 순간만 그린다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -616,8 +616,8 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "대기열 길이",
-      "description": "워커마다 대기열 길이를 그린다. 대기 시간이 올랐을 때 밀린 양도 함께 늘었는지 본다",
+      "title": "워커별 대기열 길이",
+      "description": "처리를 기다리는 작업 수다. 대기 시간이 늘 때 함께 본다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -698,8 +698,8 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "대기열이 찬 비율",
-      "description": "대기열 길이를 용량으로 나눈 비율이다. 100% 면 새로 들어온 일을 버린다. 용량이 정해진 워커(노출 저장, 서빙 로그 저장)만 그린다",
+      "title": "워커별 대기열 사용률",
+      "description": "대기열이 용량에 견줘 찬 비율이다. 100% 면 새로 들어온 작업을 버린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -784,8 +784,8 @@
     },
     {
       "type": "timeseries",
-      "title": "마지막 성공 이후 경과 (기준 대비)",
-      "description": "작업마다 마지막 성공 뒤 지난 시간을 그 작업의 BatchNotRun 기준으로 나눈 비율이다. 붉은 선 100% 를 넘은 작업은 5분 넘게 이어지면 BatchNotRun 이 울린다. 기준은 lc-infra 의 기준 규칙(observability/prometheus/thresholds.yml 의 batch_job_not_run_threshold_seconds)에서 읽고, 경보도 같은 값을 쓴다",
+      "title": "cron 작업별 마지막 성공 뒤 지난 시간 (기준 대비)",
+      "description": "마지막으로 성공한 뒤 지난 시간을 작업별 기준으로 나눈 비율이다. 100% 를 넘으면 제때 돌지 않은 것이다. 경보: BatchNotRun",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -869,8 +869,8 @@
     {
       "id": 136,
       "type": "timeseries",
-      "title": "실행 한 번에 걸린 시간",
-      "description": "cron 작업마다 최근 10분에 끝난 실행 가운데 가장 오래 걸린 시간이다. 작업이 돈 때에만 점이 나온다. 날마다 견줘 점점 느려지는지 본다. 하루 한 번 도는 작업은 시간 범위를 며칠로 넓혀 본다",
+      "title": "cron 작업별 실행 시간",
+      "description": "최근 10분에 끝난 실행의 걸린 시간이다. 하루 한 번 도는 작업은 기간을 며칠로 넓혀 본다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -920,8 +920,8 @@
     {
       "id": 134,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: cron 작업마다 시작 뒤 지난 시간",
-      "description": "마감을 넘겨 도는 동안의 시작 뒤 지난 시간을 cron 작업마다 그린다. 끝나지 않고 멈춘 작업을 끝나기 전에 잡는다. 마감은 기본 10분이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 작업의 실행 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "title": "기준을 넘은 cron 작업별 실행 중인 시간",
+      "description": "아직 끝나지 않은 작업이 기준(기본 10분)을 넘겨 돌고 있는 시간이다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -999,8 +999,8 @@
     {
       "id": 135,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: cron 작업마다 실행 한 번에 걸린 시간",
-      "description": "마감보다 오래 걸린 cron 실행의 걸린 시간을 그린다. 실행이 끝난 뒤 2분 남짓 남았다가 사라진다. 마감은 기본 10분이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 작업의 실행 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "title": "기준을 넘은 cron 작업별 실행 시간",
+      "description": "끝난 작업이 기준(기본 10분)보다 오래 걸린 시간이다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
       "gridPos": {
         "x": 12,
         "y": 36,
@@ -1067,8 +1067,8 @@
     },
     {
       "type": "timeseries",
-      "title": "실패한 실행 수 (1시간)",
-      "description": "예약 작업마다 최근 1시간에 실패로 끝난 실행 수다. 0 이 정상이다. 같은 줄의 다른 패널과 달리 cron 만이 아니라 fixedDelay 로 도는 작업(발행, 재조회, 재예약, 생존 신호, 이어받기)도 센다. 이 작업들은 곧 다시 돌아 마지막 성공 시각만으로는 한 번의 실패가 남지 않는다",
+      "title": "예약 작업별 실패 횟수 (최근 1시간)",
+      "description": "실패로 끝난 실행 수다. 0 이 정상이다. cron 이 아닌 예약 작업도 센다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
