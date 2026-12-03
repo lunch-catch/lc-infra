@@ -15,13 +15,20 @@ scrape_configs:
     static_configs:
       - targets: ["localhost:9090"]
 
-  # 개발은 API 와 배치가 한 프로세스다. 앱은 app-blue 와 app-green 중 하나가 돌아 둘 다 적고, 쉬는 쪽은 up 0 으로 남는다
+  # 개발은 API 와 배치가 한 프로세스다. 앱은 app-blue 와 app-green 두 벌이라 둘 다 적고, 멈춘 쪽은 up 0 으로 남는다.
+  # 배포 뒤 옛 버전이 30분 동안 함께 떠 있다(lc-infra #305). instance 가 같아 지표가 부딪히지 않게 slot 으로 가른다.
+  # 그동안 JVM 지표는 두 벌이 잡힌다. 요청은 운영 중인 쪽만 받는다
   - job_name: app
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["app-blue:8081", "app-green:8081"]
+      - targets: ["app-blue:8081"]
         labels:
           instance: lunchcatch-dev
+          slot: blue
+      - targets: ["app-green:8081"]
+        labels:
+          instance: lunchcatch-dev
+          slot: green
           instance_id: dev
 
   # 추적 저장소다(lc-infra #185). 개발은 늘 뜬다. 경보는 없지만 모니터링 상태 대시보드가 이 값으로 그린다

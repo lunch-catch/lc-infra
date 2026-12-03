@@ -2,8 +2,9 @@
 # 한 대(t3.large 8 GB, variables.tf 의 instance_type)에 모두 올리므로 모두 메모리 상한을 둔다. 상한이 없으면 JVM 이 호스트 기준으로
 # 힙을 잡아 MySQL 과 다투다 커널 OOM 으로 죽는다.
 # 값은 .env 에서 온다. lunchcatch-dev-refresh 가 SSM 을 읽어 통째로 다시 쓴다.
-# 앱 설정이다. app-blue 와 app-green 이 같이 쓴다 (개발 서버 문서 7장 "끊김 없는 배포").
-# 평소에는 하나만 돈다. 배포는 쉬는 쪽을 새 이미지로 먼저 띄우고 healthy 가 되면 도는 쪽을 내린다.
+# 앱 설정이다. app-blue 와 app-green 이 같이 쓴다 (개발 서버 문서 6장 "블루/그린 배포").
+# 요청은 Caddy 가 caddy-upstream/active 가 가리키는 한쪽에만 보낸다. 배포는 쉬는 쪽을 새 이미지로 띄워 검증한 뒤 넘기고,
+# 옛 버전은 30분 동안 켜 둔 채 대기했다가 멈춘다. 지우지 않아 롤백은 다시 배포하지 않는다.
 x-app: &app
   # 배포 기록이 없으면 none 이 된다. 그때는 refresh 가 app 을 올리지 않는다.
   image: ${image}:$${GIT_SHA:-none}
@@ -123,6 +124,8 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # 블루/그린에서 보낼 쪽을 담은 파일이다. refresh 가 바꾼다. 파일 하나를 걸면 바꿔 쓸 때 컨테이너가 옛 파일을 보므로 폴더째 건다
+      - ./caddy-upstream:/etc/caddy/upstream:ro
       - caddy-data:/data
       - caddy-config:/config
     mem_limit: 64m
@@ -132,7 +135,7 @@ services:
     container_name: ${project}-blue
     environment:
       <<: *app-env
-      # 배치 점유의 주인 이름이다. 전환 중 잠깐 둘이 함께 돌 때 서로의 단계를 제 것으로 보지 않게 나눈다
+      # 배치 점유의 주인 이름이다. 배포 중과 옛 버전이 대기하는 동안 둘이 함께 돌 때 서로의 단계를 제 것으로 보지 않게 나눈다
       APP_INSTANCE_ID: "dev-blue"
 
   app-green:

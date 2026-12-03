@@ -116,7 +116,8 @@ run_on_server() {
     --query StandardOutputContent --output text
 }
 
-running=$(run_on_server "docker inspect $PROJECT --format {{.Config.Image}} 2>/dev/null | sed s/.*://" | tr -d '[:space:]')
+# 앱은 블루/그린 두 벌이라 컨테이너 이름으로 찾지 않고, 서버가 아는 운영 중인 쪽의 SHA 를 묻는다 (#305)
+running=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh status" | sed -n 's/^ACTIVE_SHA=//p' | tr -d '[:space:]')
 if [ "$restarted" = 1 ] || [ "$running" != "$sha" ]; then
   log "4. 최신 develop 으로 맞춘다 (${running:-없음} -> $sha)"
   run_on_server "/usr/local/bin/$PROJECT-dev-refresh" > /dev/null
