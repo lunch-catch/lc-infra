@@ -1,7 +1,7 @@
 {
   "uid": "lc-api",
   "title": "2. API",
-  "description": "API 의 요청률, 오류, 처리 시간(RED)을 API별로 본다. '기준을 넘은 그래프: API마다 응답 시간 p99' 의 그래프에서 튄 곳을 드래그해 좁히고 선의 점을 눌러 그 구간의 트레이스를 연다. 트레이스에서 오래 걸린 단계를 찾은 뒤 위쪽의 Profiling 링크에서 그 코드가 시간을 쓴 곳을 본다. Wall Time 에서 크고 CPU Time 에서도 크면 연산이, 작으면 대기가 오래 걸린 것이다. 맨 위는 앱 앞의 로드밸런서(ALB)가 잰 오류와 응답 시간이다. 사용자 -> ALB -> 앱으로 요청이 지나는 순서대로 위에서 아래로 둔다",
+  "description": "API 의 요청 수, 오류, 응답 시간(RED)을 API별로 본다. 첫 줄에서 평소와 다른 API 를 찾는다. '기준을 넘은 그래프: API마다 응답 시간 p99' 의 그래프에서 튄 곳을 드래그해 좁히고 선의 점을 눌러 그 구간의 트레이스를 연다. 트레이스에서 오래 걸린 단계를 찾은 뒤 위쪽의 Profiling 링크에서 그 코드가 시간을 쓴 곳을 본다. Wall Time 에서 크고 CPU Time 에서도 크면 연산이, 작으면 대기가 오래 걸린 것이다. 맨 위는 앱 앞의 로드밸런서(ALB)가 잰 오류와 응답 시간이다. 사용자 -> ALB -> 앱으로 요청이 지나는 순서대로 위에서 아래로 둔다",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -185,6 +185,159 @@
       "id": 11
     },
     {
+      "id": 15,
+      "type": "timeseries",
+      "title": "API별 요청 수 (분당)",
+      "description": "API(대상 그룹)마다 ALB 가 API 서버에 넘긴 1분 요청 수다. app 은 목표가 없는 나머지 API 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "API별 5xx (분당)",
+      "description": "API(대상 그룹)마다 API 서버가 5xx 로 답한 1분 건수다. 0 이 정상이다. ALB 가 직접 낸 5xx 는 API 별로 나뉘지 않아 아래 패널로 본다. app 은 목표가 없는 나머지 API 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or 0 * sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "API별 응답 시간 p99",
+      "description": "API(대상 그룹)마다 ALB 가 잰 p99 를 항상 그린다. 평소 값과 오르는 추세를 본다. 목표를 넘었는지는 아래 기준을 넘은 그래프로 본다. app 은 목표가 없는 나머지 API 다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
+        }
+      ]
+    },
+    {
       "id": 1,
       "type": "timeseries",
       "title": "기준을 넘은 그래프: API마다 응답 시간 p99",
@@ -195,9 +348,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 9,
         "w": 24,
-        "h": 12
+        "h": 10
       },
       "targets": [
         {
@@ -285,8 +438,8 @@
       "description": "ALB 가 직접 낸 5xx(HTTPCode_ELB_5XX)의 분당 건수다. API 서버가 낸 5xx 는 들지 않는다",
       "gridPos": {
         "x": 0,
-        "y": 13,
-        "w": 8,
+        "y": 19,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -389,9 +542,9 @@
         }
       ],
       "gridPos": {
-        "x": 8,
-        "y": 13,
-        "w": 8,
+        "x": 12,
+        "y": 19,
+        "w": 12,
         "h": 8
       },
       "id": 14
@@ -403,7 +556,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -445,7 +598,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -508,7 +661,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -556,7 +709,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 36,
         "w": 24,
         "h": 8
       },
@@ -626,7 +779,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 44,
         "w": 24,
         "h": 8
       },

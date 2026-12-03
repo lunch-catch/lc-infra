@@ -1,7 +1,7 @@
 {
   "uid": "lc-billing",
   "title": "2. 정산",
-  "description": "정산(결제 승인, 재조회, 웹훅, PG 대사, 노출 차감)의 결과를 라벨별로 그린다. 경보 규칙은 rules.yml 의 billing 그룹이다",
+  "description": "정산(결제 승인, 재조회, 웹훅, PG 대사, 노출 차감, 충전 뒤 재예약)의 결과를 라벨별로 그린다. 사람이 처리할 결제가 첫 패널에 나온다. 경보 규칙은 rules.yml 의 billing 그룹이다",
   "tags": [
     "lunchcatch",
     "도메인"
@@ -146,170 +146,11 @@
   "panels": [
     {
       "type": "timeseries",
-      "title": "결제 승인 결과 (분당)",
-      "description": "PG 승인 요청의 결과다. not_sent 는 PG 에 보내지 못한 것, unknown 은 보냈지만 결과를 모르는 것이다. 둘은 재조회가 결과를 채운다.",
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (result) (rate(billing_payment_confirm_total[$__rate_interval])) * 60",
-          "legendFormat": "{{result}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 1
-    },
-    {
-      "type": "timeseries",
-      "title": "결제 재조회 결과 (분당)",
-      "description": "승인 결과를 모르는 결제를 PG 에 다시 물은 결과다. error 가 이어지면 PG 조회가 실패하고 있다.",
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (result) (rate(billing_payment_recheck_total[$__rate_interval])) * 60",
-          "legendFormat": "{{result}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 2
-    },
-    {
-      "type": "timeseries",
-      "title": "웹훅 처리 결과 (분당)",
-      "description": "PG 가 보낸 결제 웹훅을 처리한 결과다.",
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (result) (rate(billing_payment_webhook_total[$__rate_interval])) * 60",
-          "legendFormat": "{{result}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 3
-    },
-    {
-      "type": "timeseries",
       "title": "재조회 소진과 PG 대사 (1시간 증가)",
       "description": "평소 0 이어야 하는 값이다. 재조회 소진은 사람이 PG 화면에서 확정해야 하는 결제이고, PG 대사는 01:30 에 PG 와 우리 기록을 맞춘 결과다. 경보 BillingRecheckExhausted, BillingPgReconMismatch 와 같은 값이다.",
       "gridPos": {
-        "x": 12,
-        "y": 8,
+        "x": 0,
+        "y": 0,
         "w": 12,
         "h": 8
       },
@@ -367,10 +208,219 @@
     },
     {
       "type": "timeseries",
+      "title": "결제 승인 결과 (분당)",
+      "description": "PG 승인 요청의 결과다. not_sent 는 PG 에 보내지 못한 것, unknown 은 보냈지만 결과를 모르는 것이다. 둘은 재조회가 결과를 채운다.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (result) (rate(billing_payment_confirm_total[$__rate_interval])) * 60",
+          "legendFormat": "{{result}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "결제 재조회 결과 (분당)",
+      "description": "승인 결과를 모르는 결제를 PG 에 다시 물은 결과다. error 가 이어지면 PG 조회가 실패하고 있다.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (result) (rate(billing_payment_recheck_total[$__rate_interval])) * 60",
+          "legendFormat": "{{result}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 2
+    },
+    {
+      "type": "timeseries",
+      "title": "웹훅 처리 결과 (분당)",
+      "description": "PG 가 보낸 결제 웹훅을 처리한 결과다.",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (result) (rate(billing_payment_webhook_total[$__rate_interval])) * 60",
+          "legendFormat": "{{result}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 3
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "충전 뒤 재예약을 못 한 건수 (1시간 증가)",
+      "description": "점주가 충전한 뒤 그날 예산을 다시 잡지 못한 건수다. 0 이 정상이다. failed 는 실패해 다시 시도하는 건, error 는 처리하다 예외가 난 건이다. expired 는 그날 안에 못 잡아 닫은 건이라, 점주가 충전했어도 그날 광고가 다시 켜지지 않았다. 잔액은 다음 날 00:00 예약이 쓴다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (result) (increase(billing_recharge_reservation_total{result!=\"done\"}[1h]))",
+          "legendFormat": "{{result}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
       "title": "노출 차감 (분당)",
       "description": "노출을 예산에서 차감하는 쪽의 이상 신호다. 묶음 실패와 하나씩 다시 하기(fallback), 차감 되돌리기 결과를 그린다.",
       "gridPos": {
-        "x": 0,
+        "x": 12,
         "y": 16,
         "w": 12,
         "h": 8
