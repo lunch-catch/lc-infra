@@ -208,19 +208,19 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 
 | 파일 | 폴더 | 화면 | 무엇을 보나 |
 |---|---|---|---|
-| `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 사용자 요청(로드밸런서)의 요청 수, 성공 비율, 서버 응답 p99, 목표 안 비율이 가장 낮은 API 카드, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다). Grafana 의 홈 대시보드다 |
-| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 요청 수, 성공 비율, 목표 안 응답 비율, API(대상 그룹)마다의 성공 비율과 목표 안 응답 비율, 5xx 비율과 경보 문턱 |
-| `service/api.json` | 2. 서비스 | 2. API | ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수(대상 그룹 app), `기준을 넘은 그래프: API마다 응답 시간 p99`, 서버 측에서 잰 엔드포인트별 요청률, 5xx 비율, 처리 시간 p99, 성공과 실패의 처리 시간 |
-| `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 배치의 기준 초과와 밀린 양, 배치 마지막 성공과 그 기준 대비 |
-| `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실, 정산 청크, 캐시 장애로 건너뛴 규칙, 서빙 로그, 경고 로그 |
+| `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 선택한 기간에 울린 경보, 로드밸런서가 받은 요청 수, 요청 성공 비율, API 응답 시간 p99, 목표 시간을 가장 못 지킨 API 카드, 도메인 업무 결과, 뒤에서 처리하는 일과 외부 연동, 서버와 DB, 캐시의 여유(누르면 그 영역의 대시보드로 넘어간다). Grafana 의 홈 대시보드다 |
+| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 요청 수, 성공 비율, 목표 시간 안에 응답한 비율, API(대상 그룹)마다의 두 비율, 5xx 응답 비율과 경보 기준 |
+| `service/api.json` | 2. 서비스 | 2. API | ALB 가 잰 API별 요청 수, 5xx, 응답 시간 p99, `기준을 넘은 API별 응답 시간 p99`, ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수(대상 그룹 app), 서버 측에서 잰 엔드포인트별 요청 수, 5xx 비율, 처리 시간 p99, 요청 결과별 처리 시간 |
+| `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 작업의 기준 초과와 대기 시간, 워커별 대기열 사용률, 예약 작업의 실패 로그와 마지막 성공(기준 대비), 실행 시간 |
+| `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실률, serve 기록 읽기와 쓰기 실패, 정산하지 못하고 남은 노출 수, 피드 요청당 카드 수, 노출이 과금된 비율, 노출 저장과 정산, 피드 후보에서 빠진 캠페인 수, 캐시 장애로 피드 규칙을 건너뛴 횟수, 피드 캐시 히트율, 서빙 로그 유실률, 경고와 오류 로그 |
 | `domain/billing.json` | 3. 도메인 | 2. 정산 | 결제 승인, 재조회, 웹훅, PG 대사, 노출 차감 |
 | `domain/analytics.json` | 3. 도메인 | 3. 분석 | 일 집계, 정합성, 퍼널 이벤트 |
-| `runtime/app-jvm.json` | 4. 런타임 | 애플리케이션 서버 자원 | 스레드(톰캣 스레드와 모든 스레드), HikariCP, JVM(CPU 사용률, Heap, 힙 밖 메모리, GC, 열린 파일). 서버 종류(`job`)를 고른다 |
-| `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 연결 수, 쿼리, 느린 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간, RDS CPU 와 읽기, 쓰기 지연 |
-| `dependency/in-memory-db.json` | 5. 의존 시스템 | 2. 인메모리 DB | Valkey(ElastiCache)의 메모리, 메모리가 차서 거절한 쓰기, 엔진 CPU, 적중률, 연결 수, 명령 수와 지연 |
+| `runtime/app-jvm.json` | 4. 런타임 | 애플리케이션 서버 자원 | 첫 행에 톰캣 스레드와 기다리는 요청, DB 커넥션 풀, CPU, GC 뒤에 남은 힙, GC 멈춤. 아래에 커넥션 얻기와 트랜잭션 시간, 힙과 힙 밖 메모리, 열린 파일, 모든 스레드. 서버 종류(`job`)를 고른다 |
+| `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 CPU, 연결 수, 느린 쿼리, 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간 |
+| `dependency/in-memory-db.json` | 5. 의존 시스템 | 2. 인메모리 DB | Valkey(ElastiCache)의 명령 지연, 엔진 CPU, 메모리, 메모리가 차서 거절한 쓰기, 명령 수, 연결 수. 캐시 히트율은 그 캐시를 쓰는 도메인 대시보드가 갖는다 |
 | `dependency/external.json` | 5. 의존 시스템 | 3. 외부 연동 | 외부 HTTP 호출과 AWS SDK 호출의 호출 수, 실패율, p99 |
-| `infra/hosts.json` | 6. 인프라 | 1. 호스트 | CPU 잉여 크레딧, 기계 전체의 CPU, 메모리, 디스크, 컨테이너마다의 CPU 와 메모리, 컨테이너 재기동 |
-| `infra/monitoring.json` | 6. 인프라 | 2. 모니터링 상태 | API 서버와 배치 서버의 지표 수집 시간과 수집이 빠진 칸, 모니터링 구성 요소(Prometheus, Alertmanager, Loki, Alloy, 익스포터)가 살아 있는지, 규칙 평가 실패 |
+| `infra/hosts.json` | 6. 인프라 | 1. 호스트 | 기계마다 CPU, 메모리, 코어당 부하, 디스크, 빌려 쓴 CPU 크레딧, 컨테이너별 CPU 와 메모리, 컨테이너 재시작 |
+| `infra/monitoring.json` | 6. 인프라 | 2. 모니터링 상태 | API 서버와 배치 서버의 지표 수집 시간과 수집 실패 횟수, 모니터링 구성 요소(Prometheus, Alertmanager, Loki, Alloy, 익스포터)의 수집 상태, 규칙 평가 실패 |
 | `test/loadtest.json` | 7. 테스트 | 부하 시험 | k6 가 보낸 것과 목표 부하를 다 보냈는지 |
 
 **모든 대시보드에 배포 주석을 건다.** 앱과 배치 프로세스가 뜬 시각에 세로 선을 긋고, 앱 지표의 `version` 꼬리표(배포가 넘기는 `APP_VERSION`)를 적는다. 배포 직후 지표가 바뀌었는지 그 선과 견준다. `version` 꼬리표는 lc-backend 가 지표에 다는 것이라(`management.metrics.tags.version`), 그 설정이 든 이미지부터 버전이 찍힌다. 그 전 이미지는 기동 시각만 찍히고 버전이 빈다.
@@ -230,10 +230,10 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 5xx 비율의 1시간 전의 2배, 배치 서버 2대, GC 뒤에 남은 힙 70%, Valkey 메모리 상한의 70%, 노출과 서빙 로그 유실률 1%, 분석의 밀린 날짜 3일,
 기계 메모리 90%, MySQL 연결 상한의 90%, RDS 여유 메모리 64MiB, RDS 남은 저장 공간 2GiB 다.
 경보가 0 보다 크면 울리는 값(OOM 거절, 커넥션 시간 제한, 실행 실패 같은 것)은 선을 긋지 않고 0 이 정상이라고 패널 설명에 적는다.
-**API 의 응답 시간은 ALB 가 잰 값으로 판정한다.** 앱이 잰 시간은 톰캣 대기열에서 기다린 시간이 빠져 서버가 밀릴수록 짧게 나온다. 그래서 SLI, 경보, 기준을 넘은 그래프는 ALB 값만 쓰고, 기준을 넘은 API 는 트레이스로 원인을 본다. ALB 는 경로로 가르지 못해 API 마다 대상 그룹을 두고, 대상 그룹이 없는 엔드포인트를 좁혀 볼 때만 앱 값을 쓴다. 그런 패널은 제목에 `(서버 측)` 을 붙이고, 판정에 쓰지 않는다는 것과 빠지는 구간을 설명에 적는다. 기준선은 긋지 않는다.
+**API 의 응답 시간은 ALB 가 잰 값으로 판정한다.** 앱이 잰 시간은 톰캣 대기열에서 기다린 시간이 빠져 서버가 밀릴수록 짧게 나온다. 그래서 SLI, 경보, 기준을 넘은 패널는 ALB 값만 쓰고, 기준을 넘은 API 는 트레이스로 원인을 본다. ALB 는 경로로 가르지 못해 API 마다 대상 그룹을 두고, 대상 그룹이 없는 엔드포인트를 좁혀 볼 때만 앱 값을 쓴다. 그런 패널은 제목에 `(서버 측)` 을 붙이고, 판정에 쓰지 않는다는 것과 빠지는 구간을 설명에 적는다. 기준선은 긋지 않는다.
 **ALB 지표는 로드밸런서 전체 시계열과 대상 그룹 시계열이 같은 이름으로 들어온다.** 로드밸런서 전체 값은 `target_group=""` 로 골라 읽는다.
 
-배치 작업은 작업마다 BatchNotRun 기준이 달라(300초, 1800초, 90000초, 180000초) 선 하나를 긋지 않는다. 기준은 `prometheus/thresholds.yml` 의 `batch_job_not_run_threshold_seconds` 가 작업마다 갖고, 경보와 백그라운드 작업 대시보드의 기준 대비 패널(100% 선)이 같은 값을 읽는다.
+배치 작업은 작업마다 BatchNotRun 기준이 달라(300초, 1800초, 90000초, 180000초) 선 하나를 긋지 않는다. 기준은 `prometheus/thresholds.yml` 의 `batch_job_not_run_threshold_seconds` 가 작업마다 갖고, 경보와 백그라운드 작업 대시보드의 예약 작업 표(기준 대비 열)가 같은 값을 읽는다.
 알람이 울리기 전에 어디쯤 와 있는지 화면에서 먼저 보라고 맞춰 둔 것이다.
 
 **API 목표를 더할 때.** API 목표는 lc-backend 의 Spring 설정(`lunchcatch.observability.targets.api`)에 적는다. 목표가 있는 API 는 ALB 가 그 API 만의 값을 재도록 대상 그룹을 하나씩 둔다. ALB 지표는 경로로 나뉘지 않아서다. 목표를 더하거나 바꾸면 이 저장소의 아래를 함께 고친다. 빠뜨리면 그 목표는 판정에 쓰이지 않는다.
@@ -243,8 +243,8 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `modules/edge/alb.tf` 의 `api_target_groups` | 대상 그룹 이름, 메서드, 경로, 규칙 순서 한 줄 |
 | `observability/cloudwatch/config.yml` 의 대상 그룹 `TargetResponseTime` | 그 목표의 `PR(:목표 초)` 가 없으면 더한다 |
 | `observability/prometheus/rules.yml` 의 `ApiLatencyHigh` | 그 대상 그룹을 목표 값의 PR 줄에 넣는다. 규칙 시험도 고친다 |
-| `observability/grafana/dashboards/service/api.json` 의 기준을 넘은 그래프, `service/sli.json` 과 `overview/overview.json` 의 목표 안 응답 비율 | 그 API 의 목표 값으로 판정하는 줄 |
-| `observability/cloudwatch/config.yml` 의 대상 그룹 `RequestCount`, `HTTPCode_Target_5XX_Count` 와 `service/sli.json` 의 성공 비율(API별) | 대상 그룹 이름의 목록 |
+| `observability/grafana/dashboards/service/api.json` 의 기준을 넘은 패널, `service/sli.json` 과 `overview/overview.json` 의 목표 안 응답 비율 | 그 API 의 목표 값으로 판정하는 줄 |
+| `observability/cloudwatch/config.yml` 의 대상 그룹 `RequestCount`, `HTTPCode_Target_5XX_Count`, `service/sli.json` 의 성공 비율(API별), `service/api.json` 의 API별 요청 수와 5xx 와 응답 시간 p99 | 대상 그룹 이름의 목록 |
 | `observability/alloy/tracing.alloy` | 기준을 넘은 요청의 트레이스를 고르는 값 |
 
 앞의 셋은 `scripts/check-api-targets.py` 가 lc-backend develop 의 Spring 설정과 견준다. PR 과 매일 09:00 에 `API 목표 검사` 워크플로가 돌고, 어긋나면 실패한다. 부하 시험은 대상 그룹의 API 를 떠 있는 ALB 의 리스너 규칙에서 읽어 따로 고칠 것이 없다.
@@ -254,7 +254,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | 비는 까닭 | 패널이 보이는 것 | 예 |
 |---|---|---|
 | 일이 없었다 | 0. 그 지표를 내는 앱 수집 대상이 모두 정상일 때만 보여, 한 대라도 끊기면 여전히 No data 다. 호출이 있다가 멎은 구간(카운터는 있고 증가량이 0)의 실패율과 p99 도 0 이다 | 외부 HTTP 와 AWS SDK 호출, 개요의 외부 연동 카드, 버린 반복 |
-| 넘은 것이나 요청이 없었다 | 안내 문구(`기준을 넘은 것 없음`, `요청 없음`, `정상 응답 없음`, `판정한 노출 없음`, `부하 시험 중이 아님`). | 기준을 넘은 그래프, 5xx 와 SLI 비율, 과금된 비율, 부하 시험 패널 |
+| 넘은 것이나 요청이 없었다 | 안내 문구(`기준을 넘은 것 없음`, `요청 없음`, `정상 응답 없음`, `판정한 노출 없음`, `피드 요청 없음`, `부하 시험 중이 아님`). | 기준을 넘은 패널, 5xx 와 SLI 비율, 유실률과 과금된 비율, 피드 요청당 카드 수, 피드 캐시 히트율, 부하 시험 패널 |
 | 이 환경에 없다 | `CloudWatch 지표 없음 (로컬에는 없다)` | ALB, RDS, ElastiCache, EC2 잉여 크레딧 |
 | 오래 걸리는 일 | `일 집계가 돈 뒤에 나온다` | 분석의 정합성 위반, 집계 단계별 시간 |
 

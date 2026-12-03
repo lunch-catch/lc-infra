@@ -1,7 +1,7 @@
 {
   "uid": "lc-background",
   "title": "3. 백그라운드 작업",
-  "description": "아웃박스 릴레이, 비동기 워커, cron 배치가 밀리지 않고 제때 도는지 본다. 모든 도메인이 쓰는 공통 지표만 그리고, 도메인만의 값은 그 도메인 대시보드에 있다. 기준을 넘은 그래프의 점을 누르면 그 구간의 트레이스가 열리고, 위쪽의 Profiling 링크에서 그 작업의 코드를 본다",
+  "description": "아웃박스 릴레이, 비동기 워커, cron 배치가 밀리지 않고 제때 도는지 본다. 모든 도메인이 쓰는 공통 지표만 그리고, 도메인만의 값은 그 도메인 대시보드에 있다. 기준을 넘은 패널의 점을 누르면 그 구간의 트레이스가 열리고, 위쪽의 Profiling 링크에서 그 작업의 코드를 본다",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -177,27 +177,27 @@
       "collapsed": false,
       "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 0,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 0
       },
       "id": 1
     },
     {
       "id": 113,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: 릴레이마다 발행 지연 p99",
-      "description": "기준을 넘은 동안의 발행 지연 p99 를 릴레이마다 그린다. 발행 지연은 건이 생긴 뒤 발행하기까지의 시간이다. 기준은 기본 5초이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 릴레이 작업의 실행 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "title": "기준을 넘은 릴레이별 발행 지연 p99",
+      "description": "건이 생긴 뒤 발행할 때까지 걸린 시간이 기준(기본 5초)을 넘은 순간만 그린다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
+        "w": 8,
+        "h": 8,
         "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 8
+        "y": 1
       },
       "targets": [
         {
@@ -266,17 +266,17 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "릴레이마다 지금 발행할 수 있는 건의 가장 오래 기다린 시간",
-      "description": "지금 발행할 수 있는 미발행 가운데 가장 오래 기다린 건의 대기 시간을 그린다. 재시도를 기다리는 건과 포기한 건은 넣지 않는다. 릴레이가 멈추거나 못 따라가면 계속 자란다. 빨간 점선은 그 릴레이의 기준(기본 5초)이고 10분 넘게 넘으면 RelayWaitHigh 경보가 울린다",
+      "title": "릴레이별 가장 오래된 미발행 건의 대기 시간",
+      "description": "지금 발행할 수 있는 건 가운데 가장 오래 기다린 시간이다. 계속 늘면 릴레이가 멈췄거나 느리다. 붉은 점선은 릴레이별 기준이다. 경보: RelayWaitHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 8
+        "w": 8,
+        "h": 8,
+        "x": 8,
+        "y": 1
       },
       "targets": [
         {
@@ -362,78 +362,19 @@
       }
     },
     {
-      "id": 9,
-      "type": "timeseries",
-      "title": "릴레이마다 미발행 건수",
-      "description": "릴레이마다 미발행 건수를 그린다. 1초마다 묶어 넘기는 릴레이는 정상으로 돌아도 쌓여 판정하지 않는다. 밀렸는지는 가장 오래 기다린 시간으로 본다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (relay) (outbox_relay_backlog)",
-          "legendFormat": "{{relay}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "pointSize": 4,
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
       "id": 114,
       "type": "timeseries",
-      "title": "릴레이마다 포기한 건수",
-      "description": "상한만큼 실패해 발행을 포기한 건수를 그린다. 0 이 정상이고, 0 보다 크면 RelayAbandoned 경보가 울린다",
+      "title": "릴레이별 발행을 포기한 건수",
+      "description": "여러 번 실패해 발행을 포기한 건수다. 0 이 정상이다. 경보: RelayAbandoned",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 9,
-        "w": 12,
-        "h": 8
+        "w": 8,
+        "h": 8,
+        "x": 16,
+        "y": 1
       },
       "targets": [
         {
@@ -480,9 +421,68 @@
       }
     },
     {
+      "id": 9,
       "type": "timeseries",
-      "title": "릴레이마다 초당 발행 수",
-      "description": "릴레이마다 초당 발행한 건수다. 미발행이 쌓일 때 발행이 멈췄는지 느려졌는지 가른다",
+      "title": "릴레이별 미발행 건수",
+      "description": "아직 발행하지 않은 건수다. 정상일 때도 쌓이므로 밀렸는지는 대기 시간으로 본다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (relay) (outbox_relay_backlog)",
+          "legendFormat": "{{relay}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "pointSize": 4,
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "릴레이별 발행 건수 (초당)",
+      "description": "초당 발행한 건수다. 미발행이 쌓일 때 발행이 멈췄는지 느려졌는지 가른다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -514,10 +514,10 @@
         }
       ],
       "gridPos": {
-        "x": 0,
-        "y": 17,
         "w": 12,
-        "h": 8
+        "h": 8,
+        "x": 12,
+        "y": 9
       },
       "id": 2
     },
@@ -527,27 +527,27 @@
       "collapsed": false,
       "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 25,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 17
       },
       "id": 3
     },
     {
       "id": 10,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: 워커마다 가장 오래 기다린 작업의 대기 시간",
-      "description": "기준을 넘은 동안의 가장 오래 기다린 작업의 대기 시간을 워커마다 그린다. 기준은 기본 5초이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 워커 스레드의 SQL 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
+      "title": "기준을 넘은 워커별 작업 대기 시간",
+      "description": "가장 오래 기다린 작업의 대기 시간이 기준(기본 5초)을 넘은 순간만 그린다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
+        "w": 8,
+        "h": 8,
         "x": 0,
-        "y": 26,
-        "w": 12,
-        "h": 8
+        "y": 18
       },
       "targets": [
         {
@@ -616,139 +616,58 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "워커마다 대기열 길이",
-      "description": "워커마다 대기열 길이를 그린다. 대기 시간이 올랐을 때 밀린 양도 함께 늘었는지 본다",
+      "title": "워커별 작업 대기 시간 (기준 대비)",
+      "description": "가장 오래 기다린 작업의 대기 시간을 워커별 기준으로 나눈 비율이다. 100% 를 넘으면 처리가 밀린 것이다. 200% 위는 잘리고 실제 시간은 왼쪽에서 본다. 경보: WorkerWaitHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 26,
-        "w": 12,
-        "h": 8
+        "w": 8,
+        "h": 8,
+        "x": 8,
+        "y": 18
       },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (worker, instance, instance_id) (async_worker_queue_size)",
-          "legendFormat": "{{worker}} {{instance}} {{instance_id}}"
-        }
-      ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "min": 0,
+          "unit": "percentunit",
           "custom": {
-            "drawStyle": "lines",
-            "pointSize": 4,
             "lineWidth": 1,
             "fillOpacity": 0,
-            "spanNulls": false
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
           },
+          "min": 0,
+          "max": 2,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "transparent",
                 "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
               }
             ]
           }
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "cron 배치",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 24,
-        "h": 1
-      },
-      "id": 4
-    },
-    {
-      "id": 134,
-      "type": "timeseries",
-      "title": "기준을 넘은 그래프: cron 작업마다 시작 뒤 지난 시간",
-      "description": "마감을 넘겨 도는 동안의 시작 뒤 지난 시간을 cron 작업마다 그린다. 끝나지 않고 멈춘 작업을 끝나기 전에 잡는다. 마감은 기본 10분이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 작업의 실행 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 35,
-        "w": 12,
-        "h": 9
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(max by (scheduler) ((timestamp(batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) - batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"} > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")",
-          "legendFormat": "{{scheduler}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false,
-            "showPoints": "auto"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          },
-          "noValue": "기준을 넘은 것 없음"
-        },
         "overrides": [
           {
             "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
+              "id": "byName",
+              "options": "coupon.sold-out-notification"
             },
             "properties": [
               {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "이 작업의 실행 트레이스 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch-batch%5C%22%20%26%26%20nestedSetParent%20%3D%20-1%20%26%26%20name%20%3D%20%5C%22${__field.labels.job_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
-                    "targetBlank": true
-                  }
-                ]
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
               }
             ]
           }
@@ -757,75 +676,19 @@
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 135,
-      "type": "timeseries",
-      "title": "기준을 넘은 그래프: cron 작업마다 실행 한 번에 걸린 시간",
-      "description": "마감보다 오래 걸린 cron 실행의 걸린 시간을 그린다. 실행이 끝난 뒤 2분 남짓 남았다가 사라진다. 마감은 기본 10분이고 이름별 값은 lc-backend 앱 설정의 lunchcatch.observability.targets 에 있다. 선의 점을 누르면 그 작업의 실행 트레이스 목록이 열린다\n\n트레이스 화면에서 노란색으로 표시된 스팬은 임계 경로다(필터의 Critical path 를 누르면 표시된다)\n- 실행이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 실행 전체가 그만큼 빨라진다\n- 막대 안의 가는 선이 그 스팬 가운데 임계 경로에 든 구간이다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 프로파일링(Pyroscope)이 남긴 Call Tree 로 본다",
-      "gridPos": {
-        "x": 12,
-        "y": 35,
-        "w": 12,
-        "h": 9
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "drawStyle": "lines",
-            "spanNulls": false,
-            "showPoints": "auto"
-          },
-          "noValue": "기준을 넘은 것 없음"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "이 작업의 실행 트레이스 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch-batch%5C%22%20%26%26%20nestedSetParent%20%3D%20-1%20%26%26%20name%20%3D%20%5C%22${__field.labels.job_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace((max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_duration_seconds_count{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")",
-          "legendFormat": "{{scheduler}}",
+          "expr": "max by (worker) (async_worker_oldest_age_seconds) / on (worker) (max by (worker) (label_replace(overrun_threshold_seconds{kind=\"worker\", name!=\"default\"}, \"worker\", \"$1\", \"name\", \"(.+)\")) or max by (worker) (async_worker_oldest_age_seconds) * 0 + scalar(max(overrun_threshold_seconds{kind=\"worker\", name=\"default\"})))",
+          "legendFormat": "{{worker}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -834,30 +697,30 @@
       ]
     },
     {
+      "id": 12,
       "type": "timeseries",
-      "title": "마지막 성공 이후 경과",
-      "description": "작업마다 마지막으로 성공한 뒤 지난 시간이다. 배치는 실패가 아니라 조용히 멈추는 것이 문제라 이 값으로 본다. 경보 BatchNotRun 의 기준이 작업마다 달라(재조회, 재예약, 발행은 300초, 생존 신호, 이어받기, 쿠폰 만료, 예산 갱신은 1800초, 00:00 묶음 같은 하루 작업은 90000초, 이벤트 로그 정리는 180000초) 한 선을 긋지 않는다. 작업마다 자기 기준과 견준 값은 옆의 기준 대비 패널에서 본다",
-      "gridPos": {
-        "x": 0,
-        "y": 44,
-        "w": 12,
-        "h": 8
-      },
+      "title": "워커별 대기열 사용률",
+      "description": "대기열이 용량에 견줘 찬 비율이다. 100% 면 새로 들어온 작업을 버린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "gridPos": {
+        "w": 8,
+        "h": 8,
+        "x": 16,
+        "y": 18
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "percentunit",
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
+            "fillOpacity": 0,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
@@ -875,48 +738,146 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "time() - batch_job_last_success_timestamp_seconds",
-          "legendFormat": "{{scheduler}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (worker, instance, instance_id) (async_worker_queue_size / async_worker_queue_capacity)",
+          "legendFormat": "{{worker}} {{instance}} {{instance_id}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "예약 작업",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 4
+    },
+    {
+      "id": 134,
+      "type": "timeseries",
+      "title": "기준을 넘은 cron 작업별 실행 시간",
+      "description": "실행 시간이 기준(기본 10분)을 넘은 작업만 그린다. 끝나지 않은 작업은 시작 뒤 지난 시간을 그린다. 선의 점을 누르면 느린 실행의 트레이스가 열린다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 27
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(max by (scheduler) ((timestamp(batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) - batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"} > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")",
+          "legendFormat": "실행 중 {{scheduler}}"
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace((max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_duration_seconds_count{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")",
+          "legendFormat": "끝남 {{scheduler}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           }
         }
       ],
-      "id": 5
-    },
-    {
-      "type": "timeseries",
-      "title": "마지막 성공 이후 경과 (기준 대비)",
-      "description": "작업마다 마지막 성공 뒤 지난 시간을 그 작업의 BatchNotRun 기준으로 나눈 비율이다. 붉은 선 100% 를 넘은 작업은 5분 넘게 이어지면 BatchNotRun 이 울린다. 기준은 lc-infra 의 기준 규칙(observability/prometheus/thresholds.yml 의 batch_job_not_run_threshold_seconds)에서 읽고, 경보도 같은 값을 쓴다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "s",
           "min": 0,
           "custom": {
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto"
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "transparent",
                 "value": null
-              },
+              }
+            ]
+          },
+          "noValue": "기준을 넘은 것 없음"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
               {
-                "color": "red",
-                "value": 1
+                "id": "links",
+                "value": [
+                  {
+                    "title": "이 작업의 실행 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch-batch%5C%22%20%26%26%20nestedSetParent%20%3D%20-1%20%26%26%20name%20%3D%20%5C%22${__field.labels.job_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "이 작업의 실행 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch-batch%5C%22%20%26%26%20nestedSetParent%20%3D%20-1%20%26%26%20name%20%3D%20%5C%22${__field.labels.job_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
+                    "targetBlank": true
+                  }
+                ]
               }
             ]
           }
-        },
-        "overrides": []
+        ]
       },
       "options": {
         "legend": {
@@ -926,67 +887,227 @@
         "tooltip": {
           "mode": "multi"
         }
+      }
+    },
+    {
+      "type": "logs",
+      "title": "예약 작업의 실패와 이어받기 로그",
+      "description": "실패로 끝난 작업과 사유, 멈춘 서버의 작업을 다른 서버가 이어받은 기록이다. 최근 24시간을 보인다. 기간을 직접 정하면 그 기간을 보인다",
+      "id": 7,
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 27
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "(time() - batch_job_last_success_timestamp_seconds{job=\"batch\"}) / on (scheduler) group_left() batch_job_not_run_threshold_seconds",
-          "legendFormat": "{{scheduler}} {{instance}} {{instance_id}}",
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|BATCH_JOB_TAKEN_OVER|SCHEDULER_FAILED)\" | json | line_format \"{{.message}}\""
         }
       ],
-      "gridPos": {
-        "x": 12,
-        "y": 44,
-        "w": 12,
-        "h": 8
-      },
-      "id": 6
+      "timeFrom": "24h"
     },
     {
-      "type": "timeseries",
-      "title": "예약 작업마다 실패한 실행 수 (1시간)",
-      "description": "예약 작업마다 최근 1시간에 실패로 끝난 실행 수다. 0 이 정상이다. 같은 줄의 다른 패널과 달리 cron 만이 아니라 fixedDelay 로 도는 작업(발행, 재조회, 재예약, 생존 신호, 이어받기)도 센다. 이 작업들은 곧 다시 돌아 마지막 성공 시각만으로는 한 번의 실패가 남지 않는다",
+      "type": "table",
+      "id": 6,
+      "title": "예약 작업별 마지막 성공과 실행 시간",
+      "description": "마지막 성공 뒤 지난 시간이 작업별 기준의 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치와 00:00 묶음은 실패해도 성공으로 남으니 실패는 위의 로그로 본다. 경보: BatchNotRun",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
+      "gridPos": {
+        "w": 24,
+        "h": 21,
+        "x": 0,
+        "y": 35
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (scheduler) (increase(batch_job_duration_seconds_count{job=\"batch\", outcome=\"failure\"}[1h]))",
-          "legendFormat": "{{scheduler}}",
+          "expr": "max by (scheduler, server) (label_replace(topk by (scheduler) (1, (time() - batch_job_last_success_timestamp_seconds{job=\"batch\"}) / on (scheduler) group_left() batch_job_not_run_threshold_seconds), \"server\", \"batch 서버 $1\", \"instance_id\", \"i-.*(.{4})\"))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (scheduler) (time() - batch_job_last_success_timestamp_seconds{job=\"batch\"})",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "max by (scheduler) (max_over_time(batch_job_duration_seconds_max{job=\"batch\"}[24h]))",
+          "format": "table",
+          "instant": true,
+          "range": false,
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           }
         }
       ],
-      "gridPos": {
-        "x": 0,
-        "y": 52,
-        "w": 12,
-        "h": 8
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "scheduler",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true
+            },
+            "indexByName": {
+              "scheduler": 0,
+              "Value #B": 1,
+              "Value #A": 2,
+              "server": 3,
+              "Value #C": 4
+            },
+            "renameByName": {
+              "scheduler": "작업",
+              "Value #B": "마지막 성공 뒤 지난 시간",
+              "Value #A": "기준 대비",
+              "server": "가장 늦은 서버",
+              "Value #C": "가장 긴 실행 (24시간)"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "기준 대비",
+            "desc": true
+          }
+        ]
       },
-      "id": 7
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "작업"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 480
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "마지막 성공 뒤 지난 시간"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "기준 대비"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "가장 긴 실행 (24시간)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

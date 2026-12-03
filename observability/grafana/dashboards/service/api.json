@@ -1,7 +1,7 @@
 {
   "uid": "lc-api",
   "title": "2. API",
-  "description": "API 의 요청률, 오류, 처리 시간(RED)을 API별로 본다. '기준을 넘은 그래프: API마다 응답 시간 p99' 의 그래프에서 튄 곳을 드래그해 좁히고 선의 점을 눌러 그 구간의 트레이스를 연다. 트레이스에서 오래 걸린 단계를 찾은 뒤 위쪽의 Profiling 링크에서 그 코드가 시간을 쓴 곳을 본다. Wall Time 에서 크고 CPU Time 에서도 크면 연산이, 작으면 대기가 오래 걸린 것이다. 맨 위는 앱 앞의 로드밸런서(ALB)가 잰 오류와 응답 시간이다. 사용자 -> ALB -> 앱으로 요청이 지나는 순서대로 위에서 아래로 둔다",
+  "description": "API 의 요청 수, 오류, 응답 시간(RED)을 API별로 본다. 첫 줄에서 평소와 다른 API 를 찾는다. '기준을 넘은 API별 응답 시간 p99' 에서 튄 곳을 드래그해 좁히고 선의 점을 눌러 그 구간의 트레이스를 연다. 트레이스에서 오래 걸린 단계를 찾은 뒤 위쪽의 Profiling 링크에서 그 코드가 시간을 쓴 곳을 본다. Wall Time 에서 크고 CPU Time 에서도 크면 연산이, 작으면 대기가 오래 걸린 것이다. 맨 위는 앱 앞의 로드밸런서(ALB)가 잰 오류와 응답 시간이다. 사용자 -> ALB -> 앱으로 요청이 지나는 순서대로 위에서 아래로 둔다",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -173,7 +173,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "로드밸런서 (ALB, CloudWatch)",
+      "title": "로드밸런서(ALB)가 잰 값",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -185,10 +185,10 @@
       "id": 11
     },
     {
-      "id": 1,
+      "id": 15,
       "type": "timeseries",
-      "title": "기준을 넘은 그래프: API마다 응답 시간 p99",
-      "description": "ALB 가 잰 API(대상 그룹)마다의 p99 가 목표를 넘은 순간만 그린다. 목표는 피드, 위시리스트, 스와이프 300ms, 노출 500ms, 쿠폰 1초, 나머지 API 500ms 다. 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. CloudWatch 를 거쳐 2~3분 늦다\n\n트레이스 화면의 노란 스팬은 임계 경로다(필터의 Critical path 를 누르면 보인다)\n- 요청이 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 하나가 빨라지면 요청 전체가 그만큼 빨라진다\n- 스팬이 없는 빈 구간은 계측하지 않은 우리 코드와 Valkey 명령의 시간이다. 진단 회차의 Call Tree 로 본다\n- 트레이스는 앱 안의 시간이라 톰캣 대기열의 대기가 없다. ALB 선이 높은데 느린 트레이스가 적으면 앱 밖에서 기다린 것이다",
+      "title": "API별 요청 수 (분당)",
+      "description": "로드밸런서가 API 서버로 넘긴 요청 수다. 나머지 API 는 응답 시간 목표가 없는 API 를 묶은 값이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -196,8 +196,200 @@
       "gridPos": {
         "x": 0,
         "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (api) (label_replace(avg_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "API별 5xx 응답 수 (분당)",
+      "description": "API 서버가 5xx 로 답한 수다. 0 이 정상이다. 로드밸런서가 직접 낸 5xx 는 아래 패널이 센다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or 0 * sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))) / sum by (api) (label_replace(count_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "API별 응답 시간 p99",
+      "description": "로드밸런서가 잰 API별 응답 시간 p99 다. 평소 값과 오르는 추세를 본다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "기준을 넘은 API별 응답 시간 p99",
+      "description": "API별 목표 시간을 넘은 순간만 그린다. 목표는 피드, 위시리스트, 스와이프 300ms, 노출 500ms, 쿠폰 1초, 나머지 500ms 다. 선의 점을 누르면 느린 요청의 트레이스가 열린다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
         "w": 24,
-        "h": 12
+        "h": 10
       },
       "targets": [
         {
@@ -281,12 +473,12 @@
     },
     {
       "type": "timeseries",
-      "title": "ALB 가 직접 낸 5xx (분당)",
-      "description": "ALB 가 직접 낸 5xx(HTTPCode_ELB_5XX)의 분당 건수다. API 서버가 낸 5xx 는 들지 않는다",
+      "title": "ALB 가 직접 낸 5xx 응답 수 (분당)",
+      "description": "API 서버가 아니라 로드밸런서가 낸 5xx 다. 502 는 API 서버와 연결하지 못했거나 응답이 끊긴 것이다",
       "gridPos": {
         "x": 0,
-        "y": 13,
-        "w": 8,
+        "y": 19,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -320,7 +512,7 @@
         {
           "refId": "A",
           "expr": "aws_applicationelb_httpcode_elb_5_xx_count_sum",
-          "legendFormat": "5xx 전체",
+          "legendFormat": "전체",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -329,7 +521,7 @@
         {
           "refId": "B",
           "expr": "aws_applicationelb_httpcode_elb_502_count_sum",
-          "legendFormat": "502",
+          "legendFormat": "그중 502",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -341,7 +533,7 @@
     {
       "type": "timeseries",
       "title": "API 서버 수 (ALB 헬스체크)",
-      "description": "ALB 헬스체크로 본 API 서버 수다(대상 그룹 app). 정상은 요청을 받는 서버, 비정상은 등록됐지만 헬스체크에 실패해 요청을 받지 않는 서버다. 정상이 0 이 되면 CloudWatch 경보 healthy_host_count 가 울린다",
+      "description": "정상은 요청을 받는 서버, 비정상은 헬스체크에 실패해 요청을 받지 않는 서버다. 정상이 0 이면 경보가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -389,21 +581,21 @@
         }
       ],
       "gridPos": {
-        "x": 8,
-        "y": 13,
-        "w": 8,
+        "x": 12,
+        "y": 19,
+        "w": 12,
         "h": 8
       },
       "id": 14
     },
     {
       "type": "row",
-      "title": "엔드포인트별 (서버 측)",
+      "title": "API 서버가 잰 값 (톰캣 요청 대기 시간 제외)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 27,
         "w": 24,
         "h": 1
       },
@@ -411,7 +603,7 @@
     },
     {
       "type": "timeseries",
-      "title": "엔드포인트별 요청률 (서버 측)",
+      "title": "엔드포인트별 요청 수 (초당)",
       "description": "엔드포인트별 초당 요청 수다",
       "datasource": {
         "type": "prometheus",
@@ -445,7 +637,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -453,8 +645,8 @@
     },
     {
       "type": "timeseries",
-      "title": "엔드포인트별 5xx 비율 (서버 측)",
-      "description": "엔드포인트별 요청 가운데 5xx 로 끝난 비율이다. 앱에 닿지 못한 실패는 들지 않아 판정에는 쓰지 않는다. 판정은 SLI 대시보드의 ALB 성공 비율이 본다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다",
+      "title": "엔드포인트별 5xx 비율",
+      "description": "엔드포인트별로 5xx 로 끝난 요청의 비율이다. 붉은 점선은 부하 시험 기준 0.1% 다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -508,7 +700,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -516,8 +708,8 @@
     },
     {
       "type": "timeseries",
-      "title": "엔드포인트별 처리 시간 p99 (서버 측)",
-      "description": "엔드포인트별 처리 시간 p99 다. Spring 필터부터 잰 시간이라 톰캣 대기열의 대기가 빠져 ALB 값보다 짧고, 판정과 목표에는 쓰지 않는다. 판정은 맨 위의 기준을 넘은 그래프(ALB)가 본다. 범례는 최댓값 순이다",
+      "title": "엔드포인트별 처리 시간 p99",
+      "description": "API 서버 안에서 걸린 시간의 p99 다. 톰캣에서 기다린 시간이 빠져 로드밸런서가 잰 값보다 짧다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -556,7 +748,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 36,
         "w": 24,
         "h": 8
       },
@@ -564,8 +756,8 @@
     },
     {
       "type": "timeseries",
-      "title": "성공과 실패의 처리 시간 평균과 최대 (서버 측)",
-      "description": "결과(outcome)마다 요청 하나의 평균 처리 시간(실선)과 가장 오래 걸린 처리 시간(점선)이다. 실패는 빨리 끝나기도 해 나눠 본다. Spring 필터부터 잰 시간이라 톰캣 대기열의 대기가 빠져, 판정과 목표에는 쓰지 않는다",
+      "title": "요청 결과별 처리 시간 (평균과 최대)",
+      "description": "성공과 실패를 나눠 본 처리 시간이다. 실선은 평균, 점선은 최대다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -589,6 +781,158 @@
                     6,
                     4
                   ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SUCCESS 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "성공 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SUCCESS 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "성공 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "REDIRECTION 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3xx 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "REDIRECTION 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3xx 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CLIENT_ERROR 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4xx 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CLIENT_ERROR 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "4xx 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SERVER_ERROR 평균"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5xx 평균"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SERVER_ERROR 최대"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5xx 최대"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
                 }
               }
             ]
@@ -626,7 +970,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 44,
         "w": 24,
         "h": 8
       },

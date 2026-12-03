@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -146,26 +146,26 @@
   "panels": [
     {
       "type": "row",
+      "id": 1,
       "title": "지금 상태",
       "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 1
-      },
       "panels": [],
-      "id": 1
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      }
     },
     {
       "type": "stat",
       "title": "API 서버 수",
-      "description": "Prometheus 가 스크랩에 성공한 앱 수. ASG desired 와 다르면 기동 중이거나 죽은 것이다.",
+      "description": "로드밸런서가 요청을 보내는 API 서버 수다. 2대보다 적으면 빨강이다",
       "gridPos": {
-        "x": 0,
-        "y": 1,
         "w": 6,
-        "h": 4
+        "h": 4,
+        "x": 0,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -178,11 +178,16 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
-                "value": null
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 2,
+                "color": "green"
               }
             ]
-          }
+          },
+          "noValue": "지표 없음"
         },
         "overrides": []
       },
@@ -201,7 +206,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(up{job=\"app\"} == 1) or vector(0)",
+          "expr": "min(aws_applicationelb_healthy_host_count_minimum{target_group=~\"targetgroup/[^/]+-app/.+\"}) or ((count(up{job=\"app\"} == 1) or vector(0)) unless on() up{job=\"cloudwatch\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -213,13 +218,13 @@
     },
     {
       "type": "stat",
-      "title": "RDB",
-      "description": "지금 시각의 mysql_up 이다. 1 이면 UP, 0 이면 DOWN 이다. mysqld_exporter 를 수집하지 못하면 지표 없음이다",
+      "title": "RDB 상태",
+      "description": "MySQL 에 접속되면 UP, 안 되면 DOWN 이다",
       "gridPos": {
-        "x": 6,
-        "y": 1,
         "w": 6,
-        "h": 4
+        "h": 4,
+        "x": 6,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -282,13 +287,13 @@
     },
     {
       "type": "stat",
-      "title": "인메모리 DB",
-      "description": "Degradable 등급이다. 0 이어도 서비스는 강등 경로로 돈다.",
+      "title": "인메모리 DB 상태",
+      "description": "Valkey 에 접속되면 UP, 안 되면 DOWN 이다. DOWN 이어도 서비스는 일부 기능을 줄여 돈다",
       "gridPos": {
-        "x": 12,
-        "y": 1,
         "w": 6,
-        "h": 4
+        "h": 4,
+        "x": 12,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -351,13 +356,13 @@
     },
     {
       "type": "stat",
-      "title": "배치 서버 수",
-      "description": "살아 있는 배치 서버 수다. 2대보다 적으면 빨강이다. 한 대만 남은 채 5분이 지나면 경보 BatchDegraded 가, 한 대도 없이 3분이 지나면 경보 BatchAllDown 이 울린다",
+      "title": "batch 서버 수",
+      "description": "살아 있는 batch 서버 수다. 2대보다 적으면 빨강이다. 경보: BatchDegraded, BatchAllDown",
       "gridPos": {
-        "x": 18,
-        "y": 1,
         "w": 6,
-        "h": 4
+        "h": 4,
+        "x": 18,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -410,12 +415,12 @@
     {
       "type": "stat",
       "title": "지금 울리는 경보",
-      "description": "지금 울리는 경보의 수를 심각도마다 센다. critical 이 있으면 빨강, warning 이 있으면 노랑이다. 늘 울리는 생존 신호(Watchdog)는 뺀다. 알림은 Slack 으로 가고, 어떤 경보인지는 오른쪽 타임라인에서 본다",
+      "description": "지금 울리는 경보를 심각도별로 센다. 어떤 경보인지는 오른쪽 타임라인에서 본다",
       "gridPos": {
-        "x": 0,
-        "y": 5,
         "w": 6,
-        "h": 6
+        "h": 6,
+        "x": 0,
+        "y": 5
       },
       "datasource": {
         "type": "prometheus",
@@ -525,13 +530,13 @@
     },
     {
       "type": "state-timeline",
-      "title": "고른 범위에 울린 경보",
-      "description": "보고 있는 범위에서 경보마다 울린 구간을 막대로 그린다. 붉은 막대는 critical, 노란 막대는 warning 이다. 경보의 조건과 문턱은 observability/prometheus/rules.yml 에 있다. 늘 울리는 생존 신호(Watchdog)는 뺀다",
+      "title": "선택한 기간에 울린 경보",
+      "description": "경보마다 울린 구간을 막대로 그린다. 빨강은 critical, 노랑은 warning 이다",
       "gridPos": {
-        "x": 6,
-        "y": 5,
         "w": 18,
-        "h": 6
+        "h": 6,
+        "x": 6,
+        "y": 5
       },
       "datasource": {
         "type": "prometheus",
@@ -626,27 +631,27 @@
     },
     {
       "type": "row",
-      "title": "사용자 요청 (로드밸런서): 요청, 오류, 지연",
+      "id": 17,
+      "title": "로드밸런서가 받은 사용자 요청",
       "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 11,
-        "w": 24,
-        "h": 1
-      },
       "panels": [],
-      "id": 17
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      }
     },
     {
       "id": 23,
       "type": "stat",
       "title": "요청 수 (분당)",
-      "description": "ALB 가 받은 요청의 1분 수다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "로드밸런서가 1분 동안 받은 요청 수다. CloudWatch 를 거쳐 2~3분 늦다",
       "gridPos": {
-        "x": 0,
-        "y": 12,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 0,
+        "y": 12
       },
       "datasource": {
         "type": "prometheus",
@@ -666,7 +671,9 @@
             "uid": "prometheus"
           },
           "expr": "sum(aws_applicationelb_request_count_sum{target_group=\"\"})",
-          "legendFormat": "요청 수 (분당)"
+          "legendFormat": "요청 수 (분당)",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -695,7 +702,7 @@
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -704,13 +711,13 @@
     {
       "id": 24,
       "type": "stat",
-      "title": "성공 비율",
-      "description": "ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)가 아닌 1분 비율이다. 분모는 API 서버로 넘긴 요청에 ALB 가 낸 5xx 를 더한다. 목표 99.9%(명세서 NFR-017) 미만이면 빨강이다",
+      "title": "요청 성공 비율",
+      "description": "로드밸런서가 받은 요청 가운데 5xx 로 끝나지 않은 비율이다. 목표 99.9% 미만이면 빨강이다",
       "gridPos": {
-        "x": 6,
-        "y": 12,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 6,
+        "y": 12
       },
       "datasource": {
         "type": "prometheus",
@@ -730,7 +737,9 @@
             "uid": "prometheus"
           },
           "expr": "1 - ((sum(aws_applicationelb_httpcode_elb_5_xx_count_sum) or vector(0)) + (sum(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}) or vector(0))) / ((sum(aws_applicationelb_request_count_sum{target_group=\"\"}) or vector(0)) + (sum(aws_applicationelb_httpcode_elb_5_xx_count_sum) or vector(0)) > 0)",
-          "legendFormat": "성공 비율"
+          "legendFormat": "성공 비율",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -763,7 +772,7 @@
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -772,13 +781,13 @@
     {
       "id": 25,
       "type": "stat",
-      "title": "서버 응답 p99",
-      "description": "ALB 가 잰 모든 API 의 서버 응답 시간 1분 p99 다. 톰캣 대기열의 대기가 든다. 목표가 없는 API 의 목표 500ms 를 넘으면 노랑이다",
+      "title": "API 응답 시간 p99",
+      "description": "로드밸런서가 잰 모든 API 의 응답 시간 p99 다. 500ms 를 넘으면 노랑이다",
       "gridPos": {
-        "x": 12,
-        "y": 12,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 12,
+        "y": 12
       },
       "datasource": {
         "type": "prometheus",
@@ -798,7 +807,9 @@
             "uid": "prometheus"
           },
           "expr": "max(aws_applicationelb_target_response_time_p99{target_group=\"\"})",
-          "legendFormat": "서버 응답 p99"
+          "legendFormat": "서버 응답 p99",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -830,7 +841,7 @@
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -839,13 +850,13 @@
     {
       "id": 26,
       "type": "stat",
-      "title": "목표 안 비율이 가장 낮은 API",
-      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 1분 비율 가운데 지금 가장 낮은 것이다. 99% 미만이면 빨강이다. 목표가 있는 API 는 10분 넘게 99% 아래면 ApiLatencyHigh 가 울리고, 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다",
+      "title": "목표 시간을 가장 못 지킨 API",
+      "description": "목표 시간 안에 응답한 비율이 가장 낮은 API 와 그 비율이다. 99% 미만이면 빨강이다. 경보: ApiLatencyHigh, AlbLatencyHigh",
       "gridPos": {
-        "x": 18,
-        "y": 12,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 18,
+        "y": 12
       },
       "datasource": {
         "type": "prometheus",
@@ -889,7 +900,20 @@
           },
           "decimals": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -908,26 +932,26 @@
     },
     {
       "type": "row",
-      "title": "영역별 핵심 지표",
+      "id": 44,
+      "title": "도메인 업무 결과",
       "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 17,
-        "w": 24,
-        "h": 1
-      },
       "panels": [],
-      "id": 8
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      }
     },
     {
       "type": "stat",
-      "title": "API",
-      "description": "ALB 가 잰 p99 가 그 API 의 목표를 넘은 API(대상 그룹) 수다. 하나라도 넘으면 빨강이다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "노출 유실률",
+      "description": "받은 노출 요청 가운데 저장하지 못한 비율이다. 목표 1% 를 넘으면 빨강이다. 경보: AdservingImpressionLossHigh",
       "gridPos": {
-        "x": 0,
-        "y": 18,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 0,
+        "y": 18
       },
       "datasource": {
         "type": "prometheus",
@@ -935,8 +959,296 @@
       },
       "links": [
         {
-          "title": "API",
-          "url": "/d/lc-api?${__url_time_range}"
+          "title": "광고 서빙",
+          "url": "/d/lc-adserving?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "요청 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 0.01,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(rate(adserving_impression_dropped_total[$__rate_interval])) or vector(0)) + (sum(rate(adserving_impression_write_lost_total[$__rate_interval])) or vector(0))) / (sum(rate(http_server_requests_seconds_count{uri=\"/v1/impressions\", status=\"202\"}[$__rate_interval])) > 0)",
+          "legendFormat": "유실률",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 40
+    },
+    {
+      "type": "stat",
+      "title": "피드 요청당 카드 수 (평균)",
+      "description": "피드 요청 하나에 내려준 카드 수다. 최대 10장이다. 평소보다 크게 떨어지면 피드 후보가 줄어든 것이다",
+      "gridPos": {
+        "w": 6,
+        "h": 5,
+        "x": 6,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "광고 서빙",
+          "url": "/d/lc-adserving?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "요청 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "transparent"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(adserving_served_cards_total[$__rate_interval])) or vector(0)) / (sum(rate(http_server_requests_seconds_count{job=\"app\", uri=\"/v1/feed\", status=\"200\"}[$__rate_interval])) > 0)",
+          "legendFormat": "카드 수",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 41
+    },
+    {
+      "type": "stat",
+      "title": "쿠폰 발급 시스템 오류 (24시간)",
+      "description": "최근 24시간에 서버 오류로 쿠폰을 발급하지 못한 요청 수다. 0 이 정상이다",
+      "gridPos": {
+        "w": 6,
+        "h": 5,
+        "x": 12,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(coupon_issue_results_total{result=\"SYSTEM_ERROR\"}[24h]))",
+          "legendFormat": "실패",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 42
+    },
+    {
+      "type": "stat",
+      "title": "사람이 확정할 결제 (24시간)",
+      "description": "최근 24시간에 PG 에 다시 물어도 결과를 알 수 없던 결제 수다. 0 이 정상이다. 경보: BillingRecheckExhausted",
+      "gridPos": {
+        "w": 6,
+        "h": 5,
+        "x": 18,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "정산",
+          "url": "/d/lc-billing?${__url_time_range}"
         }
       ],
       "fieldConfig": {
@@ -975,12 +1287,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1006,26 +1318,40 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count((((label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5))) or vector(0)",
-          "legendFormat": "기준을 넘은 API",
+          "expr": "sum(increase(billing_payment_recheck_exhausted_total[24h]))",
+          "legendFormat": "결제",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         }
       ],
-      "id": 9
+      "id": 43
+    },
+    {
+      "type": "row",
+      "id": 8,
+      "title": "뒤에서 처리하는 일과 외부 연동",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      }
     },
     {
       "type": "stat",
       "title": "아웃박스 릴레이",
-      "description": "발행 지연 p99 가 기준을 넘은 릴레이 수와 미발행, 포기한 건수다. 미발행 건수는 정상으로 돌아도 쌓여 판정하지 않는다",
+      "description": "발행 지연이 기준을 넘은 릴레이 수와 발행을 포기한 건수다. 경보: RelayPublishDelayHigh, RelayAbandoned",
       "gridPos": {
-        "x": 6,
-        "y": 18,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 0,
+        "y": 24
       },
       "datasource": {
         "type": "prometheus",
@@ -1073,12 +1399,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1105,40 +1431,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "transparent",
-                      "value": null
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1170,27 +1468,19 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         },
         {
           "refId": "B",
-          "expr": "max(outbox_relay_backlog)",
-          "legendFormat": "미발행",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true
-        },
-        {
-          "refId": "C",
           "expr": "max(outbox_relay_abandoned) or vector(0)",
           "legendFormat": "포기",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         }
       ],
       "id": 10
@@ -1198,12 +1488,12 @@
     {
       "type": "stat",
       "title": "비동기 워커",
-      "description": "가장 오래 기다린 일의 대기 시간이 기준을 넘은 워커 수와 대기열이 가장 많이 찬 비율이다",
+      "description": "작업을 기준보다 오래 기다리게 한 워커 수와, 가장 많이 찬 대기열의 사용률이다",
       "gridPos": {
-        "x": 12,
-        "y": 18,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 6,
+        "y": 24
       },
       "datasource": {
         "type": "prometheus",
@@ -1333,17 +1623,17 @@
     },
     {
       "type": "stat",
-      "title": "cron 배치",
-      "description": "시작 뒤 지난 시간이나 실행 한 번의 시간이 기준을 넘은 작업 수, 고른 범위에 실패한 실행 수, 오늘 00:00 묶음이 끝났는지다. 실패한 실행은 fixedDelay 로 도는 작업까지 모든 예약 작업을 센다. 오늘 00:00 묶음은 스케줄러가 돌린 마지막 성공 시각으로 판정한다. 관리자 화면에서 다시 돌린 묶음은 스케줄러 지표에 남지 않아 No 로 남는다. 그때는 관리자 화면의 배치 실행 기록으로 확인한다",
+      "title": "예약 작업",
+      "description": "기준 시간을 넘긴 cron 작업 수와 최근 24시간에 남은 실패 로그 수다. 실패 하나에 로그가 여러 줄 남기도 한다",
       "gridPos": {
-        "x": 18,
-        "y": 18,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 12,
+        "y": 24
       },
       "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "type": "datasource",
+        "uid": "-- Mixed --"
       },
       "links": [
         {
@@ -1387,12 +1677,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1419,43 +1709,19 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bool_yes_no"
               },
               {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "transparent",
-                      "value": null
-                    }
-                  ]
-                }
+                "id": "displayName",
+                "value": "실패 로그 (24시간)"
               }
             ]
           }
@@ -1484,12 +1750,243 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "instant",
+          "expr": "sum(count_over_time({container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|SCHEDULER_FAILED)\" [24h])) or vector(0)",
+          "legendFormat": "실패 로그 (24시간)"
+        }
+      ],
+      "id": 12
+    },
+    {
+      "type": "stat",
+      "title": "외부 연동 호출 실패율",
+      "description": "외부 서비스와 AWS 호출 가운데 실패한 비율이다. 응답 시간은 외부 연동 대시보드에서 본다",
+      "gridPos": {
+        "w": 6,
+        "h": 5,
+        "x": 18,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "외부 연동",
+          "url": "/d/lc-external?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "transparent"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "transparent"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_client_failures_total[$__rate_interval])) / (sum(rate(http_client_requests_seconds_count[$__rate_interval])) > 0)) or (sum(rate(http_client_requests_seconds_count[$__rate_interval])) * 0) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
+          "legendFormat": "외부 서비스",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(aws_sdk_failures_total[$__rate_interval])) / (sum(rate(aws_sdk_calls_seconds_count[$__rate_interval])) > 0)) or (sum(rate(aws_sdk_calls_seconds_count[$__rate_interval])) * 0) or (vector(0) and on() absent(aws_sdk_calls_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
+          "legendFormat": "AWS",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 16
+    },
+    {
+      "type": "row",
+      "id": 45,
+      "title": "서버와 DB, 캐시의 여유",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      }
+    },
+    {
+      "type": "stat",
+      "title": "서버, RDB, 캐시의 CPU",
+      "description": "CPU 사용률이다. 서버가 여러 대면 가장 바쁜 서버의 값이다. RDB 와 캐시는 10분 남짓 늦다",
+      "gridPos": {
+        "w": 6,
+        "h": 5,
+        "x": 0,
+        "y": 30
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "호스트",
+          "url": "/d/lc-hosts?${__url_time_range}"
+        },
+        {
+          "title": "RDB",
+          "url": "/d/lc-rdb?${__url_time_range}"
+        },
+        {
+          "title": "인메모리 DB",
+          "url": "/d/lc-in-memory-db?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(system_cpu_usage{job=\"app\"})",
+          "legendFormat": "API 서버",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "instant": true
         },
         {
           "refId": "B",
-          "expr": "sum(increase(batch_job_duration_seconds_count{job=\"batch\", outcome=\"failure\"}[$__range])) or vector(0)",
-          "legendFormat": "실패한 실행",
+          "expr": "max(system_cpu_usage{job=\"batch\"})",
+          "legendFormat": "batch 서버",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1498,8 +1995,18 @@
         },
         {
           "refId": "C",
-          "expr": "max(batch_job_last_success_timestamp_seconds{job=\"batch\", scheduler=\"DailyJobScheduler.runDailyBundle()\"}) > bool scalar(floor((vector(time()) + 32400) / 86400) * 86400 - 32400)",
-          "legendFormat": "오늘 00:00 묶음",
+          "expr": "max(last_over_time(aws_rds_cpuutilization_average[20m])) / 100",
+          "legendFormat": "RDB",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "expr": "max(last_over_time(aws_elasticache_engine_cpuutilization_average[20m])) / 100",
+          "legendFormat": "캐시",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1507,17 +2014,17 @@
           "instant": true
         }
       ],
-      "id": 12
+      "id": 27
     },
     {
       "type": "stat",
-      "title": "JVM",
-      "description": "GC 로 멈춘 비율이나 가장 긴 멈춤, GC 뒤 남은 힙이 기준을 넘은 서버 수와 톰캣 스레드(HTTP 요청 스레드)가 가장 많이 찬 비율이다. JVM 지표나 기준을 읽지 못하면 0 이 아니라 지표 없음이다",
+      "title": "JVM 과 톰캣 스레드",
+      "description": "GC 나 힙이 기준을 넘은 서버 수와, 가장 바쁜 서버의 톰캣 스레드 사용률이다",
       "gridPos": {
-        "x": 0,
-        "y": 23,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 6,
+        "y": 30
       },
       "datasource": {
         "type": "prometheus",
@@ -1677,7 +2184,7 @@
         {
           "refId": "C",
           "expr": "max(tomcat_threads_busy_threads / tomcat_threads_config_max_threads)",
-          "legendFormat": "톰캣 스레드",
+          "legendFormat": "톰캣 사용률",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1689,13 +2196,13 @@
     },
     {
       "type": "stat",
-      "title": "DB 커넥션",
-      "description": "API 서버(job=\"app\")의 DB 커넥션 풀이 가장 많이 찬 비율과 기다리는 요청 수, 고른 범위에 커넥션을 얻지 못하고 시간 제한에 걸린 횟수다. 기다리는 요청은 9 를 넘으면 빨강이다(경보 HikariPendingHigh 와 같은 값). 배치 서버의 풀은 애플리케이션 서버 자원에서 본다",
+      "title": "API 서버의 DB 커넥션 풀",
+      "description": "커넥션 풀 사용률, 커넥션을 기다리는 스레드 수, 최근 24시간에 커넥션을 얻지 못한 횟수다. 경보: HikariPendingHigh, HikariConnectionTimeout",
       "gridPos": {
-        "x": 6,
-        "y": 23,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 12,
+        "y": 30
       },
       "datasource": {
         "type": "prometheus",
@@ -1739,7 +2246,7 @@
               },
               {
                 "id": "decimals",
-                "value": 2
+                "value": 0
               },
               {
                 "id": "thresholds",
@@ -1747,8 +2254,8 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "transparent",
-                      "value": null
+                      "value": null,
+                      "color": "transparent"
                     }
                   ]
                 }
@@ -1775,12 +2282,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 10
+                      "value": 10,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1807,12 +2314,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1844,40 +2351,43 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         },
         {
           "refId": "B",
           "expr": "max(hikaricp_connections_pending{job=\"app\"})",
-          "legendFormat": "기다리는 요청",
+          "legendFormat": "기다리는 스레드",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         },
         {
           "refId": "C",
-          "expr": "sum(increase(hikaricp_connections_timeout_total{job=\"app\"}[$__range])) or vector(0)",
-          "legendFormat": "시간 제한",
+          "expr": "sum(increase(hikaricp_connections_timeout_total{job=\"app\"}[24h])) or vector(0)",
+          "legendFormat": "얻지 못함 (24시간)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         }
       ],
       "id": 14
     },
     {
       "type": "stat",
-      "title": "인메모리 DB",
-      "description": "Valkey 명령의 평균 지연과 가장 긴 지연이다",
+      "title": "Valkey 메모리와 명령 시간",
+      "description": "메모리 사용률과 가장 오래 걸린 명령의 시간이다. 메모리가 70% 를 넘으면 빨강이다. 경보: CacheMemoryHigh",
       "gridPos": {
-        "x": 12,
-        "y": 23,
         "w": 6,
-        "h": 5
+        "h": 5,
+        "x": 18,
+        "y": 30
       },
       "datasource": {
         "type": "prometheus",
@@ -1913,11 +2423,11 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "s"
+                "value": "percentunit"
               },
               {
                 "id": "decimals",
-                "value": 2
+                "value": 0
               },
               {
                 "id": "thresholds",
@@ -1925,8 +2435,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "transparent",
-                      "value": null
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 0.7,
+                      "color": "red"
                     }
                   ]
                 }
@@ -1945,7 +2459,7 @@
               },
               {
                 "id": "decimals",
-                "value": 2
+                "value": 1
               },
               {
                 "id": "thresholds",
@@ -1953,8 +2467,8 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "transparent",
-                      "value": null
+                      "value": null,
+                      "color": "transparent"
                     }
                   ]
                 }
@@ -1980,219 +2494,51 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(lettuce_command_completion_seconds_sum[$__rate_interval])) / sum(rate(lettuce_command_completion_seconds_count[$__rate_interval]))",
-          "legendFormat": "평균 지연",
+          "expr": "max(redis_memory_used_bytes / (redis_memory_max_bytes > 0))",
+          "legendFormat": "메모리",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         },
         {
           "refId": "B",
           "expr": "max(lettuce_command_completion_seconds_max)",
-          "legendFormat": "가장 긴 지연",
+          "legendFormat": "가장 긴 명령",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         }
       ],
       "id": 15
     },
     {
-      "type": "stat",
-      "title": "외부 연동",
-      "description": "카카오와 토스 같은 외부 HTTP 호출의 서버 오류와 응답 없음 비율, 상대와 경로마다의 p99 중 가장 큰 값, AWS SDK 호출 p99 중 가장 큰 값이다",
-      "gridPos": {
-        "x": 18,
-        "y": 23,
-        "w": 6,
-        "h": 5
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "links": [
-        {
-          "title": "외부 연동",
-          "url": "/d/lc-external?${__url_time_range}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 2,
-          "noValue": "지표 없음",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percentunit"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "transparent",
-                      "value": null
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "transparent",
-                      "value": null
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "C"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "transparent",
-                      "value": null
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(rate(http_client_failures_total[$__rate_interval])) / (sum(rate(http_client_requests_seconds_count[$__rate_interval])) > 0)) or (sum(rate(http_client_requests_seconds_count[$__rate_interval])) * 0) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
-          "legendFormat": "외부 HTTP 실패율",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true
-        },
-        {
-          "refId": "B",
-          "expr": "(max(histogram_quantile(0.99, sum by (client_name, uri, le) (rate(http_client_requests_histogram_seconds_bucket[$__rate_interval]))) > -Inf)) or (sum(rate(http_client_requests_histogram_seconds_bucket{le=\"+Inf\"}[$__rate_interval])) * 0) or (vector(0) and on() absent(http_client_requests_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
-          "legendFormat": "외부 HTTP p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true
-        },
-        {
-          "refId": "C",
-          "expr": "(max(histogram_quantile(0.99, sum by (service, operation, le) (rate(aws_sdk_calls_seconds_bucket[$__rate_interval]))) > -Inf)) or (sum(rate(aws_sdk_calls_seconds_bucket{le=\"+Inf\"}[$__rate_interval])) * 0) or (vector(0) and on() absent(aws_sdk_calls_seconds_count) and on() (min(up{job=\"app\"}) == 1))",
-          "legendFormat": "AWS SDK p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true
-        }
-      ],
-      "id": 16
-    },
-    {
       "type": "row",
-      "title": "지표 수집 (이 화면의 값이 빠졌는지)",
+      "id": 21,
+      "title": "지표 수집 상태",
       "collapsed": false,
       "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 28,
+        "h": 1,
         "w": 24,
-        "h": 1
-      },
-      "id": 21
+        "x": 0,
+        "y": 35
+      }
     },
     {
       "type": "stat",
-      "title": "지표 수집",
-      "description": "고른 범위에 API 서버와 배치 서버의 지표 수집이 빠진 칸(15초) 수다. 수집이 실패한 칸과 표본이 아예 없는 칸을 함께 센다. 0 이 아니면 그 구간의 다른 패널을 덜 믿는다",
+      "title": "지표 수집 실패 횟수",
+      "description": "선택한 기간에 API 서버와 batch 서버가 지표를 내주지 않은 횟수다. 0 이 아니면 그동안 그 서버의 값이 빠져 다른 패널이 실제와 다를 수 있다",
       "gridPos": {
-        "x": 0,
-        "y": 29,
         "w": 24,
-        "h": 3
+        "h": 3,
+        "x": 0,
+        "y": 36
       },
       "datasource": {
         "type": "prometheus",
@@ -2240,12 +2586,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
-                      "value": null
+                      "value": null,
+                      "color": "green"
                     },
                     {
-                      "color": "red",
-                      "value": 1
+                      "value": 1,
+                      "color": "red"
                     }
                   ]
                 }
@@ -2271,13 +2617,14 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(floor(clamp_min(($__range_s / 15 - 1) - sum by (job, instance, instance_id) (sum_over_time(up{job=~\"app|batch\"}[$__range])), 0)))",
-          "legendFormat": "수집 실패(칸)",
+          "expr": "sum(count_over_time((up{job=~\"app|batch\"} == 0)[$__range:15s])) or vector(0)",
+          "legendFormat": "수집 실패 횟수",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "instant": true,
+          "range": false
         }
       ],
       "id": 22

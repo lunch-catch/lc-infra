@@ -26,8 +26,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -54,7 +54,7 @@
       "id": 8,
       "type": "stat",
       "title": "ALB 요청 수",
-      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 수다. 헬스체크는 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
+      "description": "선택한 기간에 로드밸런서가 API 서버로 넘긴 요청 수다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -111,8 +111,8 @@
     {
       "id": 7,
       "type": "stat",
-      "title": "ALB 성공 비율",
-      "description": "보고 있는 범위에서 ALB 가 받은 요청 가운데 5xx 가 아닌 비율이다. 5xx 는 ALB 가 낸 것(502, 504)과 API 서버가 낸 것을 더한다. 목표 99.9% 이상이면 초록이다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "요청 성공 비율",
+      "description": "선택한 기간의 요청 가운데 5xx 로 끝나지 않은 비율이다. 목표는 99.9% 다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -173,8 +173,8 @@
     {
       "id": 15,
       "type": "stat",
-      "title": "ALB 목표 안 응답 비율",
-      "description": "보고 있는 범위에서 API 서버가 응답한 요청 가운데 그 API 의 목표 안에 응답한 비율이다. API(대상 그룹)마다 자기 목표로 잰 분당 비율을 그 분의 요청 수로 가중해 합친다. 요청이 많은 API 가 값을 좌우하므로 어느 API 가 느린지는 아래 API별 그래프에서 본다. 99% 이상이면 초록이다. 응답을 받지 못한 요청(502, 504)은 응답 시간이 없어 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "목표 시간 안에 응답한 비율",
+      "description": "선택한 기간의 요청 가운데 API별 목표 시간 안에 응답한 비율이다. 99% 이상이면 초록이다. 요청이 많은 API 의 영향이 크므로 API별 값은 아래 그래프에서 본다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -235,8 +235,8 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "ALB 성공 비율(분당)",
-      "description": "1분마다 ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)가 아닌 비율이다. 분모는 API 서버로 넘긴 요청에 ALB 가 낸 5xx 를 더한다. 붉은 선은 목표 99.9% 다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "요청 성공 비율 (1분마다)",
+      "description": "1분마다 5xx 로 끝나지 않은 요청의 비율이다. 붉은 선은 목표 99.9% 다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -309,8 +309,8 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "ALB 성공 비율(API별, 분당)",
-      "description": "API(대상 그룹)마다 1분 동안 API 서버에 넘긴 요청 가운데 API 서버가 5xx 로 답하지 않은 비율이다. app 은 목표가 없는 나머지 API 다. ALB 가 직접 낸 5xx(502, 504)는 API 별로 나뉘지 않아 들지 않는다. 그것은 ALB 성공 비율(분당)로 본다. 붉은 선은 전체 성공 비율의 목표 99.9% 다. 요청이 적은 분에는 튄다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "API별 요청 성공 비율 (1분마다)",
+      "description": "API별로 5xx 로 끝나지 않은 요청의 비율이다. 로드밸런서가 직접 낸 5xx 는 API별로 나뉘지 않아 들지 않는다. 나머지 API 는 응답 시간 목표가 없는 API 를 묶은 값이다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -362,7 +362,20 @@
           "noValue": "요청 없음",
           "max": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -383,8 +396,8 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "ALB 목표 안 응답 비율(API별, 분당)",
-      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 목표가 있는 API 는 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "API별 목표 시간 안에 응답한 비율 (1분마다)",
+      "description": "API별로 목표 시간 안에 응답한 요청의 비율이다. 붉은 선은 99% 다. 요청이 적으면 값이 튄다. 경보: ApiLatencyHigh, AlbLatencyHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -436,7 +449,20 @@
           "noValue": "요청 없음",
           "max": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -456,8 +482,8 @@
     },
     {
       "type": "timeseries",
-      "title": "ALB 5xx 비율 (5분, 경보 문턱)",
-      "description": "ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)의 5분 비율이다. 붉은 점선은 1시간 전 비율의 2배이고, 5분 넘게 넘으면 HighFiveXXRate 가 울린다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "5xx 응답 비율 (최근 5분)",
+      "description": "최근 5분의 요청 가운데 5xx 로 끝난 비율이다. 붉은 점선은 1시간 전의 2배다. 경보: HighFiveXXRate",
       "gridPos": {
         "x": 0,
         "y": 34,
@@ -484,7 +510,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "경보 문턱 (1시간 전의 2배)"
+              "options": "경보 기준 (1시간 전의 2배)"
             },
             "properties": [
               {
@@ -540,7 +566,7 @@
             "uid": "prometheus"
           },
           "expr": "2 * ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) > 0)",
-          "legendFormat": "경보 문턱 (1시간 전의 2배)"
+          "legendFormat": "경보 기준 (1시간 전의 2배)"
         }
       ],
       "id": 13

@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -164,7 +164,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "부하 생성기가 보내는 것",
+      "title": "부하 생성기(k6)의 요청과 응답",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -177,8 +177,8 @@
     },
     {
       "type": "timeseries",
-      "title": "k6 요청률과 VU",
-      "description": "k6 가 초당 끝낸 요청 수와 VU 다. k6 의 도착률(초당 시작한 반복)이 아니다. 목표 부하와 다르면 생성기가 못 따라간 것이다. 아래 보내지 못하고 버린 반복에서 확인한다.",
+      "title": "k6 요청 수 (초당)와 가상 사용자 수",
+      "description": "k6 가 초당 끝낸 요청 수와 가상 사용자(VU) 수다. 목표 부하보다 적으면 k6 가 부하를 다 보내지 못한 것이다",
       "gridPos": {
         "x": 0,
         "y": 1,
@@ -248,8 +248,8 @@
     },
     {
       "type": "timeseries",
-      "title": "응답 지연",
-      "description": "부하 생성기가 본 응답 시간이다. k6 가 보낸 히스토그램을 API 마다 묶어 계산하고 단계(phase)로 나누지 않는다. 유지 구간이 막 시작된 때는 계산 창에 램프업 표본이 섞일 수 있어, 회차의 판정 값으로 쓰지 않는다. API 서버의 스레드를 기다린 시간까지 들어간다. 앱이 잰 API 별 p99 와 다르면 앱 앞에서 기다렸을 수 있지만, 두 값은 요청 집합과 집계 창이 달라 차이가 곧 대기는 아니다. 같은 요청으로 범위를 좁힌 뒤 ALB 가 잰 응답 시간과 트레이스로 확인한다. 붉은 점선은 목표를 정하지 않은 API 의 기본 상한(0.5초)이다. 모든 API 의 기준은 아니다. API별 목표가 달라 k6 의 판정은 피드 p99 300ms, 노출 p99 500ms 이다(lc-backend 의 loadtest/adserving 시나리오). 앱의 API 기본 기준(lunchcatch.observability.targets)에서 읽는다",
+      "title": "k6 가 잰 응답 시간",
+      "description": "부하 생성기에서 잰 API별 응답 시간이다. 램프업 구간이 섞여 회차의 판정에는 쓰지 않는다. 붉은 점선은 목표가 없는 API 의 기준 0.5초다",
       "gridPos": {
         "x": 12,
         "y": 1,
@@ -358,8 +358,8 @@
     },
     {
       "type": "timeseries",
-      "title": "응답 시간 단계별 p99",
-      "description": "응답 시간을 단계로 나눈 p99 다. 서버 처리 대기가 서버가 생각한 시간이다. 연결이 튀면 앱이 아니라 생성기나 ALB 앞단을 봐야 한다. k6 의 히스토그램으로 구간마다 계산한다.",
+      "title": "k6 가 잰 응답 시간의 단계별 p99",
+      "description": "응답 시간을 연결, 서버 처리, 전송으로 나눴다. 연결이 길면 앱이 아니라 k6 나 ALB 쪽을 본다",
       "gridPos": {
         "x": 0,
         "y": 9,
@@ -438,8 +438,8 @@
     },
     {
       "type": "timeseries",
-      "title": "실패율",
-      "description": "k6 가 기대한 응답이 아니라고 본 요청의 비율이다. 전에는 상태 코드마다 따로 그려 404 는 100%, 200 은 0% 로만 보였다. 붉은 점선은 부하 시험의 오류율 판정 0.1% 다. 시나리오의 k6 판정(http_req_failed rate<0.001)과 서버 한 대당 처리량의 한계 판정(lc-infra 오토스케일링 설계 8장)이 같은 값을 쓴다. 판정은 유지 구간만 보지만 이 패널은 단계를 나누지 않는다",
+      "title": "k6 요청 실패율",
+      "description": "k6 가 기대한 응답을 받지 못한 요청의 비율이다. 붉은 점선은 판정 기준 0.1% 다",
       "gridPos": {
         "x": 12,
         "y": 9,
@@ -506,7 +506,7 @@
     },
     {
       "type": "row",
-      "title": "목표 부하를 다 보냈는지",
+      "title": "목표 부하를 모두 보냈는지 확인",
       "gridPos": {
         "x": 0,
         "y": 17,
@@ -519,8 +519,8 @@
     },
     {
       "type": "timeseries",
-      "title": "보내지 못하고 버린 반복 (누적)",
-      "description": "0 이 아니면 k6 가 계획한 부하를 다 못 보냈다. 이 회차의 수치는 앱이 아니라 생성기의 한계를 잰 것이다. k6 가 드롭이 있을 때만 이 값을 보내 점이 드물다. 초당으로 바꾸면 구간 안에 점이 모자라 비므로 회차 시작부터 쌓인 수를 그린다. 이름은 k6 1.7.1 에서 확인했다.",
+      "title": "k6 가 보내지 못한 반복 수 (누적)",
+      "description": "0 이 아니면 k6 가 계획한 부하를 다 보내지 못한 회차라 앱의 성능으로 읽지 않는다",
       "gridPos": {
         "x": 0,
         "y": 18,
@@ -585,8 +585,8 @@
     },
     {
       "type": "timeseries",
-      "title": "반복 한 번의 시간과 주고받은 양",
-      "description": "iteration_duration 이 계속 늘면 VU 가 쌓여 메모리가 는다. 2만 VU 회차에서 먼저 보는 값이다.",
+      "title": "반복 한 번에 걸린 시간과 전송량",
+      "description": "반복 시간이 계속 늘면 가상 사용자가 쌓여 k6 의 메모리가 는다",
       "gridPos": {
         "x": 12,
         "y": 18,

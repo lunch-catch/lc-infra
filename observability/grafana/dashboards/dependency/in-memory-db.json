@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -146,7 +146,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "지금 상태",
+      "title": "명령 지연, CPU, 메모리",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -155,17 +155,17 @@
         "w": 24,
         "h": 1
       },
-      "id": 1
+      "id": 901
     },
     {
-      "type": "stat",
-      "title": "Valkey",
-      "description": "",
+      "type": "timeseries",
+      "title": "Valkey 명령 지연",
+      "description": "앱이 명령을 보내고 답을 받기까지 걸린 시간이다. 실선은 평균, 점선은 최대다",
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 6,
-        "h": 4
+        "w": 12,
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -173,81 +173,147 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "최대 .*"
+            },
+            "properties": [
               {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
                 }
               }
-            }
-          ]
-        },
-        "overrides": []
+            ]
+          }
+        ]
       },
       "options": {
-        "reduceOptions": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
           "calcs": [
-            "lastNotNull"
+            "lastNotNull",
+            "max"
           ],
-          "fields": "",
-          "values": false
+          "sortBy": "Max",
+          "sortDesc": true
         },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto"
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "redis_up",
+          "expr": "sum by (command) (rate(lettuce_command_completion_seconds_sum[$__rate_interval])) / sum by (command) (rate(lettuce_command_completion_seconds_count[$__rate_interval]))",
+          "legendFormat": "평균 {{command}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (command) (lettuce_command_completion_seconds_max)",
+          "legendFormat": "최대 {{command}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Valkey 명령 처리 스레드의 CPU 사용률",
+      "description": "Valkey 는 명령을 한 스레드로 처리해 이 값이 먼저 찬다. 붉은 선은 90% 다. 10분 남짓 늦고 로컬에서는 비어 있다. 경보: CacheEngineCpuHigh",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true
+          "expr": "aws_elasticache_engine_cpuutilization_average",
+          "legendFormat": "{{cache_cluster_id}}"
         }
       ],
-      "id": 2
-    },
-    {
-      "type": "row",
-      "title": "Valkey (redis_exporter)",
-      "collapsed": false,
-      "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 1
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 10
       },
-      "id": 4
+      "id": 12
     },
     {
       "type": "timeseries",
-      "title": "메모리 사용량",
-      "description": ". 붉은 점선은 상한의 70% 다. 경보 CacheMemoryHigh 가 5분 동안 이 선을 넘으면 울린다",
+      "title": "Valkey 메모리 사용량",
+      "description": "상한에 닿으면 쓰기를 거절한다. 붉은 점선은 상한의 70% 다. 경보: CacheMemoryHigh",
       "gridPos": {
-        "x": 0,
-        "y": 6,
-        "w": 12,
-        "h": 8
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -266,7 +332,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "경보 문턱 (상한의 70%)"
+              "options": "경보 기준 (상한의 70%)"
             },
             "properties": [
               {
@@ -331,15 +397,28 @@
             "uid": "prometheus"
           },
           "expr": "(redis_memory_max_bytes > 0) * 0.7",
-          "legendFormat": "경보 문턱 (상한의 70%)"
+          "legendFormat": "경보 기준 (상한의 70%)"
         }
       ],
       "id": 5
     },
     {
+      "type": "row",
+      "title": "쓰기 거절과 명령 처리량",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 1
+      },
+      "id": 902
+    },
+    {
       "type": "timeseries",
-      "title": "메모리가 차서 거절한 쓰기 (5분)",
-      "description": "Valkey 가 메모리 상한에 닿아 쓰기를 OOM 오류로 거절한 수를 5분 단위로 센다. 0 이 정상이고, 늘면 경보 CacheOomRejected(critical)가 울린다. redis_exporter 는 첫 거절 뒤에야 이 시계열을 만들어, 첫 한 건은 0 으로 보이고 경보도 놓친다. 두 번째 거절부터 센다. 익스포터가 Valkey 를 읽지 못한 구간은 0 이 아니라 비어 있다. 로그인 상태, 쿠폰 순번, 과금 쓰기가 실패하고 있다는 뜻이다",
+      "title": "메모리가 차서 Valkey 가 거절한 쓰기 수 (5분)",
+      "description": "로그인, 쿠폰, 과금의 쓰기가 실패한 수다. 0 이 정상이다. 첫 한 건은 세지 못한다. 경보: CacheOomRejected",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -371,8 +450,8 @@
         }
       ],
       "gridPos": {
-        "x": 12,
-        "y": 6,
+        "x": 0,
+        "y": 12,
         "w": 12,
         "h": 8
       },
@@ -380,76 +459,11 @@
     },
     {
       "type": "timeseries",
-      "title": "엔진 CPU 사용률",
-      "description": "Valkey 가 명령을 처리하는 스레드의 CPU 사용률이다(CloudWatch EngineCPUUtilization). 명령을 한 스레드로 돌려 노드 CPU 보다 먼저 찬다. 붉은 선 90% 를 5분 넘게 넘으면 경보 CacheEngineCpuHigh 가 울린다 ElastiCache 의 CloudWatch 지표라 로컬 구성(Valkey 컨테이너)에는 없어 비어 있다.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "aws_elasticache_engine_cpuutilization_average",
-          "legendFormat": "{{cache_cluster_id}}"
-        }
-      ],
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 12,
-        "h": 8
-      },
-      "id": 12
-    },
-    {
-      "type": "timeseries",
-      "title": "적중률",
-      "description": "캐시가 Degradable 로 남아도 되는지 판단할 근거다. 낮으면 캐시가 일을 안 하고 있다.",
+      "title": "Valkey 가 처리한 명령 수 (초당)",
+      "description": "지연이나 CPU 가 오를 때 명령이 늘어서인지 본다",
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 12,
         "w": 12,
         "h": 8
       },
@@ -459,14 +473,12 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "reqps",
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 6,
             "showPoints": "never"
-          },
-          "max": 1,
-          "min": 0
+          }
         },
         "overrides": []
       },
@@ -484,23 +496,36 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(redis_keyspace_hits_total[$__rate_interval]) / (rate(redis_keyspace_hits_total[$__rate_interval]) + rate(redis_keyspace_misses_total[$__rate_interval]))",
-          "legendFormat": "적중률",
+          "expr": "rate(redis_commands_processed_total[$__rate_interval])",
+          "legendFormat": "명령",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           }
         }
       ],
-      "id": 6
+      "id": 8
+    },
+    {
+      "type": "row",
+      "title": "연결",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 1
+      },
+      "id": 903
     },
     {
       "type": "timeseries",
-      "title": "연결 수",
-      "description": "Valkey 에 지금 붙어 있는 연결 수다. 열고 바로 닫는 연결은 이 값에 보이지 않아 아래 새 연결 수로 본다.",
+      "title": "Valkey 에 열려 있는 연결 수",
+      "description": "지금 열려 있는 연결 수다",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -545,124 +570,11 @@
     },
     {
       "type": "timeseries",
-      "title": "초당 명령",
-      "description": "",
+      "title": "Valkey 에 새로 맺은 연결 수 (분당)",
+      "description": "앱이 연결을 다시 쓰면 0 에 가깝다. 요청 수를 따라 오르면 연결을 매번 새로 맺는 것이다",
       "gridPos": {
         "x": 12,
-        "y": 22,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(redis_commands_processed_total[$__rate_interval])",
-          "legendFormat": "명령/초",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 8
-    },
-    {
-      "type": "timeseries",
-      "title": "Valkey 명령 지연",
-      "description": "앱이 Valkey 명령 한 번을 보내고 완료되기까지 기다린 시간이다(앱의 lettuce_command_completion_seconds, Lettuce 자체의 지연 기록기, lc-backend#1180). 위의 초당 명령은 Valkey 가 처리한 명령 수뿐이다. 이 시간이 Redis 서버의 처리 시간보다 크게 길면 대기는 서버가 아니라 앱 쪽(연결의 줄, 응답을 처리하는 스레드)에 있다",
-      "gridPos": {
-        "x": 0,
-        "y": 30,
-        "w": 12,
-        "h": 10
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "sortBy": "Max",
-          "sortDesc": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (command) (rate(lettuce_command_completion_seconds_sum[$__rate_interval])) / sum by (command) (rate(lettuce_command_completion_seconds_count[$__rate_interval]))",
-          "legendFormat": "평균 {{command}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max by (command) (lettuce_command_completion_seconds_max)",
-          "legendFormat": "최대 {{command}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "id": 9
-    },
-    {
-      "type": "timeseries",
-      "title": "Valkey 새 연결 수 (분당)",
-      "description": "Valkey 가 받아들인 새 연결 수다. 앱이 연결을 다시 쓰면 0 에 가깝다. 파이프라인마다 연결을 새로 열면 요청 수에 맞춰 오른다(lc-backend#1065).",
-      "gridPos": {
-        "x": 12,
-        "y": 30,
+        "y": 21,
         "w": 12,
         "h": 8
       },
