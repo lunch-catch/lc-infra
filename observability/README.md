@@ -215,7 +215,6 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실률, serve 기록 실패, 과금하지 못하고 남은 노출, 피드 한 번에 내려준 카드 수, 과금된 비율, 노출 저장과 정산, 후보 적재에서 빠진 캠페인, 캐시 장애로 건너뛴 규칙, 피드 캐시 히트율, 서빙 로그 유실률, 경고 로그 |
 | `domain/billing.json` | 3. 도메인 | 2. 정산 | 결제 승인, 재조회, 웹훅, PG 대사, 노출 차감 |
 | `domain/analytics.json` | 3. 도메인 | 3. 분석 | 일 집계, 정합성, 퍼널 이벤트 |
-| `domain/coupon.json` | 3. 도메인 | 4. 쿠폰 | 선착순 발급의 성공, 서버가 처리하지 못한 실패, 거절 사유, 경고 로그 |
 | `runtime/app-jvm.json` | 4. 런타임 | 애플리케이션 서버 자원 | 첫 행에 톰캣 스레드와 기다리는 요청, DB 커넥션 풀, CPU, GC 뒤에 남은 힙, GC 멈춤. 아래에 커넥션 얻기와 트랜잭션 시간, 힙과 힙 밖 메모리, 열린 파일, 모든 스레드. 서버 종류(`job`)를 고른다 |
 | `dependency/rdb.json` | 5. 의존 시스템 | 1. RDB | MySQL(RDS)의 CPU, 연결 수, 느린 쿼리, 쿼리, 행 잠금 대기, 여유 메모리, 남은 저장 공간 |
 | `dependency/in-memory-db.json` | 5. 의존 시스템 | 2. 인메모리 DB | Valkey(ElastiCache)의 명령 지연, 엔진 CPU, 메모리, 메모리가 차서 거절한 쓰기, 명령 수, 연결 수. 캐시 히트율은 그 캐시를 쓰는 도메인 대시보드가 갖는다 |
