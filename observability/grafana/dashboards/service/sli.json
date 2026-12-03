@@ -51,6 +51,64 @@
       "panels": []
     },
     {
+      "id": 8,
+      "type": "stat",
+      "title": "ALB 요청 수",
+      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 수다. 헬스체크는 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "요청 없음"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 7,
       "type": "stat",
       "title": "ALB 성공 비율",
@@ -61,8 +119,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 12,
-        "x": 0,
+        "w": 8,
+        "x": 8,
         "y": 1
       },
       "targets": [
@@ -113,18 +171,18 @@
       }
     },
     {
-      "id": 8,
+      "id": 15,
       "type": "stat",
-      "title": "ALB 요청 수",
-      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 수다. 헬스체크는 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "ALB 목표 안 응답 비율",
+      "description": "보고 있는 범위에서 API 서버가 응답한 요청 가운데 그 API 의 목표 안에 응답한 비율이다. API(대상 그룹)마다 자기 목표로 잰 분당 비율을 그 분의 요청 수로 가중해 합친다. 요청이 많은 API 가 값을 좌우하므로 어느 API 가 느린지는 아래 API별 그래프에서 본다. 99% 이상이면 초록이다. 응답을 받지 못한 요청(502, 504)은 응답 시간이 없어 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 1
       },
       "targets": [
@@ -134,21 +192,25 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[$__range]))",
+          "expr": "sum(sum_over_time(((last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-(coupons)/.+\"}[1m])) / 100 * on (target_group) last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]))[$__range:1m])) / sum(sum_over_time((last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]) and on (target_group) (last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-(coupons)/.+\"}[1m])))[$__range:1m]))",
           "legendFormat": "",
           "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "decimals": 0,
+          "unit": "percentunit",
+          "decimals": 3,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "red",
                 "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.99
               }
             ]
           },
@@ -157,7 +219,7 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "none",
+        "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
         "textMode": "value",
@@ -167,80 +229,6 @@
           ],
           "fields": "",
           "values": false
-        }
-      }
-    },
-    {
-      "id": 10,
-      "type": "timeseries",
-      "title": "ALB 목표 안 응답 비율(API별, 분당)",
-      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 목표가 있는 API 는 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 10,
-        "w": 24,
-        "x": 0,
-        "y": 6
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-coupons/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) / 100",
-          "legendFormat": "{{api}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "decimals": 2,
-          "custom": {
-            "drawStyle": "lines",
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false,
-            "showPoints": "auto",
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 0.99
-              }
-            ]
-          },
-          "noValue": "요청 없음",
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "min",
-            "mean",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "asc"
         }
       }
     },
@@ -257,7 +245,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 6
       },
       "targets": [
         {
@@ -319,13 +307,161 @@
       }
     },
     {
+      "id": 14,
+      "type": "timeseries",
+      "title": "ALB 성공 비율(API별, 분당)",
+      "description": "API(대상 그룹)마다 1분 동안 API 서버에 넘긴 요청 가운데 API 서버가 5xx 로 답하지 않은 비율이다. app 은 목표가 없는 나머지 API 다. ALB 가 직접 낸 5xx(502, 504)는 API 별로 나뉘지 않아 들지 않는다. 그것은 ALB 성공 비율(분당)로 본다. 붉은 선은 전체 성공 비율의 목표 99.9% 다. 요청이 적은 분에는 튄다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - (sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or 0 * sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))) / (sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) > 0)",
+          "legendFormat": "{{api}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.999
+              }
+            ]
+          },
+          "noValue": "요청 없음",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "ALB 목표 안 응답 비율(API별, 분당)",
+      "description": "API(대상 그룹)마다 그 API 의 목표 안에 응답한 요청의 비율이다. 목표가 있는 API 는 붉은 선 99% 아래로 10분 넘게 있으면 ApiLatencyHigh 가 울린다. 목표가 없는 나머지 API(app)는 이 경보가 아니라 p99 가 500ms 를 넘으면 AlbLatencyHigh 가 울린다. 요청이 적은 분에는 튄다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-coupons/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) / 100",
+          "legendFormat": "{{api}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.99
+              }
+            ]
+          },
+          "noValue": "요청 없음",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      }
+    },
+    {
       "type": "timeseries",
       "title": "ALB 5xx 비율 (5분, 경보 문턱)",
       "description": "ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)의 5분 비율이다. 붉은 점선은 1시간 전 비율의 2배이고, 5분 넘게 넘으면 HighFiveXXRate 가 울린다. CloudWatch 를 거쳐 2~3분 늦다",
       "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
+        "x": 0,
+        "y": 34,
+        "w": 24,
         "h": 8
       },
       "datasource": {

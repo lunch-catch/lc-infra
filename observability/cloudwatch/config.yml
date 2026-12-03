@@ -46,7 +46,7 @@ metrics:
     aws_extended_statistics: [p50, p95, p99, "PR(:0.5)"]
     delay_seconds: 120
 
-  # API 마다 나눈 대상 그룹(lc-infra #299)별 서버 응답 시간과 요청 수다.
+  # API 마다 나눈 대상 그룹(lc-infra #299)별 서버 응답 시간이다.
   # 같은 지표 이름에 로드밸런서 전체 시계열과 대상 그룹 시계열이 함께 들어온다. 로드밸런서 전체 값은 target_group="" 로 골라 읽는다. 고르지 않고 더하면 두 번 센다.
   # 경보와 대시보드는 대상 그룹 이름의 끝(feed, impressions 등)으로 API 를 가른다.
   # 목표 안 비율은 API 목표마다 하나씩 둔다: 300ms(피드, 위시리스트, 스와이프), 500ms(노출, 나머지), 1초(쿠폰).
@@ -55,6 +55,25 @@ metrics:
     aws_metric_name: TargetResponseTime
     aws_dimensions: [TargetGroup, LoadBalancer]
     aws_extended_statistics: [p99, "PR(:0.3)", "PR(:0.5)", "PR(:1)"]
+    delay_seconds: 120
+
+  # 대상 그룹별 요청 수와 API 서버가 낸 5xx 수다. SLI 대시보드의 API 별 성공 비율이 쓴다.
+  # ALB 가 직접 낸 5xx 는 CloudWatch 에 대상 그룹 차원이 없어 API 별로 나뉘지 않는다.
+  # 조회 요금이 값마다 붙어 API 의 대상 그룹만 고른다. 헬스체크용(liveness)과 grafana 는 뺀다
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: RequestCount
+    aws_dimensions: [TargetGroup, LoadBalancer]
+    aws_dimension_select_regex:
+      TargetGroup: [".*-(feed|wishlist|swipes|impressions|coupons|app)/.*"]
+    aws_statistics: [Sum]
+    delay_seconds: 120
+
+  - aws_namespace: AWS/ApplicationELB
+    aws_metric_name: HTTPCode_Target_5XX_Count
+    aws_dimensions: [TargetGroup, LoadBalancer]
+    aws_dimension_select_regex:
+      TargetGroup: [".*-(feed|wishlist|swipes|impressions|coupons|app)/.*"]
+    aws_statistics: [Sum]
     delay_seconds: 120
 
   # 대상 그룹의 정상과 비정상 대상 수다(lc-infra #171). 정상 0 은 CloudWatch 경보가 직접 보고, 여기서는 대시보드에서 한 대만 빠진 것을 본다
