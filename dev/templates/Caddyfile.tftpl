@@ -5,10 +5,11 @@
 # 앱의 트래픽 포트(8080)만 넘긴다. 액추에이터(8081)는 밖에 내놓지 않는다.
 ${api_host} {
 	encode gzip
-	# 앱은 app-blue 와 app-green 중 하나가 돈다. 배포 중에는 둘이 잠깐 함께 돈다 (개발 서버 문서 7장).
-	# 상태 확인으로 살아 있는 쪽에만 보내고, 넘어가는 동안 들어온 요청은 30초까지 다시 시도한다.
-	reverse_proxy app-blue:8080 app-green:8080 {
-		lb_policy first
+	# 앱은 app-blue 와 app-green 두 벌이고, 보낼 쪽은 caddy-upstream/active 한 줄(to app-blue:8080 꼴)이 정한다 (개발 서버 문서 6장).
+	# 배포와 롤백이 그 줄을 바꾸고 caddy reload 해서 한 번에 넘긴다. 다른 쪽이 떠 있어도 그쪽으로는 보내지 않는다.
+	# 보내던 쪽이 잠깐 응답하지 못하면 30초까지 다시 시도한다.
+	reverse_proxy {
+		import /etc/caddy/upstream/active
 		lb_try_duration 30s
 		lb_try_interval 250ms
 		health_uri /actuator/health/liveness
