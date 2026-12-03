@@ -209,7 +209,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | 파일 | 폴더 | 화면 | 무엇을 보나 |
 |---|---|---|---|
 | `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), 사용자 요청(로드밸런서)의 요청 수, 성공 비율, 서버 응답 p99, 목표 안 비율이 가장 낮은 API 카드. Grafana 의 홈 대시보드다 |
-| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 성공 비율, 요청 수, API(대상 그룹)마다의 목표 안 응답 비율, 5xx 비율과 경보 문턱 |
+| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 성공 비율, 요청 수, API(대상 그룹)마다의 목표 안 응답 비율과 성공 비율, 5xx 비율과 경보 문턱 |
 | `service/api.json` | 2. 서비스 | 2. API | ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수(대상 그룹 app), `기준을 넘은 그래프: API마다 응답 시간 p99`, 서버 측에서 잰 엔드포인트별 요청률, 5xx 비율, 처리 시간 p99, 성공과 실패의 처리 시간 |
 | `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 배치의 기준 초과와 밀린 양, 배치 마지막 성공과 그 기준 대비 |
 | `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실, 정산 청크, 캐시 장애로 건너뛴 규칙, 서빙 로그, 경고 로그 |
@@ -244,6 +244,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `observability/cloudwatch/config.yml` 의 대상 그룹 `TargetResponseTime` | 그 목표의 `PR(:목표 초)` 가 없으면 더한다 |
 | `observability/prometheus/rules.yml` 의 `ApiLatencyHigh` | 그 대상 그룹을 목표 값의 PR 줄에 넣는다. 규칙 시험도 고친다 |
 | `observability/grafana/dashboards/service/api.json` 의 기준을 넘은 그래프, `service/sli.json` 과 `overview/overview.json` 의 목표 안 응답 비율 | 그 API 의 목표 값으로 판정하는 줄 |
+| `observability/cloudwatch/config.yml` 의 대상 그룹 `RequestCount`, `HTTPCode_Target_5XX_Count` 와 `service/sli.json` 의 성공 비율(API별) | 대상 그룹 이름의 목록 |
 | `observability/alloy/tracing.alloy` | 기준을 넘은 요청의 트레이스를 고르는 값 |
 
 앞의 셋은 `scripts/check-api-targets.py` 가 lc-backend develop 의 Spring 설정과 견준다. PR 과 매일 09:00 에 `API 목표 검사` 워크플로가 돌고, 어긋나면 실패한다. 부하 시험은 대상 그룹의 API 를 떠 있는 ALB 의 리스너 규칙에서 읽어 따로 고칠 것이 없다.
@@ -267,6 +268,7 @@ API 의 지연은 API 마다의 목표로 경보(`ApiLatencyHigh`)를 건다. �
 | 무엇 | 값 | 목표 |
 |---|---|---|
 | ALB 성공 비율 | 1 - (`HTTPCode_ELB_5XX_Count` + `HTTPCode_Target_5XX_Count`) / (`RequestCount` + `HTTPCode_ELB_5XX_Count`). `RequestCount` 는 대상을 고르기 전에 거절된 요청을 세지 않아(AWS ALB 지표 문서) ALB 가 낸 5xx 를 분모에 더한다. 대상을 고른 뒤 난 502, 504 는 분모에 두 번 들어가 그만큼 좋게 나온다 | 99.9%(명세서 NFR-017 의 가용성 목표를 요청 성공 비율의 목표로도 쓴다) |
+| ALB 성공 비율(API별) | 1 - 대상 그룹별 `HTTPCode_Target_5XX_Count` / `RequestCount`. ALB 가 직접 낸 5xx 는 대상 그룹으로 나뉘지 않아 들지 않는다 | 패널에 전체 성공 비율의 목표 99.9% 를 함께 그린다. 경보는 없다 |
 | ALB 서버 응답 시간 p99(API별) | 대상 그룹별 `TargetResponseTime` p99. 경보 `AlbLatencyHigh` 는 목표가 없는 나머지 API(대상 그룹 app)만 | API 목표, app 은 500ms |
 | ALB 목표 안 응답 비율(API별) | 대상 그룹별 `TargetResponseTime` 의 Percentile rank `PR(:0.3)`, `PR(:0.5)`, `PR(:1)` 가운데 그 API 목표의 것. 이름은 `aws_applicationelb_target_response_time_pr_:0_5_` 꼴이다. 경보 `ApiLatencyHigh` | 99% |
 | 5xx 급증 경보 `HighFiveXXRate` | ALB 성공 비율의 반대(오류율)가 1시간 전의 2배, 5분 | |

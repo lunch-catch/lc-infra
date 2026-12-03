@@ -319,13 +319,87 @@
       }
     },
     {
+      "id": 14,
+      "type": "timeseries",
+      "title": "ALB 성공 비율(API별, 분당)",
+      "description": "API(대상 그룹)마다 1분 동안 API 서버에 넘긴 요청 가운데 API 서버가 5xx 로 답하지 않은 비율이다. app 은 목표가 없는 나머지 API 다. ALB 가 직접 낸 5xx(502, 504)는 API 별로 나뉘지 않아 들지 않는다. 그것은 ALB 성공 비율(분당)로 본다. 붉은 선은 전체 성공 비율의 목표 99.9% 다. 요청이 적은 분에는 튄다. 요청이 없던 분은 비운다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - (sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or 0 * sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))) / (sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) > 0)",
+          "legendFormat": "{{api}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.999
+              }
+            ]
+          },
+          "noValue": "요청 없음",
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "min",
+            "mean",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "asc"
+        }
+      }
+    },
+    {
       "type": "timeseries",
       "title": "ALB 5xx 비율 (5분, 경보 문턱)",
       "description": "ALB 가 받은 요청 가운데 5xx(ALB 가 낸 것과 API 서버가 낸 것)의 5분 비율이다. 붉은 점선은 1시간 전 비율의 2배이고, 5분 넘게 넘으면 HighFiveXXRate 가 울린다. CloudWatch 를 거쳐 2~3분 늦다",
       "gridPos": {
-        "x": 12,
-        "y": 24,
-        "w": 12,
+        "x": 0,
+        "y": 34,
+        "w": 24,
         "h": 8
       },
       "datasource": {
