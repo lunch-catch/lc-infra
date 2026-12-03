@@ -186,7 +186,8 @@
                 "color": "green"
               }
             ]
-          }
+          },
+          "noValue": "지표 없음"
         },
         "overrides": []
       },
@@ -205,7 +206,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "min(aws_applicationelb_healthy_host_count_minimum{target_group=~\"targetgroup/[^/]+-app/.+\"}) or count(up{job=\"app\"} == 1) or vector(0)",
+          "expr": "min(aws_applicationelb_healthy_host_count_minimum{target_group=~\"targetgroup/[^/]+-app/.+\"}) or ((count(up{job=\"app\"} == 1) or vector(0)) unless on() up{job=\"cloudwatch\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -670,7 +671,9 @@
             "uid": "prometheus"
           },
           "expr": "sum(aws_applicationelb_request_count_sum{target_group=\"\"})",
-          "legendFormat": "요청 수 (분당)"
+          "legendFormat": "요청 수 (분당)",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -699,7 +702,7 @@
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -734,7 +737,9 @@
             "uid": "prometheus"
           },
           "expr": "1 - ((sum(aws_applicationelb_httpcode_elb_5_xx_count_sum) or vector(0)) + (sum(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}) or vector(0))) / ((sum(aws_applicationelb_request_count_sum{target_group=\"\"}) or vector(0)) + (sum(aws_applicationelb_httpcode_elb_5_xx_count_sum) or vector(0)) > 0)",
-          "legendFormat": "성공 비율"
+          "legendFormat": "성공 비율",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -767,7 +772,7 @@
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -802,7 +807,9 @@
             "uid": "prometheus"
           },
           "expr": "max(aws_applicationelb_target_response_time_p99{target_group=\"\"})",
-          "legendFormat": "서버 응답 p99"
+          "legendFormat": "서버 응답 p99",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -834,7 +841,7 @@
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "area",
+        "graphMode": "none",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -2526,7 +2533,7 @@
     {
       "type": "stat",
       "title": "지표 수집 실패 횟수",
-      "description": "선택한 기간에 API 서버와 batch 서버가 지표를 내주지 않은 횟수다. 0 이 아니면 그동안의 다른 패널 값은 비어 있다",
+      "description": "선택한 기간에 API 서버와 batch 서버가 지표를 내주지 않은 횟수다. 0 이 아니면 그동안 그 서버의 값이 빠져 다른 패널이 실제와 다를 수 있다",
       "gridPos": {
         "w": 24,
         "h": 3,

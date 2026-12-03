@@ -243,7 +243,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "expr": "sum by (api) (label_replace(avg_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
           "legendFormat": "{{api}}"
         }
       ]
@@ -307,7 +307,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or 0 * sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "expr": "(sum by (api) (label_replace(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) or 0 * sum by (api) (label_replace(sum_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))) / sum by (api) (label_replace(count_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
           "legendFormat": "{{api}}"
         }
       ]

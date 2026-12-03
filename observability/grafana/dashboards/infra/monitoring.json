@@ -238,7 +238,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "수집 실패는 서버가 답하지 않은 횟수, 표본 없음은 기록이 아예 남지 않은 횟수다. 0 이 아니면 그동안의 그래프가 비어 있다. 중간에 뜨거나 내려간 서버는 표본 없음으로 잡힌다",
+      "description": "수집 실패는 서버가 답하지 않은 횟수, 표본 없음은 기록이 아예 남지 않은 횟수의 추정치다. 0 이 아니면 그동안의 그래프가 비어 있다. 중간에 뜨거나 내려간 서버는 표본 없음으로 잡힌다",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -328,7 +328,7 @@
     {
       "type": "timeseries",
       "title": "모니터링 구성 요소의 수집 상태",
-      "description": "지표, 경보, 로그를 받는 구성 요소가 살아 있으면 1, 하나라도 멈췄으면 0 이다. 경보: TargetDown",
+      "description": "종류마다 모든 대상의 지표를 받으면 1, 하나라도 받지 못하면 0 이다. 선이 끊기면 수집 대상에서 빠진 것이다. 경보: TargetDown",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -567,7 +567,7 @@
     {
       "type": "timeseries",
       "title": "Tempo 가 거절한 스팬 수 (분당)",
-      "description": "한도를 넘어 받지 못한 스팬을 원인별로 그린다. 거절이 없으면 비어 있다. 경보: TempoSpansDiscarded",
+      "description": "한도를 넘어 받지 못한 스팬을 원인별로 그린다. 한 번도 거절하지 않았으면 비어 있고, 거절이 멈추면 0 이다. 경보: TempoSpansDiscarded",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

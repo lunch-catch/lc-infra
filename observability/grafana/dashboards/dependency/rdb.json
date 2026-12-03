@@ -209,7 +209,7 @@
     {
       "type": "timeseries",
       "title": "MySQL 연결 수",
-      "description": "실시간 값(exporter)과 10분 남짓 늦은 CloudWatch 값을 함께 그린다. 붉은 점선은 상한의 90% 다. 경보: MysqlConnectionsHigh",
+      "description": "연결 수와 쿼리를 실행 중인 스레드 수다. 붉은 점선은 상한의 90% 다. 경보: MysqlConnectionsHigh",
       "gridPos": {
         "x": 8,
         "y": 1,

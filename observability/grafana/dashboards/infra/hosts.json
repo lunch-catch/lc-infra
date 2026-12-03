@@ -574,7 +574,7 @@
     {
       "type": "timeseries",
       "title": "컨테이너별 CPU 사용량 (코어)",
-      "description": "서버의 CPU 가 높을 때 어느 컨테이너가 쓰는지 본다. 로컬에서는 비어 있다",
+      "description": "서버의 CPU 가 높을 때 어느 컨테이너가 쓰는지 본다. 맥의 Docker Desktop 에서는 비어 있다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -639,7 +639,7 @@
     {
       "type": "timeseries",
       "title": "컨테이너별 메모리 사용량",
-      "description": "서버의 메모리가 높을 때 어느 컨테이너가 쓰는지 본다. 파일 캐시가 일부 들어 JVM 메모리보다 크다. 로컬에서는 비어 있다",
+      "description": "서버의 메모리가 높을 때 어느 컨테이너가 쓰는지 본다. 파일 캐시가 일부 들어 JVM 메모리보다 크다. 맥의 Docker Desktop 에서는 비어 있다",
       "gridPos": {
         "x": 12,
         "y": 19,
