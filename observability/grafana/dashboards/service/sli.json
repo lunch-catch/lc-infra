@@ -51,6 +51,64 @@
       "panels": []
     },
     {
+      "id": 8,
+      "type": "stat",
+      "title": "ALB 요청 수",
+      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 수다. 헬스체크는 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[$__range]))",
+          "legendFormat": "",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "요청 없음"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 7,
       "type": "stat",
       "title": "ALB 성공 비율",
@@ -61,8 +119,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 12,
-        "x": 0,
+        "w": 8,
+        "x": 8,
         "y": 1
       },
       "targets": [
@@ -113,18 +171,18 @@
       }
     },
     {
-      "id": 8,
+      "id": 15,
       "type": "stat",
-      "title": "ALB 요청 수",
-      "description": "보고 있는 범위에서 ALB 가 API 서버에 넘긴 요청 수다. 헬스체크는 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
+      "title": "ALB 목표 안 응답 비율",
+      "description": "보고 있는 범위에서 API 서버가 응답한 요청 가운데 그 API 의 목표 안에 응답한 비율이다. API(대상 그룹)마다 자기 목표로 잰 분당 비율을 그 분의 요청 수로 가중해 합친다. 요청이 많은 API 가 값을 좌우하므로 어느 API 가 느린지는 아래 API별 그래프에서 본다. 99% 이상이면 초록이다. 응답을 받지 못한 요청(502, 504)은 응답 시간이 없어 들지 않는다. CloudWatch 를 거쳐 2~3분 늦다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 5,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 1
       },
       "targets": [
@@ -134,21 +192,25 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[$__range]))",
+          "expr": "sum(sum_over_time(((last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-(coupons)/.+\"}[1m])) / 100 * on (target_group) last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]))[$__range:1m])) / sum(sum_over_time((last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]) and on (target_group) (last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-(coupons)/.+\"}[1m])))[$__range:1m]))",
           "legendFormat": "",
           "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "decimals": 0,
+          "unit": "percentunit",
+          "decimals": 3,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "text",
+                "color": "red",
                 "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.99
               }
             ]
           },
@@ -157,7 +219,7 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "none",
+        "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
         "textMode": "value",

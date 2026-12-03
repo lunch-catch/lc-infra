@@ -209,7 +209,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | 파일 | 폴더 | 화면 | 무엇을 보나 |
 |---|---|---|---|
 | `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 고른 범위에 울린 경보, 영역별 핵심 지표(누르면 그 영역의 대시보드로 넘어간다), 사용자 요청(로드밸런서)의 요청 수, 성공 비율, 서버 응답 p99, 목표 안 비율이 가장 낮은 API 카드. Grafana 의 홈 대시보드다 |
-| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 성공 비율, 요청 수, API(대상 그룹)마다의 목표 안 응답 비율과 성공 비율, 5xx 비율과 경보 문턱 |
+| `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 요청 수, 성공 비율, 목표 안 응답 비율, API(대상 그룹)마다의 목표 안 응답 비율과 성공 비율, 5xx 비율과 경보 문턱 |
 | `service/api.json` | 2. 서비스 | 2. API | ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수(대상 그룹 app), `기준을 넘은 그래프: API마다 응답 시간 p99`, 서버 측에서 잰 엔드포인트별 요청률, 5xx 비율, 처리 시간 p99, 성공과 실패의 처리 시간 |
 | `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 배치의 기준 초과와 밀린 양, 배치 마지막 성공과 그 기준 대비 |
 | `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실, 정산 청크, 캐시 장애로 건너뛴 규칙, 서빙 로그, 경고 로그 |
@@ -271,6 +271,7 @@ API 의 지연은 API 마다의 목표로 경보(`ApiLatencyHigh`)를 건다. �
 | ALB 성공 비율(API별) | 1 - 대상 그룹별 `HTTPCode_Target_5XX_Count` / `RequestCount`. ALB 가 직접 낸 5xx 는 대상 그룹으로 나뉘지 않아 들지 않는다 | 패널에 전체 성공 비율의 목표 99.9% 를 함께 그린다. 경보는 없다 |
 | ALB 서버 응답 시간 p99(API별) | 대상 그룹별 `TargetResponseTime` p99. 경보 `AlbLatencyHigh` 는 목표가 없는 나머지 API(대상 그룹 app)만 | API 목표, app 은 500ms |
 | ALB 목표 안 응답 비율(API별) | 대상 그룹별 `TargetResponseTime` 의 Percentile rank `PR(:0.3)`, `PR(:0.5)`, `PR(:1)` 가운데 그 API 목표의 것. 이름은 `aws_applicationelb_target_response_time_pr_:0_5_` 꼴이다. 경보 `ApiLatencyHigh` | 99% |
+| ALB 목표 안 응답 비율(전체) | API 별 목표 안 응답 비율을 분마다 그 API 의 `RequestCount` 로 가중해 합친다. 목표가 API 마다 달라 ALB 전체의 `PR` 하나로 재지 않는다. 경보는 없다 | 99% |
 | 5xx 급증 경보 `HighFiveXXRate` | ALB 성공 비율의 반대(오류율)가 1시간 전의 2배, 5분 | |
 
 목표값 300ms, 500ms 는 서버 응답 시간(ALB 에서 잼, 사용자 망 시간 제외)이다. ALB 는 대상 그룹 단위로만 나뉘어, 목표가 있는 API(피드, 위시리스트, 스와이프, 노출, 쿠폰)마다 대상 그룹을 나눴다(#299, `modules/edge/alb.tf`). 목표는 lc-backend 앱 설정, `tracing.alloy`, 대상 그룹 표, CloudWatch 의 `PR` 목록이 같은 값을 가져 하나를 바꾸면 함께 바꾼다. CloudWatch 를 거쳐 2~3분 늦게 들어온다.
