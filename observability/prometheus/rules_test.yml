@@ -11,7 +11,7 @@ rule_files:
 evaluation_interval: 1m
 
 tests:
-  # 00:00 묶음의 실패(lc-infra #320). 10분에 실패하고 90분에 다시 돌려 0 으로 돌아온다. 두 서버가 같은 값을 내도 하나만 울린다.
+  # 00:00 묶음의 실패(lc-infra #320). 10분에 실패하고 90분에 다시 돌려 성공해 0 으로 돌아온다. 두 서버가 같은 값을 내도 하나만 울린다.
   # 1시간이 넘어도 고칠 때까지 울리고, 한 서버가 다시 떠 잠깐 값이 없어도(60~61분) 남은 서버의 값으로 계속 울린다
   - interval: 1m
     input_series:
@@ -27,22 +27,22 @@ tests:
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패한 채 멈춰 있다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 60m
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패한 채 멈춰 있다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 61m
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패한 채 멈춰 있다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 85m
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패한 채 멈춰 있다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 95m
         alertname: DailyBundleFailed
         exp_alerts: []
