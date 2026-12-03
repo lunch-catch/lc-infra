@@ -1175,7 +1175,7 @@ tests:
         alertname: AdservingBudgetUnavailable
         exp_alerts:
           - exp_labels: {severity: warning}
-            exp_annotations: {description: "정산의 예산을 연달아 읽지 못했다. 마지막으로 읽은 값으로 피드를 내보내고, 읽은 적이 없으면 예산 규칙 없이 내보낸다", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingbudgetunavailable"}
+            exp_annotations: {description: "정산의 예산을 연달아 읽지 못했다. 마지막으로 읽은 값으로 피드를 내보내고, 읽은 적이 없으면 예산 규칙 없이 내보낸다. 정산의 예산 조회가 실패한 원인을 로그에서 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingbudgetunavailable"}
 
   # 한 번만 실패하고 다음 읽기가 성공하면 울리지 않는다
   - interval: 1m
@@ -1187,6 +1187,44 @@ tests:
         alertname: AdservingBudgetUnavailable
         exp_alerts: []
       - eval_time: 32m
+        alertname: AdservingBudgetUnavailable
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: AdservingBudgetUnavailable
+        exp_alerts: []
+
+  # 연달아 실패해 울린 뒤 다시 읽으면 꺼진다. 마지막 실패는 40분이고 그 15분 뒤에 창에서 빠진다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_budget_unavailable_total{job="batch", instance="b1"}'
+        values: '0x9 1x9 2x9 3x9 4x50'
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: AdservingBudgetUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {description: "정산의 예산을 연달아 읽지 못했다. 마지막으로 읽은 값으로 피드를 내보내고, 읽은 적이 없으면 예산 규칙 없이 내보낸다. 정산의 예산 조회가 실패한 원인을 로그에서 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingbudgetunavailable"}
+      - eval_time: 60m
+        alertname: AdservingBudgetUnavailable
+        exp_alerts: []
+
+  # 시리즈가 없으면 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'up{job="batch", instance="b1"}'
+        values: '1x60'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: AdservingBudgetUnavailable
+        exp_alerts: []
+
+  # 서버가 다시 떠 카운터가 0 으로 돌아가도 실패로 세지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'adserving_budget_unavailable_total{job="batch", instance="b1"}'
+        values: '5x20 0x60'
+    alert_rule_test:
+      - eval_time: 30m
         alertname: AdservingBudgetUnavailable
         exp_alerts: []
       - eval_time: 60m

@@ -447,7 +447,7 @@ groups:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#adservingbudgetunavailable"
-          description: "정산의 예산을 연달아 읽지 못했다. 마지막으로 읽은 값으로 피드를 내보내고, 읽은 적이 없으면 예산 규칙 없이 내보낸다"
+          description: "정산의 예산을 연달아 읽지 못했다. 마지막으로 읽은 값으로 피드를 내보내고, 읽은 적이 없으면 예산 규칙 없이 내보낸다. 정산의 예산 조회가 실패한 원인을 로그에서 확인하라"
 
       # 서빙 로그 유실률. 목표가 1% 미만이다 (lc-backend docs/design/adserving/feed-api-design.md, NFR-015. 2026-12-02 에 0.1% 에서 바꿨다).
       #
