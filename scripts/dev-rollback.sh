@@ -85,10 +85,24 @@ if [ "$after_sha" = "$before_sha" ]; then
 fi
 [ "$after_sha" = "$standby_sha" ] || log "   예상($standby_sha)과 다른 $after_sha 로 넘어갔다. 그 값으로 맞춘다"
 
-log "4. SSM /$PROJECT/dev/current-sha 를 $after_sha 로 맞춘다"
-if ! aws ssm put-parameter --region "$REGION" --name "/$PROJECT/dev/current-sha" \
-    --type String --value "$after_sha" --overwrite > /dev/null; then
-  die "요청은 $after_sha 로 넘어갔지만 current-sha 를 못 적었다. 서버는 내린 $before_sha 를 다시 배포하지 않지만, 값을 직접 맞춘다:
-  aws ssm put-parameter --region $REGION --name /$PROJECT/dev/current-sha --type String --value $after_sha --overwrite"
-fi
-log "   끝났다. 다음 develop 병합은 새 버전을 다시 배포한다"
+# 적고 나서 서버를 다시 읽어 맞는지 본다 (#306 리뷰). 다른 사람의 롤백이 읽기와 쓰기 사이에 끼어들면
+# 나중에 쓴 쪽이 실제와 다른 SHA 를 남길 수 있다. 어긋나면 그때의 운영 SHA 로 다시 적고 알린다
+want="$after_sha"
+for _ in 1 2 3; do
+  log "4. SSM /$PROJECT/dev/current-sha 를 $want 로 맞춘다"
+  if ! aws ssm put-parameter --region "$REGION" --name "/$PROJECT/dev/current-sha" \
+      --type String --value "$want" --overwrite > /dev/null; then
+    die "요청은 $want 로 넘어갔지만 current-sha 를 못 적었다. 서버는 내린 $before_sha 를 다시 배포하지 않지만, 값을 직접 맞춘다:
+  aws ssm put-parameter --region $REGION --name /$PROJECT/dev/current-sha --type String --value $want --overwrite"
+  fi
+  recheck=$(run_on_server "/usr/local/bin/$PROJECT-dev-refresh status" 24) \
+    || die "적은 뒤 서버 상태를 다시 읽지 못했다. 서버의 ACTIVE_SHA 가 $want 인지 보고 다르면 그 값으로 다시 적는다"
+  now=$(active_sha "$recheck")
+  if [ "$now" = "$want" ]; then
+    log "   끝났다. 다음 develop 병합은 새 버전을 다시 배포한다"
+    exit 0
+  fi
+  log "   경고: 적는 사이 서버가 $now 로 바뀌었다. 다른 롤백이나 배포가 끼어든 것이다. $now 로 다시 적는다"
+  want="$now"
+done
+die "서버의 운영 SHA 가 계속 바뀐다. 다른 배포나 롤백이 끝난 뒤 서버의 ACTIVE_SHA 로 current-sha 를 직접 맞춘다"
