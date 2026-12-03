@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -303,7 +303,7 @@
     {
       "type": "timeseries",
       "title": "과금된 비율",
-      "description": "판정을 받은 유효 노출 가운데 과금된(BILLED) 노출의 비율이다. 분모는 정산이 돌려준 판정 다섯과 쿠폰 소진 뒤 노출(NOT_BILLED_SOLD_OUT)을 합한 수다. 비율이 떨어지면 아래 판정별 노출 수에서 어느 판정이 늘었는지 본다. 두 배치 서버의 청크가 겹치면 그 청크의 판정을 세지 않아 실제보다 적게 셀 수 있다. 두 번 세지는 않는다. 노출이 없는 구간은 비어 있다",
+      "description": "판정을 받은 유효 노출 가운데 과금된(BILLED) 노출의 비율이다. 분모는 정산이 돌려준 판정 다섯과 쿠폰 소진 뒤 노출(NOT_BILLED_SOLD_OUT)을 합한 수다. 비율이 떨어지면 아래 판정별 노출 수에서 어느 판정이 늘었는지 본다. 두 batch 서버의 청크가 겹치면 그 청크의 판정을 세지 않아 실제보다 적게 셀 수 있다. 두 번 세지는 않는다. 노출이 없는 구간은 비어 있다",
       "gridPos": {
         "x": 16,
         "y": 1,
@@ -607,8 +607,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -668,8 +682,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -925,7 +953,7 @@
     {
       "type": "timeseries",
       "title": "판정별 노출 수 (분당)",
-      "description": "유효 노출을 과금 판정별로 쌓아 그린다. 과금(BILLED)만 매출이 된다. 예산 소진(NOT_BILLED_BUDGET)은 그날 예약액에 닿았다. 캠페인 중단(NOT_BILLED_PAUSED)은 캠페인이 중단된 뒤 도착했다. 예산 계획 없음(NOT_BILLED_NO_PLAN)은 노출을 받은 날의 예산 계획이 없었다(00:00 예약 전, 자정 직후 30분 안). 자정 마감 지남(NOT_BILLED_CLOSED)은 정산이 승인할 때 노출 영업일의 자정 마감이 지났다. 쿠폰 소진(NOT_BILLED_SOLD_OUT)은 쿠폰이 다 나간 뒤 도착해 정산에 넘기지 않았다. 앞의 다섯은 배치 서버의 릴레이가, 마지막은 API 서버의 노출 저장이 센다",
+      "description": "유효 노출을 과금 판정별로 쌓아 그린다. 과금(BILLED)만 매출이 된다. 예산 소진(NOT_BILLED_BUDGET)은 그날 예약액에 닿았다. 캠페인 중단(NOT_BILLED_PAUSED)은 캠페인이 중단된 뒤 도착했다. 예산 계획 없음(NOT_BILLED_NO_PLAN)은 노출을 받은 날의 예산 계획이 없었다(00:00 예약 전, 자정 직후 30분 안). 자정 마감 지남(NOT_BILLED_CLOSED)은 정산이 승인할 때 노출 영업일의 자정 마감이 지났다. 쿠폰 소진(NOT_BILLED_SOLD_OUT)은 쿠폰이 다 나간 뒤 도착해 정산에 넘기지 않았다. 앞의 다섯은 batch 서버의 릴레이가, 마지막은 API 서버의 노출 저장이 센다",
       "gridPos": {
         "h": 8,
         "w": 16,
@@ -1373,8 +1401,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1432,8 +1474,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1504,7 +1560,7 @@
     {
       "type": "logs",
       "title": "광고 서빙 경고와 오류 로그",
-      "description": "지표가 오른 순간의 원인을 본다. 광고 서빙의 로그(event=ADSERVING_...) 가운데 WARN 과 ERROR 를 API 서버와 배치 서버에서 모두 고른다. 한 줄에 하나씩 보이게 message 만 보인다. 스택 트레이스는 Explore 에서 같은 쿼리의 line_format 을 빼고 본다.",
+      "description": "지표가 오른 순간의 원인을 본다. 광고 서빙의 로그(event=ADSERVING_...) 가운데 WARN 과 ERROR 를 API 서버와 batch 서버에서 모두 고른다. 한 줄에 하나씩 보이게 message 만 보인다. 스택 트레이스는 Explore 에서 같은 쿼리의 line_format 을 빼고 본다.",
       "id": 10,
       "gridPos": {
         "x": 0,

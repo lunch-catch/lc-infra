@@ -1,7 +1,7 @@
 {
   "uid": "lc-app-jvm",
   "title": "애플리케이션 서버 자원",
-  "description": "API 서버와 배치 서버에서 도는 자바 프로세스가 쓰는 자원(스레드, DB 커넥션 풀, JVM 의 CPU 와 메모리와 GC)이다. 첫 행에서 무엇이 찼는지 보고, 아래 행에서 원인을 좁힌다. 컨테이너가 쓰는 메모리는 위쪽 링크의 호스트에서 본다. 위쪽의 서버에서 API 서버(app)와 배치 서버(batch)를 고른다. 기계의 자원은 호스트가 본다. 앱이 느려질 때 원인을 여기서 좁힌다",
+  "description": "API 서버와 batch 서버에서 도는 자바 프로세스가 쓰는 자원(스레드, DB 커넥션 풀, JVM 의 CPU 와 메모리와 GC)이다. 첫 행에서 무엇이 찼는지 보고, 아래 행에서 원인을 좁힌다. 컨테이너가 쓰는 메모리는 위쪽 링크의 호스트에서 본다. 위쪽의 서버에서 API 서버(app)와 batch 서버(batch)를 고른다. 기계의 자원은 호스트가 본다. 앱이 느려질 때 원인을 여기서 좁힌다",
   "tags": [
     "lunchcatch",
     "런타임"
@@ -20,17 +20,8 @@
       {
         "name": "job",
         "label": "서버",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "query": {
-          "query": "label_values(jvm_threads_live_threads{job=~\"app|batch\"}, job)",
-          "refId": "job"
-        },
-        "definition": "label_values(jvm_threads_live_threads{job=~\"app|batch\"}, job)",
-        "refresh": 2,
+        "type": "custom",
+        "query": "API 서버 : app, batch 서버 : batch",
         "multi": true,
         "includeAll": true,
         "current": {
@@ -42,8 +33,23 @@
             "$__all"
           ]
         },
-        "options": [],
-        "sort": 1
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "API 서버",
+            "value": "app"
+          },
+          {
+            "selected": false,
+            "text": "batch 서버",
+            "value": "batch"
+          }
+        ]
       }
     ]
   },
@@ -58,8 +64,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -203,7 +209,7 @@
         "x": 0,
         "y": 1,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -256,8 +262,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -270,7 +290,7 @@
         "x": 8,
         "y": 1,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -316,8 +336,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -325,12 +359,12 @@
     {
       "type": "timeseries",
       "title": "DB 커넥션 풀",
-      "description": "앱의 DB 커넥션 풀에서 쓰는 커넥션, 쉬는 커넥션, 커넥션을 기다리는 스레드 수다. 풀 크기는 API 서버 8, 배치 서버 6 이다(lc-backend 의 application.yml, application-batch.yml). 붉은 선 9 는 경보 HikariPendingHigh 의 기준(기다리는 스레드 9 초과, 2분 지속)이고, API 서버와 배치 서버에 같은 값이다. 이 값은 풀이 10 이던 때 정해 지금 풀 크기의 비율이 아니다. 대기가 쌓이면 톰캣 스레드가 먼저 마른다. 초록은 사용 중, 회색은 유휴, 빨강은 기다리는 스레드이고 서버는 밝기로 나뉜다",
+      "description": "앱의 DB 커넥션 풀(HTTP 요청과 백그라운드 작업이 함께 쓴다)에서 쓰는 커넥션, 쉬는 커넥션, 커넥션을 기다리는 스레드 수다. 풀 크기는 API 서버 8, batch 서버 6 이다(lc-backend 의 application.yml, application-batch.yml). 붉은 선 9 는 경보 HikariPendingHigh 의 기준(기다리는 스레드 9 초과, 2분 지속)이고, API 서버와 batch 서버에 같은 값이다. 이 값은 풀이 10 이던 때 정해 지금 풀 크기의 비율이 아니다. 대기가 쌓이면 톰캣 스레드가 먼저 마른다. 초록은 사용 중, 회색은 유휴, 빨강은 기다리는 스레드이고 서버는 밝기로 나뉜다",
       "gridPos": {
         "x": 16,
         "y": 1,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -422,6 +456,15 @@
       },
       "targets": [
         {
+          "refId": "C",
+          "expr": "hikaricp_connections_pending{job=~\"$job\"}",
+          "legendFormat": "기다리는 스레드 {{instance}} {{instance_id}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
           "refId": "A",
           "expr": "hikaricp_connections_active{job=~\"$job\"}",
           "legendFormat": "사용 중 {{instance}} {{instance_id}}",
@@ -438,15 +481,6 @@
             "type": "prometheus",
             "uid": "prometheus"
           }
-        },
-        {
-          "refId": "C",
-          "expr": "hikaricp_connections_pending{job=~\"$job\"}",
-          "legendFormat": "기다리는 스레드 {{instance}} {{instance_id}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
         }
       ],
       "id": 7,
@@ -454,8 +488,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -463,12 +511,12 @@
     {
       "type": "timeseries",
       "title": "CPU 사용률",
-      "description": "고른 서버(API 서버나 배치 서버)의 JVM 이 쓸 수 있는 코어 가운데 실제로 쓴 CPU 의 비율이다. 컨테이너에 CPU 상한이 있으면 그 상한이, 없으면 기계의 코어 전체가 기준이다. 기계 전체의 CPU 는 호스트가 본다",
+      "description": "고른 서버(API 서버나 batch 서버)의 JVM 이 쓸 수 있는 코어 가운데 실제로 쓴 CPU 의 비율이다. 컨테이너에 CPU 상한이 있으면 그 상한이, 없으면 기계의 코어 전체가 기준이다. 기계 전체의 CPU 는 호스트가 본다",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 11,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -514,8 +562,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -526,9 +588,9 @@
       "description": "GC 직후에도 살아 남은 데이터가 힙 최대 크기에서 차지하는 비율이다. GC 를 해도 줄지 않고 오르면 메모리가 새거나 힙이 작은 것이고, 그대로 가면 OutOfMemoryError 로 죽는다. 붉은 점선은 품질 문서 성능 효율성의 기준(GC 직후 70% 이하)이다. 이 선을 10분 넘게 넘으면 경보 HeapAfterGcHigh 가 울린다. 앱이 막 떠 아직 GC 를 하지 않은 동안은 비어 있다. 값은 lc-infra 의 기준 규칙(observability/prometheus/thresholds.yml)에서 읽는다.",
       "gridPos": {
         "x": 8,
-        "y": 9,
+        "y": 11,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -613,8 +675,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -625,9 +701,9 @@
       "description": "왼쪽은 GC 로 멈춘 시간의 비율이다. 10% 면 시간의 10% 를 GC 에 썼다. 오른쪽은 GC 한 번이 가장 길게 멈춘 시간이다. 비율이 낮아도 한 번의 긴 멈춤은 p99 를 튀게 한다. 주황 점선은 비율의 경보 문턱 10% 다. 5분 넘게 넘으면 경보 GcOverheadHigh 가 울린다. 붉은 점선은 최대 멈춤의 기준(품질 문서의 GC 일시정지 p99 200ms)이다. 패널은 최대 멈춤이라 최대가 선 아래면 기준 안이다. 값은 lc-infra 의 기준 규칙(observability/prometheus/thresholds.yml)에서 읽는다.",
       "gridPos": {
         "x": 16,
-        "y": 9,
+        "y": 11,
         "w": 8,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "prometheus",
@@ -773,20 +849,34 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
     },
     {
       "type": "row",
-      "title": "DB 커넥션 풀 (HTTP 요청과 백그라운드 작업이 함께 씀)",
+      "title": "DB 커넥션 풀",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 21,
         "w": 24,
         "h": 1
       },
@@ -798,7 +888,7 @@
       "description": "DB 커넥션을 얻기까지 기다린 시간이다. DB 커넥션 풀 패널의 기다리는 스레드는 몇 개가 기다리는지를, 이 패널은 얼마나 오래 기다렸는지를 본다. 3초(`connection-timeout`)를 넘기면 기다리다 실패하므로 이 그래프는 3초를 넘지 않는다. 실패한 횟수는 커넥션을 얻지 못하고 시간 제한에 걸린 횟수 (분당) 패널이 센다.",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 22,
         "w": 8,
         "h": 8
       },
@@ -853,8 +943,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -865,7 +969,7 @@
       "description": "풀에서 커넥션을 시간 제한(`connection-timeout`, 3초) 안에 얻지 못해 실패한 횟수다. 0 이 정상이다. 한 건이라도 생기면 `HikariConnectionTimeout` 경보가 울린다.",
       "gridPos": {
         "x": 8,
-        "y": 18,
+        "y": 22,
         "w": 8,
         "h": 8
       },
@@ -912,8 +1016,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -924,7 +1042,7 @@
       "description": "커넥션을 빌려 돌려줄 때까지의 시간의 p99 다. 트랜잭션 시간에 가깝고, 트랜잭션 밖에서 빌린 커넥션도 섞인다. 붉은 점선 1초는 품질 문서 데이터 무결성의 트랜잭션 기본 상한이다. 모든 트랜잭션의 기준은 아니다. 배치는 별도 기준이고, 트랜잭션마다 @Transactional(timeout) 으로 다른 시간 제한을 둔 곳이 있다. 이 패널의 p99 는 커넥션 풀 전체의 값이라 트랜잭션마다 나누지 못한다. 경보 TransactionSlow 는 이 그래프와 따로 최근 5분 창에서 센다. 5분에 커넥션을 100번 넘게 쓴 서버에서 1초 넘게 쥔 사용이 1% 를 넘은 상태가 5분 이어지면 울린다. 비율의 분모는 HTTP 요청이 아니라 커넥션 사용이다. 오래 쥔 코드는 앱의 누수 감지 경고 로그(5초 넘게 쥔 커넥션의 스택)로 찾는다. 값은 lc-infra 의 기준 규칙(observability/prometheus/thresholds.yml)에서 읽는다",
       "gridPos": {
         "x": 16,
-        "y": 18,
+        "y": 22,
         "w": 8,
         "h": 8
       },
@@ -1009,8 +1127,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1022,7 +1154,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 30,
         "w": 24,
         "h": 1
       },
@@ -1034,7 +1166,7 @@
       "description": "서버마다 자바 힙의 메모리 풀들(Eden, Survivor, Old)을 더한 사용량과 최대값이다. GC 뒤에 남은 힙 패널은 GC 가 끝난 뒤 오래 사는 객체가 차지한 몫의 비율이라, 이 패널과 집계가 다르다",
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 31,
         "w": 8,
         "h": 8
       },
@@ -1089,8 +1221,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1140,7 +1286,7 @@
       ],
       "gridPos": {
         "x": 8,
-        "y": 27,
+        "y": 31,
         "w": 8,
         "h": 8
       },
@@ -1149,8 +1295,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1193,7 +1353,7 @@
       ],
       "gridPos": {
         "x": 16,
-        "y": 27,
+        "y": 31,
         "w": 8,
         "h": 8
       },
@@ -1202,8 +1362,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1215,7 +1389,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 35,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -1227,7 +1401,7 @@
       "description": "서버마다 JVM 의 전체 플랫폼 스레드 수를 그린다. 스레드가 새면 보통 한 서버에서 먼저 늘어 이 패널에서 잡힌다. 가상 스레드는 들어가지 않는다.",
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 40,
         "w": 12,
         "h": 10
       },
@@ -1273,8 +1447,22 @@
         {
           "id": "renameByRegex",
           "options": {
-            "regex": "^(.*?)\\S*-(app|batch|monitoring) i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1$2 $3$4"
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
           }
         }
       ]
@@ -1282,10 +1470,10 @@
     {
       "type": "timeseries",
       "title": "종류별 스레드 수",
-      "description": "백엔드 개발자가 볼 스레드만 종류별로 그리고 나머지는 '그 밖' 으로 합친다. 요청(http-nio-8080-exec), Valkey I/O(lettuce-*EventLoop), 스케줄러(scheduling), 개발자가 만든 작업 스레드(노출과 서빙 로그 저장, 퍼널 이벤트, 쿠폰)다. 종류는 스레드 이름 끝의 숫자를 지운 것이다(http-nio-8080-exec-12 는 http-nio-8080-exec). API 서버와 배치 서버로 나눠 서버를 합쳐 쌓는다(lc-backend#1095). 작업 스레드를 새로 만들면 두 쿼리의 kind 목록에 그 이름을 더한다. 모든 종류는 Explore 에서 jvm_threads_kind_threads 로 본다.",
+      "description": "백엔드 개발자가 볼 스레드만 종류별로 그리고 나머지는 '그 밖' 으로 합친다. 요청(http-nio-8080-exec), Valkey I/O(lettuce-*EventLoop), 스케줄러(scheduling), 개발자가 만든 작업 스레드(노출과 서빙 로그 저장, 퍼널 이벤트, 쿠폰)다. 종류는 스레드 이름 끝의 숫자를 지운 것이다(http-nio-8080-exec-12 는 http-nio-8080-exec). API 서버와 batch 서버로 나눠 서버를 합쳐 쌓는다(lc-backend#1095). 작업 스레드를 새로 만들면 두 쿼리의 kind 목록에 그 이름을 더한다. 모든 종류는 Explore 에서 jvm_threads_kind_threads 로 본다.",
       "gridPos": {
         "x": 12,
-        "y": 36,
+        "y": 40,
         "w": 12,
         "h": 10
       },
@@ -1344,15 +1532,31 @@
           }
         }
       ],
-      "id": 4
+      "id": 4,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^app (.*)$",
+            "renamePattern": "API 서버 $1"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^batch (.*)$",
+            "renamePattern": "batch 서버 $1"
+          }
+        }
+      ]
     },
     {
       "type": "timeseries",
       "title": "상태별 스레드 수",
-      "description": "스레드 수가 늘 때 무엇이 쌓이는지 가른다. blocked 가 늘면 잠금 경합이다. waiting 과 timed-waiting 이 늘면 무엇을 기다리며 쌓이는 것이다. API 서버와 배치 서버로 나눠 서버를 합쳤으니 한 대만 늘었는지는 서버별 스레드 수에서 본다. 어느 풀이 늘었는지는 그 서버에서 8081 의 스레드 덤프로 본다(curl -s localhost:8081/actuator/threaddump).",
+      "description": "스레드 수가 늘 때 무엇이 쌓이는지 가른다. blocked 가 늘면 잠금 경합이다. waiting 과 timed-waiting 이 늘면 무엇을 기다리며 쌓이는 것이다. API 서버와 batch 서버로 나눠 서버를 합쳤으니 한 대만 늘었는지는 서버별 스레드 수에서 본다. 어느 풀이 늘었는지는 그 서버에서 8081 의 스레드 덤프로 본다(curl -s localhost:8081/actuator/threaddump).",
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 50,
         "w": 24,
         "h": 10
       },
@@ -1397,7 +1601,23 @@
           }
         }
       ],
-      "id": 5
+      "id": 5,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^app (.*)$",
+            "renamePattern": "API 서버 $1"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^batch (.*)$",
+            "renamePattern": "batch 서버 $1"
+          }
+        }
+      ]
     }
   ]
 }

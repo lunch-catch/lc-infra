@@ -29,8 +29,8 @@
           "uid": "prometheus"
         },
         "step": "60s",
-        "expr": "label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\") * 1000",
-        "titleFormat": "{{job}} 기동",
+        "expr": "label_replace(label_replace(label_replace(max by (job, instance, instance_id, version) (process_start_time_seconds{job=~\"app|batch\"}), \"version\", \"미수집\", \"version\", \"\"), \"server\", \"API 서버\", \"job\", \"app\"), \"server\", \"batch 서버\", \"job\", \"batch\") * 1000",
+        "titleFormat": "{{server}} 기동",
         "textFormat": "{{instance}} {{instance_id}} 버전 {{version}}",
         "useValueForTime": true
       }
@@ -351,8 +351,8 @@
     },
     {
       "type": "stat",
-      "title": "배치 서버 수",
-      "description": "살아 있는 배치 서버 수다. 2대보다 적으면 빨강이다. 한 대만 남은 채 5분이 지나면 경보 BatchDegraded 가, 한 대도 없이 3분이 지나면 경보 BatchAllDown 이 울린다",
+      "title": "batch 서버 수",
+      "description": "살아 있는 batch 서버 수다. 2대보다 적으면 빨강이다. 한 대만 남은 채 5분이 지나면 경보 BatchDegraded 가, 한 대도 없이 3분이 지나면 경보 BatchAllDown 이 울린다",
       "gridPos": {
         "x": 18,
         "y": 1,
@@ -1596,8 +1596,8 @@
     },
     {
       "type": "stat",
-      "title": "서버와 RDS 의 CPU",
-      "description": "API 서버와 배치 서버, RDS 가 CPU 를 얼마나 쓰는지 본다. 서버는 기계 전체의 사용률이고 여러 대면 가장 바쁜 서버다. RDS 는 CloudWatch 를 거쳐 10분 남짓 늦다",
+      "title": "서버, RDS, 캐시의 CPU",
+      "description": "API 서버와 batch 서버, RDS, 캐시(Valkey)가 CPU 를 얼마나 쓰는지 본다. 서버는 기계 전체의 사용률이고 여러 대면 가장 바쁜 서버다. 캐시는 명령을 처리하는 스레드의 사용률이다. 명령을 한 스레드로 돌려 노드 전체의 CPU 보다 먼저 찬다. RDS 와 캐시는 CloudWatch 를 거쳐 10분 남짓 늦다",
       "gridPos": {
         "x": 0,
         "y": 23,
@@ -1616,6 +1616,10 @@
         {
           "title": "RDB",
           "url": "/d/lc-rdb?${__url_time_range}"
+        },
+        {
+          "title": "인메모리 DB",
+          "url": "/d/lc-in-memory-db?${__url_time_range}"
         }
       ],
       "fieldConfig": {
@@ -1663,7 +1667,7 @@
         {
           "refId": "B",
           "expr": "max(system_cpu_usage{job=\"batch\"})",
-          "legendFormat": "배치 서버",
+          "legendFormat": "batch 서버",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1674,6 +1678,16 @@
           "refId": "C",
           "expr": "max(last_over_time(aws_rds_cpuutilization_average[20m])) / 100",
           "legendFormat": "RDS",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "expr": "max(last_over_time(aws_elasticache_engine_cpuutilization_average[20m])) / 100",
+          "legendFormat": "캐시",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1851,7 +1865,7 @@
         {
           "refId": "C",
           "expr": "max(tomcat_threads_busy_threads / tomcat_threads_config_max_threads)",
-          "legendFormat": "스레드 사용률",
+          "legendFormat": "톰캣 사용률",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1864,7 +1878,7 @@
     {
       "type": "stat",
       "title": "DB 커넥션",
-      "description": "API 서버(job=\"app\")의 DB 커넥션 풀이 가장 많이 찬 비율과 커넥션을 기다리는 스레드 수, 고른 범위에 커넥션을 얻지 못하고 시간 제한에 걸린 횟수다. 기다리는 스레드는 9 를 넘으면 빨강이다(경보 HikariPendingHigh 와 같은 값). 배치 서버의 풀은 애플리케이션 서버 자원에서 본다",
+      "description": "API 서버(job=\"app\")의 DB 커넥션 풀이 가장 많이 찬 비율과 커넥션을 기다리는 스레드 수, 고른 범위에 커넥션을 얻지 못하고 시간 제한에 걸린 횟수다. 기다리는 스레드는 9 를 넘으면 빨강이다(경보 HikariPendingHigh 와 같은 값). batch 서버의 풀은 애플리케이션 서버 자원에서 본다",
       "gridPos": {
         "x": 12,
         "y": 23,
@@ -2191,7 +2205,7 @@
     {
       "type": "stat",
       "title": "지표 수집",
-      "description": "고른 범위에 API 서버와 배치 서버의 지표 수집이 빠진 칸(15초) 수다. 수집이 실패한 칸과 표본이 아예 없는 칸을 함께 센다. 0 이 아니면 그 구간의 다른 패널을 덜 믿는다",
+      "description": "고른 범위에 API 서버와 batch 서버의 지표 수집이 빠진 칸(15초) 수다. 수집이 실패한 칸과 표본이 아예 없는 칸을 함께 센다. 0 이 아니면 그 구간의 다른 패널을 덜 믿는다",
       "gridPos": {
         "x": 0,
         "y": 29,
