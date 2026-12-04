@@ -310,7 +310,7 @@
     {
       "type": "timeseries",
       "title": "API 서버 수 (ALB 헬스체크)",
-      "description": "정상은 요청을 받는 서버, 비정상은 헬스체크에 실패해 요청을 받지 않는 서버다. 정상이 0 이면 경보가 울린다",
+      "description": "나머지 API 의 대상 그룹에서 ALB 헬스체크를 통과한 서버(정상)와 실패한 서버(비정상)의 수다. 정상이 0 이면 경보가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
