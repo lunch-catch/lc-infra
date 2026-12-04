@@ -892,7 +892,7 @@
     {
       "type": "logs",
       "title": "예약 작업의 실패와 이어받기 로그",
-      "description": "실패로 끝난 작업과 사유, 멈춘 서버의 작업을 다른 서버가 이어받은 기록이다. 최근 24시간을 보인다. 기간을 직접 정하면 그 기간을 보인다",
+      "description": "실패로 끝난 작업과 사유, DB 가 끊겨 돌다 만 작업을 서버가 내놓은 기록, 멈추거나 내놓은 작업을 서버가 이어받은 기록이다. 최근 24시간을 보인다. 기간을 직접 정하면 그 기간을 보인다",
       "id": 7,
       "gridPos": {
         "w": 12,
@@ -917,7 +917,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|BATCH_JOB_TAKEN_OVER|SCHEDULER_FAILED)\" | json | line_format \"{{.message}}\""
+          "expr": "{container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|BATCH_EXECUTION_RELEASED|BATCH_JOB_TAKEN_OVER|SCHEDULER_FAILED)\" | json | line_format \"{{.message}}\""
         }
       ],
       "timeFrom": "24h"
@@ -926,7 +926,7 @@
       "type": "table",
       "id": 6,
       "title": "예약 작업별 마지막 성공과 실행 시간",
-      "description": "마지막 성공 뒤 지난 시간이 작업별 기준의 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치와 00:00 묶음은 실패해도 성공으로 남으니 실패는 위의 로그로 본다. 경보: BatchNotRun",
+      "description": "마지막 성공 뒤 지난 시간이 작업별 기준의 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치는 실패해도 성공으로 남으니 실패는 위의 로그로 본다. 실패한 00:00 묶음은 다시 돌려 성공해도 다음 00:00 까지 이 시각이 갱신되지 않는다. 경보: BatchNotRun",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
