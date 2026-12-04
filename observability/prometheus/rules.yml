@@ -356,7 +356,7 @@ groups:
           severity: warning
         annotations:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#apilatencyhigh"
-          description: "{{ $labels.api }} 의 목표 안 응답 비율(ALB)이 {{ $value | humanizePercentage }} 로 10분 넘게 99% 아래다. API 대시보드의 '기준을 넘은 API별 응답 시간 p99' 에서 트레이스를 확인하라"
+          description: "{{ $labels.api }} 의 목표 안 응답 비율(ALB)이 {{ $value | humanizePercentage }} 로 10분 넘게 99% 아래다. API 대시보드의 'API별 응답 시간 p99' 에서 트레이스를 확인하라"
 
       # 목표가 없는 나머지 API 의 ALB 서버 응답 시간 p99 가 500ms 를 넘었다(lc-infra #297, #299). 나머지 API 는 대상 그룹 app 으로 간다.
       # 목표가 있는 API 는 대상 그룹이 따로라 ApiLatencyHigh 가 본다. 500ms 는 앱의 기본 목표(api-default)다.

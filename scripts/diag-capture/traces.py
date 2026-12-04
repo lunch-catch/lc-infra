@@ -2,8 +2,9 @@
 부하 시험 회차에서 찍을 트레이스를 고르고, 그 트레이스의 로그를 글로 남긴다(lc-infra #187, #189).
 
 브라우저 없이 Grafana 의 API 와 데이터 소스 프록시로 읽는다. 도메인을 가리지 않는다.
-판정과 고를 트레이스는 대시보드가 갖는다. API 와 백그라운드 작업 대시보드의 "기준을 넘은" 패널마다
-그 판정식이 회차 구간에 한 번이라도 낸 줄(API, 릴레이, 워커, 작업)을 찾고, 그 패널의 트레이스 링크가 여는
+판정과 고를 트레이스는 대시보드가 갖는다. API 와 백그라운드 작업 대시보드의 패널은 모든 이름을 그리고,
+기준을 넘은 순간에만 값을 내는 판정식을 그리지 않는 쿼리(refId 가 JUDGE 로 시작)로 함께 갖는다(#330).
+그 판정식이 회차 구간에 한 번이라도 낸 줄(API, 릴레이, 워커, 작업)을 찾고, 같은 선의 첫 트레이스 링크가 여는
 TraceQL 로 오래 걸린 트레이스를 고른다. 식과 링크를 여기 다시 적지 않아 대시보드를 고치면 캡처도 따라간다.
 """
 import json
@@ -12,8 +13,8 @@ import urllib.parse
 import urllib.request
 
 DASHBOARDS = ["lc-api", "lc-background"]
-# 판정 패널을 제목으로 고른다. 두 대시보드의 판정 패널 제목은 모두 이 말로 시작한다
-JUDGE_TITLE = "기준을 넘은"
+# 판정식의 refId 다. 뒤에 그 판정식이 맡는 선의 refId 가 붙는다. JUDGEA 는 선 A 를 판정한다
+JUDGE_REF = "JUDGE"
 # 대시보드가 그리는 시계열을 구간 전체에서 훑는 간격이다. Prometheus 의 수집 간격과 같다
 STEP = "15s"
 # $__rate_interval 자리에 넣는다. 수집 간격(15초)의 4배로 Grafana 가 고르는 값과 같다
@@ -26,7 +27,7 @@ LOG_QUERY = '{{container=~"lunchcatch.*"}} |= "{trace_id}"'
 LOG_LIMIT = 1000
 FIELD_LABEL = re.compile(r"\$\{__field\.labels\.([A-Za-z_][A-Za-z0-9_]*)(?::[a-z]+)?\}")
 # 링크가 누른 점의 값(초)을 쓰는 자리다. 캡처에는 누를 점이 없어 그 줄이 구간에서 낸 가장 낮은 값으로 채운다.
-# 판정 패널은 기준을 넘은 순간에만 점을 내므로 그 값도 기준 이상이다. 최댓값으로 채우면 그보다 느린 트레이스가 거의 없어 고르지 못한다
+# 판정식은 기준을 넘은 순간에만 점을 내므로 그 값도 기준 이상이다. 최댓값으로 채우면 그보다 느린 트레이스가 거의 없어 고르지 못한다
 VALUE_RAW = "${__value.raw}"
 
 
@@ -85,14 +86,18 @@ def traceql_of(link):
 
 def judges(dashboard):
     """
-    판정 패널마다 대시보드 UID, 제목, 판정식들과 트레이스 링크의 TraceQL 을 돌려준다. 링크가 없는 판정 패널은 고를 트레이스가 없어 뺀다
+    판정식마다 대시보드 UID, 패널 제목, 식, 그 선의 첫 트레이스 링크의 TraceQL 을 돌려준다. 링크가 없는 선은 고를 트레이스가 없어 뺀다
     """
     for panel in panels(dashboard):
-        links = list(tempo_links(panel.get("fieldConfig", {})))
-        if not panel.get("title", "").startswith(JUDGE_TITLE) or not links:
-            continue
-        exprs = [t["expr"] for t in panel.get("targets", []) if t.get("expr") and not t.get("hide")]
-        yield dashboard.get("uid", ""), panel["title"], exprs, traceql_of(links[0])
+        links = {}
+        for override in panel.get("fieldConfig", {}).get("overrides", []):
+            if override["matcher"]["id"] == "byFrameRefID":
+                links.setdefault(override["matcher"]["options"], []).extend(tempo_links(override))
+        for target in panel.get("targets", []):
+            ref = target.get("refId", "")
+            found = links.get(ref.removeprefix(JUDGE_REF))
+            if ref.startswith(JUDGE_REF) and found:
+                yield dashboard.get("uid", ""), panel["title"], target["expr"], traceql_of(found[0])
 
 
 def fill(template, labels, value):
@@ -149,19 +154,18 @@ def pick(judged, search, top):
 
 def judge(grafana, frm, to):
     """
-    판정 패널의 식을 회차 구간 전체에서 훑어, 한 번이라도 값이 나온 줄과 그 구간의 최댓값, 가장 낮은 값을 돌려준다
+    판정식을 회차 구간 전체에서 훑어, 한 번이라도 값이 나온 줄과 그 구간의 최댓값, 가장 낮은 값을 돌려준다
     """
     window = f"{max(1, (int(to) - int(frm)) // 1000)}s"
     at = int(to) / 1000
     judged = []
     for uid in DASHBOARDS:
-        for dash, title, exprs, template in judges(grafana.dashboard(uid)):
-            for expr in exprs:
-                inner = f"({expr.replace('$__rate_interval', RATE_INTERVAL)})[{window}:{STEP}]"
-                lows = {tuple(sorted(r["metric"].items())): float(r["value"][1]) for r in grafana.prometheus(f"min_over_time({inner})", at)}
-                for row in grafana.prometheus(f"max_over_time({inner})", at):
-                    high = float(row["value"][1])
-                    judged.append((dash, title, row["metric"], high, template, lows.get(tuple(sorted(row["metric"].items())), high)))
+        for dash, title, expr, template in judges(grafana.dashboard(uid)):
+            inner = f"({expr.replace('$__rate_interval', RATE_INTERVAL)})[{window}:{STEP}]"
+            lows = {tuple(sorted(r["metric"].items())): float(r["value"][1]) for r in grafana.prometheus(f"min_over_time({inner})", at)}
+            for row in grafana.prometheus(f"max_over_time({inner})", at):
+                high = float(row["value"][1])
+                judged.append((dash, title, row["metric"], high, template, lows.get(tuple(sorted(row["metric"].items())), high)))
     return judged
 
 
