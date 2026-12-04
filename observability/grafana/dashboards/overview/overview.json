@@ -1273,7 +1273,7 @@
     {
       "type": "stat",
       "title": "사람이 처리할 결제 (24시간)",
-      "description": "최근 24시간에 PG 에 다시 물어도 승인 결과를 모르는 결제 수와, PG 대사에서 어긋나 손으로 맞춰야 하는 결제 수다. 0 이 정상이다. 경보: BillingRecheckExhausted, BillingPgReconMismatch",
+      "description": "최근 24시간에 생긴, 손으로 확정하거나 맞춰야 하는 결제 수다. 0 이 정상이다. 경보: BillingRecheckExhausted, BillingPgReconMismatch",
       "gridPos": {
         "w": 6,
         "h": 5,
@@ -2678,7 +2678,7 @@
     {
       "type": "stat",
       "title": "지표 수집 실패 횟수",
-      "description": "선택한 기간에 API 서버와 batch 서버가 지표를 내주지 않은 횟수다. 0 이 아니면 그동안 그 서버의 값이 빠져 다른 패널이 실제와 다를 수 있다",
+      "description": "API 서버와 batch 서버의 지표를 받지 못한 횟수다. 0 이 아니면 그동안 다른 패널의 값이 실제와 다를 수 있다",
       "gridPos": {
         "w": 24,
         "h": 3,
