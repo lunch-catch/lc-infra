@@ -632,15 +632,13 @@ groups:
 
       # 집계 결과의 정합성 검사가 위반을 찾았다.
       #
-      # 게이지는 집계를 돈 서버에만 생기고 다음 실행까지 값을 유지한다. 백엔드가 집계를 시작할 때 0 으로 다시 쓰지만
-      # 다른 서버에 남은 옛 값은 지워지지 않는다. 그래서 마지막으로 집계에 성공한 서버 한 대의 값만 본다.
+      # 두 배치 서버가 영업일을 나눠 집계하고, 위반 수는 그 날짜를 집계한 서버의 게이지에만 남는다(#317).
+      # 마지막으로 끝난 서버 한 대만 보면 위반을 찾은 서버가 먼저 끝났을 때 놓쳐서 모든 배치 서버의 최댓값을 본다.
+      # 01:00 에는 두 서버가 모두 집계를 시작하며 0 으로 되돌려 옛 위반이 매일 지워진다.
+      # 낮에 다른 서버가 그 날짜를 다시 집계해 고치면 처음 서버의 옛 값이 다음 01:00 까지 남아 울린다. 놓치는 것보다 낫다고 본다.
       - alert: AnalyticsConsistencyViolation
         expr: |
-          max by (check) (
-            analytics_consistency_violations{job="batch"}
-            and on (instance_id)
-            topk(1, batch_job_last_success_timestamp_seconds{job="batch", scheduler=~".*DailyAggregationJob\\.run\\(\\).*"})
-          ) > 0
+          max by (check) (analytics_consistency_violations{job="batch"}) > 0
         labels:
           severity: warning
         annotations:

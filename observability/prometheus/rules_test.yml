@@ -296,18 +296,18 @@ tests:
         alertname: AnalyticsPendingDatesHigh
         exp_alerts: []
 
-  # 정합성 위반. 배치 두 대 중 마지막으로 집계에 성공한 서버의 값만 본다.
-  #   처음 30분: b2 가 더 늦게 성공했고(200) 위반이 0 이다. b1 에는 예전 실행의 위반 4 가 남아 있지만 울리지 않는다
-  #   30분 뒤: b1 이 다시 성공해(300) 마지막 서버가 되고 위반이 2 다. 울린다
-  #   60분 뒤: b1 의 다음 실행이 위반 0 을 냈다. 해소된다
+  # 정합성 위반. 두 배치 서버가 영업일을 나눠 집계하면 위반은 그 날짜를 맡은 서버에만 남는다(#317).
+  #   처음 30분: 두 서버 모두 위반이 0 이다. 울리지 않는다
+  #   30분 뒤: b1 이 맡은 날짜에서 위반 2 를 찾고 먼저 끝난다(300). b2 는 위반 없이 늦게 끝나(360) 마지막 서버가 되지만 울린다
+  #   60분 뒤: 다음 실행이 두 서버의 위반을 0 으로 되돌렸다. 해소된다
   - interval: 1m
     input_series:
       - series: 'batch_job_last_success_timestamp_seconds{job="batch", instance="b1", instance_id="i-1", scheduler="DailyAggregationJob.run()"}'
         values: '100x30 300x30 400x30'
       - series: 'batch_job_last_success_timestamp_seconds{job="batch", instance="b2", instance_id="i-2", scheduler="DailyAggregationJob.run()"}'
-        values: '200x90'
+        values: '200x30 360x30 460x30'
       - series: 'analytics_consistency_violations{job="batch", instance="b1", instance_id="i-1", check="ledger_sum"}'
-        values: '4x30 2x30 0x30'
+        values: '0x30 2x30 0x30'
       - series: 'analytics_consistency_violations{job="batch", instance="b2", instance_id="i-2", check="ledger_sum"}'
         values: '0x90'
     alert_rule_test:
