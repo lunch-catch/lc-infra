@@ -315,7 +315,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "API별 응답 시간 p99",
+      "title": "API별 응답 시간 p99 (기준 초과 구간 클릭: 트레이스)",
       "description": "로드밸런서가 잰 API별 응답 시간 p99 다. 점선은 같은 색 API 의 목표이고, 선이 자기 색 점선을 넘으면 늦은 것이다. 붉은 점선은 목표를 따로 정하지 않은 나머지 API 의 기본 목표다. 선의 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. 느린 요청이 없으면 빈 목록이 열린다. 경보: ApiLatencyHigh, AlbLatencyHigh",
       "datasource": {
         "type": "prometheus",
