@@ -83,6 +83,9 @@ tests:
       - eval_time: 10m
         alertname: DailyBundleFailed
         exp_alerts: []
+      - eval_time: 10m
+        alertname: BatchExecutionFailed
+        exp_alerts: []
 
   - interval: 1m
     input_series:
