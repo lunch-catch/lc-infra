@@ -334,7 +334,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\")",
+          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\")",
           "legendFormat": "{{uri}}"
         },
         {
@@ -393,8 +393,8 @@
         },
         {
           "refId": "L5",
-          "expr": "vector(1) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
-          "legendFormat": "목표 1초 /v1/coupons",
+          "expr": "vector(0.3) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "목표 300ms /v1/coupons",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -406,7 +406,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
+          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3)",
           "legendFormat": "{{uri}} (ALB)",
           "hide": true
         },
@@ -670,7 +670,7 @@
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    30,
+                    40,
                     10
                   ]
                 }
@@ -711,7 +711,7 @@
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    20,
+                    30,
                     20
                   ]
                 }
@@ -752,7 +752,7 @@
                 "value": {
                   "fill": "dash",
                   "dash": [
-                    10,
+                    20,
                     30
                   ]
                 }
@@ -778,7 +778,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "목표 1초 /v1/coupons"
+              "options": "목표 300ms /v1/coupons"
             },
             "properties": [
               {
@@ -794,7 +794,7 @@
                   "fill": "dash",
                   "dash": [
                     10,
-                    10
+                    40
                   ]
                 }
               },

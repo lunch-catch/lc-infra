@@ -60,7 +60,7 @@ otelcol.processor.tail_sampling "app" {
 	 */
 	/*
 	 * HTTP 요청의 기준은 API 마다 다르다. 원본은 lc-backend 의 application.yml 의 lunchcatch.observability.targets(api, api-default)다.
-	 * 그 값을 바꾸면 여기도 같은 PR 에서 고친다. 같은 경로에 메서드마다 기준이 달라(GET /v1/coupons 는 기본 500ms, POST 는 1000ms)
+	 * 그 값을 바꾸면 여기도 같은 PR 에서 고친다. 같은 경로에 메서드마다 기준이 달라(GET /v1/coupons 는 기본 500ms, POST 는 300ms)
 	 * 메서드와 경로를 함께 보는 OTTL 조건으로 고른다. latency 는 트레이스 전체의 시간이다.
 	 */
 	policy {
@@ -139,15 +139,15 @@ otelcol.processor.tail_sampling "app" {
 				}
 			}
 			and_sub_policy {
-				name = "over-1000ms"
+				name = "over-300ms"
 				type = "latency"
 				latency {
-					threshold_ms = 1000
+					threshold_ms = 300
 				}
 			}
 		}
 	}
-	// 그 밖의 HTTP 요청은 기본 기준(500ms)으로 고른다. 기본보다 긴 기준을 가진 POST /v1/coupons 는 위 정책이 맡아 뺀다
+	// 그 밖의 HTTP 요청은 기본 기준(500ms)으로 고른다. 위 정책의 API 는 기준이 기본보다 짧아 함께 걸려도 남는 것이 같다
 	policy {
 		name = "slow-requests"
 		type = "and"
@@ -157,7 +157,7 @@ otelcol.processor.tail_sampling "app" {
 				type = "ottl_condition"
 				ottl_condition {
 					error_mode = "ignore"
-					span       = ["attributes[\"http.route\"] != nil and not (attributes[\"http.request.method\"] == \"POST\" and attributes[\"http.route\"] == \"/v1/coupons\")"]
+					span       = ["attributes[\"http.route\"] != nil"]
 				}
 			}
 			and_sub_policy {
