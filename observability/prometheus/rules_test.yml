@@ -27,22 +27,22 @@ tests:
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 전일 소진 대사만 실패했으면 광고는 나가고 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 60m
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 전일 소진 대사만 실패했으면 광고는 나가고 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 61m
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 전일 소진 대사만 실패했으면 광고는 나가고 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 85m
         alertname: DailyBundleFailed
         exp_alerts:
           - exp_labels: {severity: critical}
-            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
+            exp_annotations: {description: "오늘 00:00 묶음이 실패했거나 00:10 까지 끝나지 못했다. 후보 적재까지 가지 못했으면 피드가 비어 있다. 전일 소진 대사만 실패했으면 광고는 나가고 있다. 원인을 고치고 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#dailybundlefailed"}
       - eval_time: 95m
         alertname: DailyBundleFailed
         exp_alerts: []
