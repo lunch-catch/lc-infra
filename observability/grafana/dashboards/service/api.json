@@ -1,7 +1,7 @@
 {
   "uid": "lc-api",
   "title": "2. API",
-  "description": "API 의 요청 수, 오류, 응답 시간(RED)을 API별로 본다. 첫 줄에서 평소와 다른 API 를 찾는다. '기준을 넘은 API별 응답 시간 p99' 에서 튄 곳을 드래그해 좁히고 선의 점을 눌러 그 구간의 트레이스를 연다. 트레이스에서 오래 걸린 단계를 찾은 뒤 위쪽의 Profiling 링크에서 그 코드가 시간을 쓴 곳을 본다. Wall Time 에서 크고 CPU Time 에서도 크면 연산이, 작으면 대기가 오래 걸린 것이다. 맨 위는 앱 앞의 로드밸런서(ALB)가 잰 오류와 응답 시간이다. 사용자 -> ALB -> 앱으로 요청이 지나는 순서대로 위에서 아래로 둔다",
+  "description": "API 의 요청 수, 오류, 응답 시간(RED)을 API별로 본다. 첫 줄에서 평소와 다른 API 를 찾는다. 'API별 응답 시간 p99' 에서 자기 목표 점선을 넘은 곳을 드래그해 좁히고 선의 점을 눌러 그 구간의 트레이스를 연다. 트레이스에서 오래 걸린 단계를 찾은 뒤 위쪽의 Profiling 링크에서 그 코드가 시간을 쓴 곳을 본다. Wall Time 에서 크고 CPU Time 에서도 크면 연산이, 작으면 대기가 오래 걸린 것이다. 맨 위는 앱 앞의 로드밸런서(ALB)가 잰 오류와 응답 시간이다. 사용자 -> ALB -> 앱으로 요청이 지나는 순서대로 위에서 아래로 둔다",
   "tags": [
     "lunchcatch",
     "서비스"
@@ -177,91 +177,27 @@
       "collapsed": false,
       "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 0,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 0
       },
       "id": 11
-    },
-    {
-      "id": 15,
-      "type": "timeseries",
-      "title": "API별 요청 수 (분당)",
-      "description": "로드밸런서가 API 서버로 넘긴 요청 수다. 나머지 API 는 응답 시간 목표가 없는 API 를 묶은 값이다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 8,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "showPoints": "auto"
-          },
-          "min": 0,
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "app"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "나머지 API"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (api) (label_replace(avg_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
-          "legendFormat": "{{api}}"
-        }
-      ]
     },
     {
       "id": 16,
       "type": "timeseries",
       "title": "API별 5xx 응답 수 (분당)",
-      "description": "API 서버가 5xx 로 답한 수다. 0 이 정상이다. 로드밸런서가 직접 낸 5xx 는 아래 패널이 센다",
+      "description": "API 서버가 5xx 로 답한 수다. 0 이 정상이다. 로드밸런서가 직접 낸 5xx 는 옆 패널이 센다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 8,
-        "y": 1,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 0,
+        "y": 1
       },
       "fieldConfig": {
         "defaults": {
@@ -313,173 +249,14 @@
       ]
     },
     {
-      "id": 17,
-      "type": "timeseries",
-      "title": "API별 응답 시간 p99",
-      "description": "로드밸런서가 잰 API별 응답 시간 p99 다. 평소 값과 오르는 추세를 본다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 1,
-        "w": 8,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "showPoints": "auto"
-          },
-          "min": 0,
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "app"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "나머지 API"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
-          "legendFormat": "{{api}}"
-        }
-      ]
-    },
-    {
-      "id": 1,
-      "type": "timeseries",
-      "title": "기준을 넘은 API별 응답 시간 p99",
-      "description": "API별 목표 시간을 넘은 순간만 그린다. 목표는 피드, 위시리스트, 스와이프 300ms, 노출 500ms, 쿠폰 1초, 나머지 500ms 다. 선의 점을 누르면 느린 요청의 트레이스가 열린다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 24,
-        "h": 10
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
-          "legendFormat": "{{uri}} (ALB)"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5",
-          "legendFormat": "{{uri}} (ALB)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false,
-            "showPoints": "auto"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          },
-          "links": [
-            {
-              "title": "이 API 에서 목표보다 느린 요청 트레이스 (보고 있는 구간)",
-              "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22%2C%20%22queries%22:%20%5B{%22refId%22:%20%22A%22%2C%20%22datasource%22:%20{%22type%22:%20%22tempo%22%2C%20%22uid%22:%20%22tempo%22}%2C%20%22queryType%22:%20%22traceql%22%2C%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%3D%20%5C%22${__field.labels.uri:percentencode}%5C%22%20%26%26%20duration%20%3E%20${__field.labels.target}s%20}%22%2C%20%22limit%22:%20100%2C%20%22tableType%22:%20%22traces%22}%5D%2C%20%22range%22:%20{%22from%22:%20%22${__from}%22%2C%20%22to%22:%20%22${__to}%22}}}",
-              "targetBlank": true
-            }
-          ],
-          "noValue": "기준을 넘은 것 없음"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "목표가 없는 API 에서 0.5초보다 느린 요청 트레이스 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20%26%26%20duration%20%3E%200.5s%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
       "type": "timeseries",
       "title": "ALB 가 직접 낸 5xx 응답 수 (분당)",
       "description": "API 서버가 아니라 로드밸런서가 낸 5xx 다. 502 는 API 서버와 연결하지 못했거나 응답이 끊긴 것이다",
       "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 12,
-        "h": 8
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -533,7 +310,7 @@
     {
       "type": "timeseries",
       "title": "API 서버 수 (ALB 헬스체크)",
-      "description": "정상은 요청을 받는 서버, 비정상은 헬스체크에 실패해 요청을 받지 않는 서버다. 정상이 0 이면 경보가 울린다",
+      "description": "나머지 API 의 대상 그룹에서 ALB 헬스체크를 통과한 서버(정상)와 실패한 서버(비정상)의 수다. 정상이 0 이면 경보가 울린다",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -581,39 +358,518 @@
         }
       ],
       "gridPos": {
-        "x": 12,
-        "y": 19,
-        "w": 12,
-        "h": 8
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
       },
       "id": 14
     },
     {
-      "type": "row",
-      "title": "API 서버가 잰 값 (톰캣 요청 대기 시간 제외)",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 27,
-        "w": 24,
-        "h": 1
-      },
-      "id": 4
-    },
-    {
+      "id": 1,
       "type": "timeseries",
-      "title": "엔드포인트별 요청 수 (초당)",
-      "description": "엔드포인트별 초당 요청 수다",
+      "title": "API별 응답 시간 p99 (기준 초과 구간 클릭: 트레이스)",
+      "description": "로드밸런서가 잰 값이다. 점선은 같은 색 API 의 목표이고, 붉은 점선은 나머지 API 의 목표다. 트레이스는 목표보다 느린 요청만 나온다. 경보: ApiLatencyHigh, AlbLatencyHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") or label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\")",
+          "legendFormat": "{{uri}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\")",
+          "legendFormat": "{{uri}}"
+        },
+        {
+          "refId": "L0",
+          "expr": "vector(0.5) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "기본 목표 500ms (나머지 API)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "L1",
+          "expr": "vector(0.5) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "목표 500ms /v1/impressions",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "L2",
+          "expr": "vector(0.3) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "목표 300ms /v1/feed",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "L3",
+          "expr": "vector(0.3) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "목표 300ms /v1/wishlist",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "L4",
+          "expr": "vector(0.3) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "목표 300ms /v1/swipes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "L5",
+          "expr": "vector(1) and on () count(aws_applicationelb_target_response_time_p99{target_group!=\"\"})",
+          "legendFormat": "목표 1초 /v1/coupons",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "JUDGEA",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-feed/.+\"}), \"uri\", \"/v1/feed\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-wishlist/.+\"}), \"uri\", \"/v1/wishlist\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-swipes/.+\"}), \"uri\", \"/v1/swipes\", \"\", \"\"), \"target\", \"0.3\", \"\", \"\") > 0.3) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-impressions/.+\"}), \"uri\", \"/v1/impressions\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5) or (label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-coupons/.+\"}), \"uri\", \"/v1/coupons\", \"\", \"\"), \"target\", \"1\", \"\", \"\") > 1)",
+          "legendFormat": "{{uri}} (ALB)",
+          "hide": true
+        },
+        {
+          "refId": "JUDGEB",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(max by (target_group) (aws_applicationelb_target_response_time_p99{target_group=~\"targetgroup/[^/]+-app/.+\"}), \"uri\", \"나머지 API\", \"\", \"\"), \"target\", \"0.5\", \"\", \"\") > 0.5",
+          "legendFormat": "{{uri}} (ALB)",
+          "hide": true
+        }
+      ],
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "auto"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "이 API 에서 목표보다 느린 요청 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22%2C%20%22queries%22:%20%5B{%22refId%22:%20%22A%22%2C%20%22datasource%22:%20{%22type%22:%20%22tempo%22%2C%20%22uid%22:%20%22tempo%22}%2C%20%22queryType%22:%20%22traceql%22%2C%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%3D%20%5C%22${__field.labels.uri:percentencode}%5C%22%20%26%26%20duration%20%3E%20${__field.labels.target}s%20}%22%2C%20%22limit%22:%20100%2C%20%22tableType%22:%20%22traces%22}%5D%2C%20%22range%22:%20{%22from%22:%20%22${__from}%22%2C%20%22to%22:%20%22${__to}%22}}}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "목표가 없는 API 에서 0.5초보다 느린 요청 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20%26%26%20duration%20%3E%200.5s%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/v1/feed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56A64B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/v1/wishlist"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3274D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/v1/swipes"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E0B400"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/v1/impressions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF780A"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/v1/coupons"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00A3A3"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "나머지 API"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#A352CC"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "기본 목표 500ms (나머지 API)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    20,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "목표 500ms /v1/impressions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF780A"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    20
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "목표 300ms /v1/feed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56A64B"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    30,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "목표 300ms /v1/wishlist"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3274D9"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    20,
+                    20
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "목표 300ms /v1/swipes"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E0B400"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    30
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "목표 1초 /v1/coupons"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00A3A3"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -621,27 +877,87 @@
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "API별 요청 수 (분당)",
+      "description": "로드밸런서가 API 서버로 넘긴 요청 수다. 나머지 API 는 응답 시간 목표가 없는 API 를 묶은 값이다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "showPoints": "auto"
+          },
+          "min": 0,
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "app"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "나머지 API"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"}[$__rate_interval]))",
-          "legendFormat": "{{method}} {{uri}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "expr": "sum by (api) (label_replace(avg_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[$__rate_interval]), \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\"))",
+          "legendFormat": "{{api}}"
         }
-      ],
+      ]
+    },
+    {
+      "type": "row",
+      "title": "API 서버가 잰 값 (톰캣 요청 대기 시간 제외)",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
+        "h": 1,
+        "w": 24,
         "x": 0,
-        "y": 28,
-        "w": 12,
-        "h": 8
+        "y": 27
       },
-      "id": 5
+      "id": 4
     },
     {
       "type": "timeseries",
@@ -699,12 +1015,54 @@
         }
       ],
       "gridPos": {
-        "x": 12,
-        "y": 28,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 28
       },
       "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "엔드포인트별 요청 수 (초당)",
+      "description": "엔드포인트별 초당 요청 수다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count{job=\"app\", uri!~\"UNKNOWN|/actuator.*\"}[$__rate_interval]))",
+          "legendFormat": "{{method}} {{uri}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "id": 5
     },
     {
       "type": "timeseries",
@@ -747,10 +1105,10 @@
         }
       ],
       "gridPos": {
-        "x": 0,
-        "y": 36,
+        "h": 8,
         "w": 24,
-        "h": 8
+        "x": 0,
+        "y": 36
       },
       "id": 7
     },
@@ -969,10 +1327,10 @@
         }
       ],
       "gridPos": {
-        "x": 0,
-        "y": 44,
+        "h": 8,
         "w": 24,
-        "h": 8
+        "x": 0,
+        "y": 44
       },
       "id": 9
     }

@@ -210,8 +210,8 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 |---|---|---|---|
 | `overview/overview.json` | 1. 개요 | 시스템 개요 | 지금 울리는 경보와 선택한 기간에 울린 경보, 로드밸런서가 받은 요청 수, 요청 성공 비율, API 응답 시간 p99, 목표 시간을 가장 못 지킨 API 카드, 도메인 업무 결과, 뒤에서 처리하는 일과 외부 연동, 서버와 DB, 캐시의 여유(누르면 그 영역의 대시보드로 넘어간다). Grafana 의 홈 대시보드다 |
 | `service/sli.json` | 2. 서비스 | 1. SLI | ALB 가 잰 요청 수, 성공 비율, 목표 시간 안에 응답한 비율, API(대상 그룹)마다의 두 비율, 5xx 응답 비율과 경보 기준 |
-| `service/api.json` | 2. 서비스 | 2. API | ALB 가 잰 API별 요청 수, 5xx, 응답 시간 p99, `기준을 넘은 API별 응답 시간 p99`, ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수(대상 그룹 app), 서버 측에서 잰 엔드포인트별 요청 수, 5xx 비율, 처리 시간 p99, 요청 결과별 처리 시간 |
-| `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 작업의 기준 초과와 대기 시간, 워커별 대기열 사용률, 예약 작업의 실패 로그와 실패한 채 남은 구간, 마지막 성공(기한 대비), 실행 시간 |
+| `service/api.json` | 2. 서비스 | 2. API | ALB 가 잰 API별 요청 수, 5xx, 응답 시간 p99(목표는 점선), ALB 가 직접 낸 5xx, ALB 헬스체크로 본 API 서버 수(대상 그룹 app), 서버 측에서 잰 엔드포인트별 요청 수, 5xx 비율, 처리 시간 p99, 요청 결과별 처리 시간 |
+| `service/background.json` | 2. 서비스 | 3. 백그라운드 작업 | 아웃박스 릴레이, 비동기 워커, cron 작업의 발행 지연과 대기 시간과 실행 시간(기준은 점선), 워커별 대기열 사용률, 예약 작업의 실패 로그와 실패한 채 남은 구간, 마지막 성공(기한 대비) |
 | `domain/adserving.json` | 3. 도메인 | 1. 광고 서빙 | 노출 유실률, serve 기록 읽기와 쓰기 실패, 정산하지 못하고 남은 노출 수, 피드 요청당 카드 수, 노출이 과금된 비율, 무효 노출 수, 노출 저장과 정산, 피드 후보에서 빠진 캠페인 수, 캐시 장애로 피드 규칙을 건너뛴 횟수, 피드 캐시 히트율, 서빙 로그 유실률, 경고와 오류 로그 |
 | `domain/billing.json` | 3. 도메인 | 2. 정산 | 결제 승인, 재조회, 웹훅, PG 대사, 노출 차감 |
 | `domain/analytics.json` | 3. 도메인 | 3. 분석 | 일 집계, 정합성, 퍼널 이벤트 |
@@ -230,7 +230,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 5xx 비율의 1시간 전의 2배, 배치 서버 2대, GC 뒤에 남은 힙 70%, Valkey 메모리 상한의 70%, 노출과 서빙 로그 유실률 1%, 분석의 밀린 날짜 3일,
 기계 메모리 90%, MySQL 연결 상한의 90%, RDS 여유 메모리 64MiB, RDS 남은 저장 공간 2GiB 다.
 경보가 0 보다 크면 울리는 값(OOM 거절, 커넥션 시간 제한, 실행 실패 같은 것)은 선을 긋지 않고 0 이 정상이라고 패널 설명에 적는다.
-**API 의 응답 시간은 ALB 가 잰 값으로 판정한다.** 앱이 잰 시간은 톰캣 대기열에서 기다린 시간이 빠져 서버가 밀릴수록 짧게 나온다. 그래서 SLI, 경보, 기준을 넘은 패널는 ALB 값만 쓰고, 기준을 넘은 API 는 트레이스로 원인을 본다. ALB 는 경로로 가르지 못해 API 마다 대상 그룹을 두고, 대상 그룹이 없는 엔드포인트를 좁혀 볼 때만 앱 값을 쓴다. 그런 패널은 제목에 `(서버 측)` 을 붙이고, 판정에 쓰지 않는다는 것과 빠지는 구간을 설명에 적는다. 기준선은 긋지 않는다.
+**API 의 응답 시간은 ALB 가 잰 값으로 판정한다.** 앱이 잰 시간은 톰캣 대기열에서 기다린 시간이 빠져 서버가 밀릴수록 짧게 나온다. 그래서 SLI, 경보, 목표 점선이 있는 패널은 ALB 값만 쓰고, 기준을 넘은 API 는 트레이스로 원인을 본다. ALB 는 경로로 가르지 못해 API 마다 대상 그룹을 두고, 대상 그룹이 없는 엔드포인트를 좁혀 볼 때만 앱 값을 쓴다. 그런 패널은 제목에 `(서버 측)` 을 붙이고, 판정에 쓰지 않는다는 것과 빠지는 구간을 설명에 적는다. 기준선은 긋지 않는다.
 **ALB 지표는 로드밸런서 전체 시계열과 대상 그룹 시계열이 같은 이름으로 들어온다.** 로드밸런서 전체 값은 `target_group=""` 로 골라 읽는다.
 
 배치 작업은 작업마다 BatchNotRun 기준이 달라(300초, 1800초, 90000초, 180000초) 선 하나를 긋지 않는다. 기준은 `prometheus/thresholds.yml` 의 `batch_job_not_run_threshold_seconds` 가 작업마다 갖고, 경보와 백그라운드 작업 대시보드의 예약 작업 표(기한 대비 열)가 같은 값을 읽는다. 표의 작업 이름과 성공 기한은 값 매핑으로 한글로 보인다. 작업이나 기한을 더하면 매핑도 더한다. 없으면 코드 이름과 초를 환산한 값이 그대로 나온다. `작업별 실패한 채 남은 구간` 도 작업마다 표시 이름을 갖는다.
@@ -243,7 +243,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | `modules/edge/alb.tf` 의 `api_target_groups` | 대상 그룹 이름, 메서드, 경로, 규칙 순서 한 줄 |
 | `observability/cloudwatch/config.yml` 의 대상 그룹 `TargetResponseTime` | 그 목표의 `PR(:목표 초)` 가 없으면 더한다 |
 | `observability/prometheus/rules.yml` 의 `ApiLatencyHigh` | 그 대상 그룹을 목표 값의 PR 줄에 넣는다. 규칙 시험도 고친다 |
-| `observability/grafana/dashboards/service/api.json` 의 기준을 넘은 패널, `service/sli.json` 과 `overview/overview.json` 의 목표 안 응답 비율 | 그 API 의 목표 값으로 판정하는 줄 |
+| `observability/grafana/dashboards/service/api.json` 의 `API별 응답 시간 p99`, `service/sli.json` 과 `overview/overview.json` 의 목표 안 응답 비율 | 그 API 의 목표 값으로 판정하는 줄. `API별 응답 시간 p99` 에는 목표 점선과 그 색도 더한다 |
 | `observability/cloudwatch/config.yml` 의 대상 그룹 `RequestCount`, `HTTPCode_Target_5XX_Count`, `service/sli.json` 의 성공 비율(API별), `service/api.json` 의 API별 요청 수와 5xx 와 응답 시간 p99 | 대상 그룹 이름의 목록 |
 | `observability/alloy/tracing.alloy` | 기준을 넘은 요청의 트레이스를 고르는 값 |
 
@@ -254,7 +254,7 @@ sudo chmod 755 /usr/local/bin/lunchcatch-refresh-monitoring-env
 | 비는 까닭 | 패널이 보이는 것 | 예 |
 |---|---|---|
 | 일이 없었다 | 0. 그 지표를 내는 앱 수집 대상이 모두 정상일 때만 보여, 한 대라도 끊기면 여전히 No data 다. 호출이 있다가 멎은 구간(카운터는 있고 증가량이 0)의 실패율과 p99 도 0 이다 | 외부 HTTP 와 AWS SDK 호출, 개요의 외부 연동 카드, 버린 반복 |
-| 넘은 것이나 요청이 없었다 | 안내 문구(`기준을 넘은 것 없음`, `요청 없음`, `정상 응답 없음`, `판정한 노출 없음`, `피드 요청 없음`, `부하 시험 중이 아님`). | 기준을 넘은 패널, 5xx 와 SLI 비율, 유실률과 과금된 비율, 피드 요청당 카드 수, 피드 캐시 히트율, 부하 시험 패널 |
+| 요청이 없었다 | 안내 문구(`요청 없음`, `정상 응답 없음`, `판정한 노출 없음`, `피드 요청 없음`, `부하 시험 중이 아님`). | 5xx 와 SLI 비율, 유실률과 과금된 비율, 피드 요청당 카드 수, 피드 캐시 히트율, 부하 시험 패널 |
 | 이 환경에 없다 | `CloudWatch 지표 없음 (로컬에는 없다)` | ALB, RDS, ElastiCache, EC2 잉여 크레딧 |
 | 오래 걸리는 일 | `일 집계가 돈 뒤에 나온다` | 분석의 정합성 위반, 집계 단계별 시간 |
 

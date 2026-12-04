@@ -233,6 +233,97 @@
       }
     },
     {
+      "type": "timeseries",
+      "title": "5xx 응답 비율 (최근 5분)",
+      "description": "최근 5분의 요청 가운데 5xx 로 끝난 비율이다. 붉은 점선은 1시간 전의 2배다. 경보: HighFiveXXRate",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "axisSoftMax": 0.01
+          },
+          "min": 0,
+          "noValue": "요청 없음"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "경보 기준 (1시간 전의 2배)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m])) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) > 0)",
+          "legendFormat": "5xx",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "2 * ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) > 0)",
+          "legendFormat": "경보 기준 (1시간 전의 2배)"
+        }
+      ],
+      "id": 13
+    },
+    {
       "id": 11,
       "type": "timeseries",
       "title": "요청 성공 비율 (1분마다)",
@@ -245,7 +336,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 6
+        "y": 14
       },
       "targets": [
         {
@@ -319,7 +410,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 14
+        "y": 22
       },
       "targets": [
         {
@@ -406,7 +497,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 32
       },
       "targets": [
         {
@@ -479,97 +570,6 @@
           "sort": "asc"
         }
       }
-    },
-    {
-      "type": "timeseries",
-      "title": "5xx 응답 비율 (최근 5분)",
-      "description": "최근 5분의 요청 가운데 5xx 로 끝난 비율이다. 붉은 점선은 1시간 전의 2배다. 경보: HighFiveXXRate",
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 24,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "axisSoftMax": 0.01
-          },
-          "min": 0,
-          "noValue": "요청 없음"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "경보 기준 (1시간 전의 2배)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m])) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m])) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m])) or vector(0)) > 0)",
-          "legendFormat": "5xx",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "2 * ((sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_target_5_xx_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0))) / ((sum(sum_over_time(aws_applicationelb_request_count_sum{target_group=\"\"}[5m] offset 1h)) or vector(0)) + (sum(sum_over_time(aws_applicationelb_httpcode_elb_5_xx_count_sum[5m] offset 1h)) or vector(0)) > 0)",
-          "legendFormat": "경보 기준 (1시간 전의 2배)"
-        }
-      ],
-      "id": 13
     }
   ],
   "links": [

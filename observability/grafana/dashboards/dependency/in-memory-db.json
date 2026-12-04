@@ -146,26 +146,68 @@
   "panels": [
     {
       "type": "row",
-      "title": "명령 지연, CPU, 메모리",
+      "title": "쓰기 거절, 명령 지연, CPU, 메모리",
       "collapsed": false,
       "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 0,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 0
       },
       "id": 901
+    },
+    {
+      "type": "timeseries",
+      "title": "메모리가 차서 Valkey 가 거절한 쓰기 수 (5분)",
+      "description": "로그인, 쿠폰, 과금의 쓰기가 실패한 수다. 0 이 정상이다. 첫 한 건은 세지 못한다. 경보: CacheOomRejected",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(increase(redis_errors_total{err=\"OOM\"}[5m])) or vector(0)) and on() (max(redis_up) == 1)",
+          "legendFormat": "OOM 거절",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
+      "id": 11
     },
     {
       "type": "timeseries",
       "title": "Valkey 명령 지연",
       "description": "앱이 명령을 보내고 답을 받기까지 걸린 시간이다. 실선은 평균, 점선은 최대다",
       "gridPos": {
-        "x": 0,
-        "y": 1,
+        "h": 8,
         "w": 12,
-        "h": 10
+        "x": 12,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -298,10 +340,10 @@
         }
       ],
       "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 6,
-        "h": 10
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
       },
       "id": 12
     },
@@ -310,10 +352,10 @@
       "title": "Valkey 메모리 사용량",
       "description": "상한에 닿으면 쓰기를 거절한다. 붉은 점선은 상한의 70% 다. 경보: CacheMemoryHigh",
       "gridPos": {
-        "x": 18,
-        "y": 1,
-        "w": 6,
-        "h": 10
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
       },
       "datasource": {
         "type": "prometheus",
@@ -404,68 +446,26 @@
     },
     {
       "type": "row",
-      "title": "쓰기 거절과 명령 처리량",
+      "title": "명령 처리량과 연결",
       "collapsed": false,
       "panels": [],
       "gridPos": {
-        "x": 0,
-        "y": 11,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 17
       },
       "id": 902
-    },
-    {
-      "type": "timeseries",
-      "title": "메모리가 차서 Valkey 가 거절한 쓰기 수 (5분)",
-      "description": "로그인, 쿠폰, 과금의 쓰기가 실패한 수다. 0 이 정상이다. 첫 한 건은 세지 못한다. 경보: CacheOomRejected",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "(sum(increase(redis_errors_total{err=\"OOM\"}[5m])) or vector(0)) and on() (max(redis_up) == 1)",
-          "legendFormat": "OOM 거절",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 12,
-        "h": 8
-      },
-      "id": 11
     },
     {
       "type": "timeseries",
       "title": "Valkey 가 처리한 명령 수 (초당)",
       "description": "지연이나 CPU 가 오를 때 명령이 늘어서인지 본다",
       "gridPos": {
-        "x": 12,
-        "y": 12,
-        "w": 12,
-        "h": 8
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 18
       },
       "datasource": {
         "type": "prometheus",
@@ -507,27 +507,14 @@
       "id": 8
     },
     {
-      "type": "row",
-      "title": "연결",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 24,
-        "h": 1
-      },
-      "id": 903
-    },
-    {
       "type": "timeseries",
       "title": "Valkey 에 열려 있는 연결 수",
       "description": "지금 열려 있는 연결 수다",
       "gridPos": {
-        "x": 0,
-        "y": 21,
-        "w": 12,
-        "h": 8
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 18
       },
       "datasource": {
         "type": "prometheus",
@@ -573,10 +560,10 @@
       "title": "Valkey 에 새로 맺은 연결 수 (분당)",
       "description": "앱이 연결을 다시 쓰면 0 에 가깝다. 요청 수를 따라 오르면 연결을 매번 새로 맺는 것이다",
       "gridPos": {
-        "x": 12,
-        "y": 21,
-        "w": 12,
-        "h": 8
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 18
       },
       "datasource": {
         "type": "prometheus",
