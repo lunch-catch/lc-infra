@@ -438,7 +438,7 @@
       "description": "판정을 받은 유효 노출 가운데 과금된 비율이다. 떨어지면 옆 패널에서 늘어난 판정을 본다",
       "gridPos": {
         "h": 8,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 9
       },
@@ -490,8 +490,8 @@
       "description": "과금만 매출이 된다. 예산 소진은 그날 예약액을 다 쓴 것이고, 예산 계획 없음은 그날 예산을 예약하기 전이다. 자정 마감 지남은 정산이 늦은 것이고, 쿠폰 소진은 쿠폰이 다 나간 뒤의 노출이다",
       "gridPos": {
         "h": 8,
-        "w": 16,
-        "x": 8,
+        "w": 12,
+        "x": 6,
         "y": 9
       },
       "datasource": {
@@ -652,6 +652,95 @@
         }
       ],
       "id": 16
+    },
+    {
+      "type": "timeseries",
+      "title": "무효 노출 수 (분당)",
+      "description": "무효 노출은 과금되지 않는다. 만료되거나 없는 카드가 늘면 serve 기록 읽기, 쓰기 실패를 먼저 본다. 실패가 없으면 카드를 받고 30분이 지나 본 것이거나 조작된 요청이다. 다른 회원의 카드는 클라이언트 버그이거나 조작된 요청이다",
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EXPIRED_OR_UNKNOWN"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "만료되거나 없는 카드"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NOT_OWNER"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "다른 회원의 카드"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason) (rate(adserving_impression_invalid_total[$__rate_interval])) * 60",
+          "legendFormat": "{{reason}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 26
     },
     {
       "type": "row",
