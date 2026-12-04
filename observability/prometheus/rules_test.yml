@@ -964,6 +964,26 @@ tests:
           - exp_labels: {severity: warning, instance: m1}
             exp_annotations: {description: "MySQL 연결이 상한의 90% 를 넘었다. 커넥션 풀 크기와 오래 쥔 연결을 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#mysqlconnectionshigh"}
 
+  # RDS CPU(lc-infra #339). 한 DB 는 5분에 95% 로 올라 10분부터 울리고 20분에 50% 로 내려 해소된다. 다른 DB 는 기준과 같은 90% 에 머물러 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'aws_rds_cpuutilization_average{dimension_DBInstanceIdentifier="lunchcatch"}'
+        values: '50x4 95x14 50x10'
+      - series: 'aws_rds_cpuutilization_average{dimension_DBInstanceIdentifier="other"}'
+        values: '90x30'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: RdsCpuHigh
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: RdsCpuHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, dimension_DBInstanceIdentifier: lunchcatch}
+            exp_annotations: {description: "RDS 의 CPU 가 5분 넘게 90% 를 넘었다. 느린 쿼리와 초당 쿼리 수를 확인하라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdscpuhigh"}
+      - eval_time: 25m
+        alertname: RdsCpuHigh
+        exp_alerts: []
+
   # 디스크 사용률(lc-infra #171). 쓰는 디스크가 5분에 85% 가 되고, 읽기 전용 디스크는 처음부터 100% 다.
   # 10분을 기다려 쓰는 디스크만 울리고 읽기 전용 디스크는 울리지 않는다
   - interval: 1m

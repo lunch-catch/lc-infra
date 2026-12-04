@@ -114,6 +114,8 @@ metrics:
     aws_metric_name: CPUUtilization
     aws_dimensions: [DBInstanceIdentifier]
     aws_statistics: [Average]
+    # 경보 RdsCpuHigh 가 보는 지표라 스크레이프 시각으로 남긴다. 원본 시각은 10분 전이라 경보의 순간 조회에 걸리지 않는다(아래 EC2 크레딧과 같다, lc-infra #339)
+    set_timestamp: false
 
   # Valkey 는 명령을 한 스레드로 돌려 노드 CPU 보다 엔진 CPU 가 먼저 찬다(lc-infra #171). 경보 CacheEngineCpuHigh 가 본다
   - aws_namespace: AWS/ElastiCache

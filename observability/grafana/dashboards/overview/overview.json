@@ -2051,7 +2051,7 @@
     {
       "type": "bargauge",
       "title": "서버, RDB, 캐시의 CPU",
-      "description": "CPU 사용률이다. 서버가 여러 대면 가장 바쁜 서버의 값이다. RDB 와 캐시는 10분 남짓 늦다",
+      "description": "CPU 사용률이다. 서버는 가장 높은 값이다. 서버 80%, RDB 와 캐시 90% 를 넘으면 빨강이다. 경보: RdsCpuHigh, CacheEngineCpuHigh",
       "gridPos": {
         "w": 6,
         "h": 5,
@@ -2085,7 +2085,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "transparent",
+                "color": "blue",
                 "value": null
               }
             ]
@@ -2093,11 +2093,107 @@
           "min": 0,
           "max": 1,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
+            "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.8
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -2162,13 +2258,184 @@
       "id": 27
     },
     {
-      "type": "stat",
-      "title": "JVM 과 톰캣 스레드",
-      "description": "GC 나 힙이 기준을 넘은 서버 수와, 가장 바쁜 서버의 톰캣 스레드 사용률이다",
+      "type": "bargauge",
+      "title": "서버와 캐시의 메모리",
+      "description": "메모리 사용률이다. 서버는 가장 높은 값이다. 서버 90%, 캐시 70% 를 넘으면 빨강이다. 경보: NodeMemoryHigh, CacheMemoryHigh",
       "gridPos": {
         "w": 6,
         "h": 5,
         "x": 6,
+        "y": 30
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "links": [
+        {
+          "title": "호스트",
+          "url": "/d/lc-hosts?${__url_time_range}"
+        },
+        {
+          "title": "인메모리 DB",
+          "url": "/d/lc-in-memory-db?${__url_time_range}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "noValue": "지표 없음",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.9
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.7
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "namePlacement": "left",
+        "showUnfilled": true,
+        "sizing": "auto",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(1 - node_memory_MemAvailable_bytes{role=\"app\"} / node_memory_MemTotal_bytes{role=\"app\"})",
+          "legendFormat": "API 서버",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "max(1 - node_memory_MemAvailable_bytes{role=\"batch\"} / node_memory_MemTotal_bytes{role=\"batch\"})",
+          "legendFormat": "batch 서버",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "max(redis_memory_used_bytes / (redis_memory_max_bytes > 0))",
+          "legendFormat": "캐시",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        }
+      ],
+      "id": 15
+    },
+    {
+      "type": "stat",
+      "title": "JVM 과 톰캣 스레드",
+      "description": "GC 나 힙이 기준을 넘은 서버 수와 톰캣 스레드를 기다리는 요청 수다. 0 이 정상이다. 경보: GcOverheadHigh, HeapAfterGcHigh",
+      "gridPos": {
+        "w": 6,
+        "h": 5,
+        "x": 12,
         "y": 30
       },
       "datasource": {
@@ -2269,11 +2536,11 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "percentunit"
+                "value": "short"
               },
               {
                 "id": "decimals",
-                "value": 2
+                "value": 0
               },
               {
                 "id": "thresholds",
@@ -2281,8 +2548,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "transparent",
+                      "color": "green",
                       "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
                     }
                   ]
                 }
@@ -2328,8 +2599,8 @@
         },
         {
           "refId": "C",
-          "expr": "max(tomcat_threads_busy_threads / tomcat_threads_config_max_threads)",
-          "legendFormat": "톰캣 사용률",
+          "expr": "max(tomcat_threads_queued_requests)",
+          "legendFormat": "대기 요청",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -2341,12 +2612,12 @@
     },
     {
       "type": "stat",
-      "title": "API 서버의 DB 커넥션 풀",
-      "description": "커넥션 풀 사용률, 커넥션을 기다리는 스레드 수, 최근 24시간에 커넥션을 얻지 못한 횟수다. 경보: HikariPendingHigh, HikariConnectionTimeout",
+      "title": "DB 커넥션",
+      "description": "커넥션을 기다린 평균 시간, 기다리다 실패한 횟수, 최대 연결 수에서 열린 연결의 비율이다. 비율이 90% 를 넘으면 빨강이다. 경보: HikariConnectionTimeout, MysqlConnectionsHigh",
       "gridPos": {
         "w": 6,
         "h": 5,
-        "x": 12,
+        "x": 18,
         "y": 30
       },
       "datasource": {
@@ -2387,11 +2658,11 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "percentunit"
+                "value": "s"
               },
               {
                 "id": "decimals",
-                "value": 0
+                "value": 1
               },
               {
                 "id": "thresholds",
@@ -2399,8 +2670,8 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "value": null,
-                      "color": "transparent"
+                      "color": "transparent",
+                      "value": null
                     }
                   ]
                 }
@@ -2427,12 +2698,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "value": null,
-                      "color": "green"
+                      "color": "green",
+                      "value": null
                     },
                     {
-                      "value": 10,
-                      "color": "red"
+                      "color": "red",
+                      "value": 1
                     }
                   ]
                 }
@@ -2447,127 +2718,6 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "short"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "value": null,
-                      "color": "green"
-                    },
-                    {
-                      "value": 1,
-                      "color": "red"
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max(hikaricp_connections_active{job=\"app\"} / hikaricp_connections_max{job=\"app\"})",
-          "legendFormat": "풀 사용률",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false
-        },
-        {
-          "refId": "B",
-          "expr": "max(hikaricp_connections_pending{job=\"app\"})",
-          "legendFormat": "기다리는 스레드",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false
-        },
-        {
-          "refId": "C",
-          "expr": "sum(increase(hikaricp_connections_timeout_total{job=\"app\"}[24h])) or vector(0)",
-          "legendFormat": "얻지 못함 (24시간)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": true,
-          "range": false
-        }
-      ],
-      "id": 14
-    },
-    {
-      "type": "stat",
-      "title": "Valkey 메모리와 명령 시간",
-      "description": "메모리 사용률과 가장 오래 걸린 명령의 시간이다. 메모리가 70% 를 넘으면 빨강이다. 경보: CacheMemoryHigh",
-      "gridPos": {
-        "w": 6,
-        "h": 5,
-        "x": 18,
-        "y": 30
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "links": [
-        {
-          "title": "인메모리 DB",
-          "url": "/d/lc-in-memory-db?${__url_time_range}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 2,
-          "noValue": "지표 없음",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "unit",
                 "value": "percentunit"
               },
               {
@@ -2580,40 +2730,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "value": null,
-                      "color": "green"
+                      "color": "green",
+                      "value": null
                     },
                     {
-                      "value": 0.7,
-                      "color": "red"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "value": null,
-                      "color": "transparent"
+                      "color": "red",
+                      "value": 0.9
                     }
                   ]
                 }
@@ -2639,28 +2761,36 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(redis_memory_used_bytes / (redis_memory_max_bytes > 0))",
-          "legendFormat": "메모리",
+          "expr": "max(sum by (instance, instance_id) (rate(hikaricp_connections_acquire_seconds_sum[$__rate_interval])) / (sum by (instance, instance_id) (rate(hikaricp_connections_acquire_seconds_count[$__rate_interval])) > 0))",
+          "legendFormat": "평균 대기 시간",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
+          "instant": true
         },
         {
           "refId": "B",
-          "expr": "max(lettuce_command_completion_seconds_max)",
-          "legendFormat": "가장 긴 명령",
+          "expr": "sum(increase(hikaricp_connections_timeout_total[24h])) or vector(0)",
+          "legendFormat": "타임아웃 (24h)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "max(mysql_global_status_threads_connected / mysql_global_variables_max_connections)",
+          "legendFormat": "연결 사용률",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
         }
       ],
-      "id": 15
+      "id": 14
     },
     {
       "type": "row",
