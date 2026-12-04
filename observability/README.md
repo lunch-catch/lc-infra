@@ -270,7 +270,7 @@ API 의 지연은 API 마다의 목표로 경보(`ApiLatencyHigh`)를 건다. �
 | ALB 성공 비율 | 1 - (`HTTPCode_ELB_5XX_Count` + `HTTPCode_Target_5XX_Count`) / (`RequestCount` + `HTTPCode_ELB_5XX_Count`). `RequestCount` 는 대상을 고르기 전에 거절된 요청을 세지 않아(AWS ALB 지표 문서) ALB 가 낸 5xx 를 분모에 더한다. 대상을 고른 뒤 난 502, 504 는 분모에 두 번 들어가 그만큼 좋게 나온다 | 99.9%(명세서 NFR-017 의 가용성 목표를 요청 성공 비율의 목표로도 쓴다) |
 | ALB 성공 비율(API별) | 1 - 대상 그룹별 `HTTPCode_Target_5XX_Count` / `RequestCount`. ALB 가 직접 낸 5xx 는 대상 그룹으로 나뉘지 않아 들지 않는다 | 패널에 전체 성공 비율의 목표 99.9% 를 함께 그린다. 경보는 없다 |
 | ALB 서버 응답 시간 p99(API별) | 대상 그룹별 `TargetResponseTime` p99. 경보 `AlbLatencyHigh` 는 목표가 없는 나머지 API(대상 그룹 app)만 | API 목표, app 은 500ms |
-| ALB 목표 안 응답 비율(API별) | 대상 그룹별 `TargetResponseTime` 의 Percentile rank `PR(:0.3)`, `PR(:0.5)`, `PR(:1)` 가운데 그 API 목표의 것. 이름은 `aws_applicationelb_target_response_time_pr_:0_5_` 꼴이다. 경보 `ApiLatencyHigh` | 99% |
+| ALB 목표 안 응답 비율(API별) | 대상 그룹별 `TargetResponseTime` 의 Percentile rank `PR(:0.3)`, `PR(:0.5)` 가운데 그 API 목표의 것. 이름은 `aws_applicationelb_target_response_time_pr_:0_5_` 꼴이다. 경보 `ApiLatencyHigh` | 99% |
 | ALB 목표 안 응답 비율(전체) | API 별 목표 안 응답 비율을 분마다 그 API 의 `RequestCount` 로 가중해 합친다. 목표가 API 마다 달라 ALB 전체의 `PR` 하나로 재지 않는다. 경보는 없다 | 99% |
 | 5xx 급증 경보 `HighFiveXXRate` | ALB 성공 비율의 반대(오류율)가 1시간 전의 2배, 5분 | |
 

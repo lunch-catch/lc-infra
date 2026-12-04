@@ -192,7 +192,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(sum_over_time(((last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-(coupons)/.+\"}[1m])) / 100 * on (target_group) last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]))[$__range:1m])) / sum(sum_over_time((last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]) and on (target_group) (last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-(coupons)/.+\"}[1m])))[$__range:1m]))",
+          "expr": "sum(sum_over_time(((last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|coupons)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m])) / 100 * on (target_group) last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]))[$__range:1m])) / sum(sum_over_time((last_over_time(aws_applicationelb_request_count_sum{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|impressions|coupons|app)/.+\"}[1m]) and on (target_group) (last_over_time(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|coupons)/.+\"}[1m]) or last_over_time(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}[1m])))[$__range:1m]))",
           "legendFormat": "",
           "instant": true
         }
@@ -506,7 +506,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:1_{target_group=~\"targetgroup/[^/]+-coupons/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) / 100",
+          "expr": "max by (api) (label_replace(aws_applicationelb_target_response_time_pr_:0_3_{target_group=~\"targetgroup/[^/]+-(feed|wishlist|swipes|coupons)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\") or label_replace(aws_applicationelb_target_response_time_pr_:0_5_{target_group=~\"targetgroup/[^/]+-(impressions|app)/.+\"}, \"api\", \"$1\", \"target_group\", \"targetgroup/[^/]+-([a-z]+)/.+\")) / 100",
           "legendFormat": "{{api}}"
         }
       ],
