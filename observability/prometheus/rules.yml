@@ -300,6 +300,20 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#batchdegraded"
           description: "배치 서버가 {{ $value }} 대만 살아 있다. 나머지 한 대를 확인하라"
 
+      # 00:00 묶음 밖 작업의 가장 최근 실행이 FAILED 로 남아 있다(lc-infra #328). 묶음은 DailyBundleFailed 가 본다.
+      #
+      # 실행 이력의 지금 상태를 보므로 다시 돌려 성공하거나 다음 영업일의 실행이 시작되면 해소된다.
+      # 스케줄러 지표에 남지 않는 쿠폰 배치의 실패와, 이어받거나 다시 돌린 실행의 실패도 잡힌다(lc-backend#1530).
+      # 서버마다 같은 행을 읽어 값이 같으므로 작업마다 max 로 묶는다. 기다리지 않는다. 실패한 작업은 그날 저절로 다시 돌지 않는다
+      - alert: BatchExecutionFailed
+        expr: |
+          max by (job_name) (batch_execution_failed{job="batch"}) > 0
+        labels:
+          severity: warning
+        annotations:
+          runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#batchexecutionfailed"
+          description: "배치 작업 {{ $labels.job_name }} 의 가장 최근 실행이 실패한 채 남아 있다. 원인을 고치고 관리자 재실행으로 다시 돌려라"
+
       # 배치가 조용히 멈추는 것을 잡는다.
       #
       # 배치 인스턴스는 ALB 대상이 아니라 HealthyHostCount 에 안 걸린다.
