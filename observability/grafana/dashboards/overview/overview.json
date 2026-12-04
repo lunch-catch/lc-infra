@@ -1624,7 +1624,7 @@
     {
       "type": "stat",
       "title": "예약 작업",
-      "description": "기준 시간을 넘긴 cron 작업 수와 최근 24시간에 남은 실패 로그 수다. 실패 하나에 로그가 여러 줄 남기도 한다",
+      "description": "기준 시간을 넘긴 cron 작업 수, 최근 24시간에 남은 실패 로그 수, 오늘 00:00 묶음의 상태다. 실패 하나에 로그가 여러 줄 남기도 한다. 묶음은 실패했거나 00:10 까지 끝나지 못하면 실패로 보이고 다시 돌려 성공하면 정상으로 돌아온다. 경보: DailyBundleFailed",
       "gridPos": {
         "w": 6,
         "h": 5,
@@ -1724,6 +1724,48 @@
                 "value": "실패 로그 (24시간)"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "정상",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "실패",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
           }
         ]
       },
@@ -1762,6 +1804,17 @@
           "queryType": "instant",
           "expr": "sum(count_over_time({container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|SCHEDULER_FAILED)\" [24h])) or vector(0)",
           "legendFormat": "실패 로그 (24시간)"
+        },
+        {
+          "refId": "C",
+          "expr": "max(batch_daily_bundle_failed{job=\"batch\"})",
+          "legendFormat": "오늘 00:00 묶음",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
         }
       ],
       "id": 12
