@@ -173,7 +173,7 @@
   "panels": [
     {
       "type": "row",
-      "title": "아웃박스 릴레이",
+      "title": "예약 작업",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -182,7 +182,1125 @@
         "x": 0,
         "y": 0
       },
+      "id": 4
+    },
+    {
+      "type": "state-timeline",
+      "id": 135,
+      "title": "작업별 실패한 채 남은 구간",
+      "description": "빨강은 가장 최근 실행이 실패한 채 남은 동안이다. 다시 돌려 성공하면 초록이 된다. 짧은 주기의 작업은 아래 표로 본다. 경보: DailyBundleFailed, BatchExecutionFailed",
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "timeFrom": "24h",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "정상",
+                  "index": 0
+                },
+                "1": {
+                  "text": "실패",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DAILY_0000"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "00:00 묶음 (DAILY_0000)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DAILY_AGGREGATION"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "일 집계 (DAILY_AGGREGATION)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BILLING_PG_VS_CHARGE_RECON"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 대사 (BILLING_PG_VS_CHARGE_RECON)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ADSERVING_LOG_RETENTION"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "광고 로그 정리 (ADSERVING_LOG_RETENTION)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COUPON_VERIFY"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 정합성 검사 (COUPON_VERIFY)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COUPON_PREPARE"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 준비 (COUPON_PREPARE)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MEMBER_KAKAO_UNLINK_RETRY"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "카카오 연결 해제 재시도 (MEMBER_KAKAO_UNLINK_RETRY)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAMPAIGN_TEMPLATE_VERSION_PURGE"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "템플릿 정리 (CAMPAIGN_TEMPLATE_VERSION_PURGE)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EVENT_LOG_RETENTION"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "이벤트 로그 정리 (EVENT_LOG_RETENTION)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COUPON_QUEUE_PREPARE"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 대기열 준비 (COUPON_QUEUE_PREPARE)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COUPON_OPEN"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 발급 시작 (COUPON_OPEN)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COUPON_CLOSE"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 발급 마감 (COUPON_CLOSE)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "COUPON_EXPIRE"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 만료 (COUPON_EXPIRE)"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(batch_daily_bundle_failed{job=\"batch\"})",
+          "legendFormat": "DAILY_0000",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (job_name) (batch_execution_failed{job=\"batch\"})",
+          "legendFormat": "{{job_name}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "예약 작업의 실패와 이어받기 로그",
+      "description": "작업이 실패한 사유와, 멈춘 작업을 서버가 이어받은 기록이다",
+      "id": 7,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|BATCH_EXECUTION_RELEASED|BATCH_JOB_TAKEN_OVER|SCHEDULER_FAILED)\" | json | line_format \"{{.message}}\""
+        }
+      ],
+      "timeFrom": "24h"
+    },
+    {
+      "type": "table",
+      "id": 6,
+      "title": "예약 작업별 마지막 성공과 실행 시간",
+      "description": "기한 대비가 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치는 실패해도 성공으로 남으니 실패는 위 그래프로 본다. 경보: BatchNotRun",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (scheduler) ((time() - batch_job_last_success_timestamp_seconds{job=\"batch\"}) / on (scheduler) group_left() batch_job_not_run_threshold_seconds)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (scheduler) (time() - batch_job_last_success_timestamp_seconds{job=\"batch\"})",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "max by (scheduler) (max_over_time(batch_job_duration_seconds_max{job=\"batch\"}[24h]))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "max by (scheduler) (batch_job_not_run_threshold_seconds)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "scheduler",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true
+            },
+            "indexByName": {
+              "scheduler": 0,
+              "Value #B": 1,
+              "Value #D": 2,
+              "Value #A": 3,
+              "Value #C": 4
+            },
+            "renameByName": {
+              "scheduler": "작업",
+              "Value #B": "마지막 성공 뒤 지난 시간",
+              "Value #D": "성공 기한",
+              "Value #A": "기한 대비",
+              "Value #C": "가장 오래 걸린 실행 (24시간)"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "기한 대비",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "작업"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 360
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "DailyJobScheduler.runDailyBundle()": {
+                        "text": "00:00 묶음",
+                        "index": 0
+                      },
+                      "DailyAggregationJob.run()": {
+                        "text": "일 집계",
+                        "index": 1
+                      },
+                      "PgChargeReconciliationScheduler.reconcile()": {
+                        "text": "PG 대사",
+                        "index": 2
+                      },
+                      "LogRetentionJob.purgeExpired()": {
+                        "text": "광고 로그 정리",
+                        "index": 3
+                      },
+                      "CouponConsistencyJob.verifyCoupons()": {
+                        "text": "쿠폰 정합성 검사",
+                        "index": 4
+                      },
+                      "CouponPreparationJob.prepareCoupons()": {
+                        "text": "쿠폰 준비",
+                        "index": 5
+                      },
+                      "KakaoUnlinkRetryScheduler.retryPendingUnlinks()": {
+                        "text": "카카오 연결 해제 재시도",
+                        "index": 6
+                      },
+                      "TemplateVersionPurgeScheduler.purgeSoftDeletedVersions()": {
+                        "text": "템플릿 정리",
+                        "index": 7
+                      },
+                      "EventLogRetentionJob.purgeExpiredEvents()": {
+                        "text": "이벤트 로그 정리",
+                        "index": 8
+                      },
+                      "CouponQueuePreparationJob.prepareQueues()": {
+                        "text": "쿠폰 대기열 준비",
+                        "index": 9
+                      },
+                      "CouponIssueOpenJob.openCoupons()": {
+                        "text": "쿠폰 발급 시작",
+                        "index": 10
+                      },
+                      "CouponIssueCloseJob.closeCoupons()": {
+                        "text": "쿠폰 발급 마감",
+                        "index": 11
+                      },
+                      "CouponExpirationJob.expireCoupons()": {
+                        "text": "쿠폰 만료",
+                        "index": 12
+                      },
+                      "CandidateBudgetRefreshJob.refresh()": {
+                        "text": "후보 예산 갱신",
+                        "index": 13
+                      },
+                      "PaymentRecheckWorker.recheckUnknownPayments()": {
+                        "text": "결제 재조회",
+                        "index": 14
+                      },
+                      "RechargeReservationWorker.reserveCharged()": {
+                        "text": "충전 재예약",
+                        "index": 15
+                      },
+                      "ImpressionDispatchJob.dispatchPending()": {
+                        "text": "노출 릴레이",
+                        "index": 16
+                      },
+                      "DailyJobScheduler.sendHeartbeat()": {
+                        "text": "배치 서버 생존 신호",
+                        "index": 17
+                      },
+                      "DailyJobScheduler.takeOverStale()": {
+                        "text": "멈춘 작업 이어받기",
+                        "index": 18
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "마지막 성공 뒤 지난 시간"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "성공 기한"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "300": {
+                        "text": "5분",
+                        "index": 0
+                      },
+                      "1800": {
+                        "text": "30분",
+                        "index": 1
+                      },
+                      "90000": {
+                        "text": "25시간",
+                        "index": 2
+                      },
+                      "180000": {
+                        "text": "50시간",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "기한 대비"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "가장 오래 걸린 실행 (24시간)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 134,
+      "type": "timeseries",
+      "title": "cron 작업별 실행 시간, 기준 대비 (기준 초과 구간 클릭: 트레이스)",
+      "description": "100% 를 넘으면 기준보다 오래 걸린 것이다. 기준은 10분이고, 쿠폰 준비는 7시간 55분, 쿠폰 대기열 준비와 쿠폰 만료는 5분이다",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace((max by (scheduler) ((timestamp(batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) - batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"} > 0)) or (max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) > 0)) / on (scheduler) (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_duration_seconds_count{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")",
+          "legendFormat": "{{scheduler}}"
+        },
+        {
+          "refId": "JUDGEA",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(label_replace(max by (scheduler) ((timestamp(batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) - batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"} > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")) or (label_replace((max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_duration_seconds_count{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\"))",
+          "legendFormat": "{{scheduler}}",
+          "hide": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "always",
+            "axisSoftMax": 1.2,
+            "pointSize": 6,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "이 구간에 돈 작업 없음"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "이 작업의 실행 트레이스 (보고 있는 구간)",
+                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch-batch%5C%22%20%26%26%20nestedSetParent%20%3D%20-1%20%26%26%20name%20%3D%20%5C%22${__field.labels.job_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DailyJobScheduler.runDailyBundle()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "00:00 묶음"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DailyAggregationJob.run()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "일 집계"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PgChargeReconciliationScheduler.reconcile()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "PG 대사"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LogRetentionJob.purgeExpired()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "광고 로그 정리"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CouponConsistencyJob.verifyCoupons()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 정합성 검사"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CouponPreparationJob.prepareCoupons()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 준비"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "KakaoUnlinkRetryScheduler.retryPendingUnlinks()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "카카오 연결 해제 재시도"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TemplateVersionPurgeScheduler.purgeSoftDeletedVersions()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "템플릿 정리"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EventLogRetentionJob.purgeExpiredEvents()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "이벤트 로그 정리"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CouponQueuePreparationJob.prepareQueues()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 대기열 준비"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CouponIssueOpenJob.openCoupons()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 발급 시작"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CouponIssueCloseJob.closeCoupons()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 발급 마감"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CouponExpirationJob.expireCoupons()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "쿠폰 만료"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CandidateBudgetRefreshJob.refresh()"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "후보 예산 갱신"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "timeFrom": "24h"
+    },
+    {
+      "type": "row",
+      "title": "아웃박스 릴레이",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      },
       "id": 1
+    },
+    {
+      "id": 114,
+      "type": "timeseries",
+      "title": "릴레이별 발행을 포기한 건수",
+      "description": "여러 번 실패해 발행을 포기한 건수다. 0 이 정상이다. 경보: RelayAbandoned",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (relay) (outbox_relay_abandoned)",
+          "legendFormat": "{{relay}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "pointSize": 4,
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "릴레이별 가장 오래된 미발행 건의 대기 시간",
+      "description": "계속 늘면 릴레이가 멈췄거나 느리다. 붉은 점선은 기본 기준(5초)이다. 경보: RelayWaitHigh",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (relay) (outbox_relay_oldest_age_seconds)",
+          "legendFormat": "{{relay}}"
+        },
+        {
+          "refId": "Y",
+          "expr": "max(overrun_threshold_seconds{kind=\"relay\", name=\"default\"})",
+          "legendFormat": "기본 기준",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "Z",
+          "expr": "max by (relay) (label_replace(overrun_threshold_seconds{kind=\"relay\", name!=\"default\"}, \"relay\", \"$1\", \"name\", \"(.+)\")) and on (relay) max by (relay) (outbox_relay_oldest_age_seconds)",
+          "legendFormat": "기준 {{relay}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "lines",
+            "pointSize": 4,
+            "lineWidth": 1,
+            "fillOpacity": 0,
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "adserving.impression"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF780A"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "기준 adserving.impression"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF780A"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "기본 기준"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
     },
     {
       "id": 113,
@@ -194,10 +1312,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 1,
+        "h": 9,
         "w": 24,
-        "h": 9
+        "x": 0,
+        "y": 48
       },
       "targets": [
         {
@@ -389,240 +1507,6 @@
       }
     },
     {
-      "id": 8,
-      "type": "timeseries",
-      "title": "릴레이별 가장 오래된 미발행 건의 대기 시간",
-      "description": "계속 늘면 릴레이가 멈췄거나 느리다. 붉은 점선은 기본 기준(5초)이다. 경보: RelayWaitHigh",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (relay) (outbox_relay_oldest_age_seconds)",
-          "legendFormat": "{{relay}}"
-        },
-        {
-          "refId": "Y",
-          "expr": "max(overrun_threshold_seconds{kind=\"relay\", name=\"default\"})",
-          "legendFormat": "기본 기준",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "Z",
-          "expr": "max by (relay) (label_replace(overrun_threshold_seconds{kind=\"relay\", name!=\"default\"}, \"relay\", \"$1\", \"name\", \"(.+)\")) and on (relay) max by (relay) (outbox_relay_oldest_age_seconds)",
-          "legendFormat": "기준 {{relay}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "pointSize": 4,
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "adserving.impression"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#FF780A"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "기준 adserving.impression"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#FF780A"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              },
-              {
-                "id": "custom.hideFrom",
-                "value": {
-                  "legend": false,
-                  "tooltip": true,
-                  "viz": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "기본 기준"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    10
-                  ]
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.showPoints",
-                "value": "never"
-              },
-              {
-                "id": "custom.hideFrom",
-                "value": {
-                  "legend": false,
-                  "tooltip": true,
-                  "viz": false
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 114,
-      "type": "timeseries",
-      "title": "릴레이별 발행을 포기한 건수",
-      "description": "여러 번 실패해 발행을 포기한 건수다. 0 이 정상이다. 경보: RelayAbandoned",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 10,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (relay) (outbox_relay_abandoned)",
-          "legendFormat": "{{relay}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "pointSize": 4,
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
       "id": 9,
       "type": "timeseries",
       "title": "릴레이별 미발행 건수",
@@ -632,10 +1516,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 18,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 57
       },
       "targets": [
         {
@@ -716,10 +1600,10 @@
         }
       ],
       "gridPos": {
-        "x": 12,
-        "y": 18,
+        "h": 8,
         "w": 12,
-        "h": 8
+        "x": 12,
+        "y": 57
       },
       "id": 2
     },
@@ -732,7 +1616,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 65
       },
       "id": 3
     },
@@ -746,10 +1630,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 27,
+        "h": 9,
         "w": 24,
-        "h": 9
+        "x": 0,
+        "y": 66
       },
       "targets": [
         {
@@ -1092,10 +1976,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 36,
+        "h": 7,
         "w": 24,
-        "h": 7
+        "x": 0,
+        "y": 75
       },
       "fieldConfig": {
         "defaults": {
@@ -1155,890 +2039,6 @@
           }
         }
       ]
-    },
-    {
-      "type": "row",
-      "title": "예약 작업",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 43
-      },
-      "id": 4
-    },
-    {
-      "id": 134,
-      "type": "timeseries",
-      "title": "cron 작업별 실행 시간, 기준 대비 (기준 초과 구간 클릭: 트레이스)",
-      "description": "100% 를 넘으면 기준보다 오래 걸린 것이다. 기준은 10분이고, 쿠폰 준비는 7시간 55분, 쿠폰 대기열 준비와 쿠폰 만료는 5분이다",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 44,
-        "w": 24,
-        "h": 9
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "label_replace((max by (scheduler) ((timestamp(batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) - batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"} > 0)) or (max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) > 0)) / on (scheduler) (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_duration_seconds_count{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")",
-          "legendFormat": "{{scheduler}}"
-        },
-        {
-          "refId": "JUDGEA",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(label_replace(max by (scheduler) ((timestamp(batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) - batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"} > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_running_since_seconds{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\")) or (label_replace((max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) and (max by (scheduler) (batch_job_duration_seconds_max{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) > 0)) > on(scheduler) group_left() (max by (scheduler) (label_replace(overrun_threshold_seconds{kind=\"job\", name!=\"default\"}, \"scheduler\", \"$1\", \"name\", \"(.+)\")) or max by (scheduler) (batch_job_duration_seconds_count{job=\"batch\",scheduler!~\"(ImpressionDispatchJob.dispatchPending|PaymentRecheckWorker.recheckUnknownPayments|RechargeReservationWorker.reserveCharged|DailyJobScheduler.sendHeartbeat|DailyJobScheduler.takeOverStale)\\\\(\\\\)\"}) * 0 + scalar(max(overrun_threshold_seconds{kind=\"job\", name=\"default\"}))), \"job_name\", \"$1\", \"scheduler\", \"(.+)\\\\(\\\\)\"))",
-          "legendFormat": "{{scheduler}}",
-          "hide": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "min": 0,
-          "custom": {
-            "drawStyle": "lines",
-            "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false,
-            "showPoints": "always",
-            "axisSoftMax": 1.2,
-            "pointSize": 6,
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          },
-          "noValue": "이 구간에 돈 작업 없음"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "A"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "이 작업의 실행 트레이스 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22lunchcatch-batch%5C%22%20%26%26%20nestedSetParent%20%3D%20-1%20%26%26%20name%20%3D%20%5C%22${__field.labels.job_name:percentencode}%5C%22%20%7D%22%2C%20%22limit%22%3A%20100%2C%20%22tableType%22%3A%20%22traces%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22${__from}%22%2C%20%22to%22%3A%20%22${__to}%22%7D%7D%7D",
-                    "targetBlank": true
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DailyJobScheduler.runDailyBundle()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "00:00 묶음"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DailyAggregationJob.run()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "일 집계"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "PgChargeReconciliationScheduler.reconcile()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "PG 대사"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "LogRetentionJob.purgeExpired()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "광고 로그 정리"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CouponConsistencyJob.verifyCoupons()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 정합성 검사"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CouponPreparationJob.prepareCoupons()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 준비"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "KakaoUnlinkRetryScheduler.retryPendingUnlinks()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "카카오 연결 해제 재시도"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "TemplateVersionPurgeScheduler.purgeSoftDeletedVersions()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "템플릿 정리"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "EventLogRetentionJob.purgeExpiredEvents()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "이벤트 로그 정리"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CouponQueuePreparationJob.prepareQueues()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 대기열 준비"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CouponIssueOpenJob.openCoupons()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 발급 시작"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CouponIssueCloseJob.closeCoupons()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 발급 마감"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CouponExpirationJob.expireCoupons()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 만료"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CandidateBudgetRefreshJob.refresh()"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "후보 예산 갱신"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "timeFrom": "24h"
-    },
-    {
-      "type": "logs",
-      "title": "예약 작업의 실패와 이어받기 로그",
-      "description": "작업이 실패한 사유와, 멈춘 작업을 서버가 이어받은 기록이다",
-      "id": 7,
-      "gridPos": {
-        "x": 0,
-        "y": 53,
-        "w": 24,
-        "h": 8
-      },
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "enableLogDetails": true
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "{container=~\"lunchcatch.*\", role=\"batch\"} |~ \"event=(BATCH_JOB_FAILED|BATCH_EXECUTION_RELEASED|BATCH_JOB_TAKEN_OVER|SCHEDULER_FAILED)\" | json | line_format \"{{.message}}\""
-        }
-      ],
-      "timeFrom": "24h"
-    },
-    {
-      "type": "state-timeline",
-      "id": 135,
-      "title": "작업별 실패한 채 남은 구간",
-      "description": "빨강은 가장 최근 실행이 실패한 채 남은 동안이다. 다시 돌려 성공하면 초록이 된다. 짧은 주기의 작업은 아래 표로 본다. 경보: DailyBundleFailed, BatchExecutionFailed",
-      "gridPos": {
-        "x": 0,
-        "y": 61,
-        "w": 24,
-        "h": 11
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "timeFrom": "24h",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "custom": {
-            "fillOpacity": 80,
-            "lineWidth": 0
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "정상",
-                  "index": 0
-                },
-                "1": {
-                  "text": "실패",
-                  "index": 1
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DAILY_0000"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "00:00 묶음 (DAILY_0000)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "DAILY_AGGREGATION"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "일 집계 (DAILY_AGGREGATION)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "BILLING_PG_VS_CHARGE_RECON"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "PG 대사 (BILLING_PG_VS_CHARGE_RECON)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "ADSERVING_LOG_RETENTION"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "광고 로그 정리 (ADSERVING_LOG_RETENTION)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "COUPON_VERIFY"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 정합성 검사 (COUPON_VERIFY)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "COUPON_PREPARE"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 준비 (COUPON_PREPARE)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "MEMBER_KAKAO_UNLINK_RETRY"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "카카오 연결 해제 재시도 (MEMBER_KAKAO_UNLINK_RETRY)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CAMPAIGN_TEMPLATE_VERSION_PURGE"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "템플릿 정리 (CAMPAIGN_TEMPLATE_VERSION_PURGE)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "EVENT_LOG_RETENTION"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "이벤트 로그 정리 (EVENT_LOG_RETENTION)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "COUPON_QUEUE_PREPARE"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 대기열 준비 (COUPON_QUEUE_PREPARE)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "COUPON_OPEN"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 발급 시작 (COUPON_OPEN)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "COUPON_CLOSE"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 발급 마감 (COUPON_CLOSE)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "COUPON_EXPIRE"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "쿠폰 만료 (COUPON_EXPIRE)"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showValue": "never",
-        "mergeValues": true,
-        "alignValue": "left",
-        "rowHeight": 0.8,
-        "legend": {
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max(batch_daily_bundle_failed{job=\"batch\"})",
-          "legendFormat": "DAILY_0000",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max by (job_name) (batch_execution_failed{job=\"batch\"})",
-          "legendFormat": "{{job_name}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ]
-    },
-    {
-      "type": "table",
-      "id": 6,
-      "title": "예약 작업별 마지막 성공과 실행 시간",
-      "description": "기한 대비가 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치는 실패해도 성공으로 남으니 실패는 위 그래프로 본다. 경보: BatchNotRun",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 72,
-        "w": 24,
-        "h": 10
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (scheduler) ((time() - batch_job_last_success_timestamp_seconds{job=\"batch\"}) / on (scheduler) group_left() batch_job_not_run_threshold_seconds)",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max by (scheduler) (time() - batch_job_last_success_timestamp_seconds{job=\"batch\"})",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "max by (scheduler) (max_over_time(batch_job_duration_seconds_max{job=\"batch\"}[24h]))",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "max by (scheduler) (batch_job_not_run_threshold_seconds)",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "transformations": [
-        {
-          "id": "joinByField",
-          "options": {
-            "byField": "scheduler",
-            "mode": "outer"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "Time 1": true,
-              "Time 2": true,
-              "Time 3": true,
-              "Time 4": true
-            },
-            "indexByName": {
-              "scheduler": 0,
-              "Value #B": 1,
-              "Value #D": 2,
-              "Value #A": 3,
-              "Value #C": 4
-            },
-            "renameByName": {
-              "scheduler": "작업",
-              "Value #B": "마지막 성공 뒤 지난 시간",
-              "Value #D": "성공 기한",
-              "Value #A": "기한 대비",
-              "Value #C": "가장 오래 걸린 실행 (24시간)"
-            }
-          }
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "기한 대비",
-            "desc": true
-          }
-        ]
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "작업"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 360
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "DailyJobScheduler.runDailyBundle()": {
-                        "text": "00:00 묶음",
-                        "index": 0
-                      },
-                      "DailyAggregationJob.run()": {
-                        "text": "일 집계",
-                        "index": 1
-                      },
-                      "PgChargeReconciliationScheduler.reconcile()": {
-                        "text": "PG 대사",
-                        "index": 2
-                      },
-                      "LogRetentionJob.purgeExpired()": {
-                        "text": "광고 로그 정리",
-                        "index": 3
-                      },
-                      "CouponConsistencyJob.verifyCoupons()": {
-                        "text": "쿠폰 정합성 검사",
-                        "index": 4
-                      },
-                      "CouponPreparationJob.prepareCoupons()": {
-                        "text": "쿠폰 준비",
-                        "index": 5
-                      },
-                      "KakaoUnlinkRetryScheduler.retryPendingUnlinks()": {
-                        "text": "카카오 연결 해제 재시도",
-                        "index": 6
-                      },
-                      "TemplateVersionPurgeScheduler.purgeSoftDeletedVersions()": {
-                        "text": "템플릿 정리",
-                        "index": 7
-                      },
-                      "EventLogRetentionJob.purgeExpiredEvents()": {
-                        "text": "이벤트 로그 정리",
-                        "index": 8
-                      },
-                      "CouponQueuePreparationJob.prepareQueues()": {
-                        "text": "쿠폰 대기열 준비",
-                        "index": 9
-                      },
-                      "CouponIssueOpenJob.openCoupons()": {
-                        "text": "쿠폰 발급 시작",
-                        "index": 10
-                      },
-                      "CouponIssueCloseJob.closeCoupons()": {
-                        "text": "쿠폰 발급 마감",
-                        "index": 11
-                      },
-                      "CouponExpirationJob.expireCoupons()": {
-                        "text": "쿠폰 만료",
-                        "index": 12
-                      },
-                      "CandidateBudgetRefreshJob.refresh()": {
-                        "text": "후보 예산 갱신",
-                        "index": 13
-                      },
-                      "PaymentRecheckWorker.recheckUnknownPayments()": {
-                        "text": "결제 재조회",
-                        "index": 14
-                      },
-                      "RechargeReservationWorker.reserveCharged()": {
-                        "text": "충전 재예약",
-                        "index": 15
-                      },
-                      "ImpressionDispatchJob.dispatchPending()": {
-                        "text": "노출 릴레이",
-                        "index": 16
-                      },
-                      "DailyJobScheduler.sendHeartbeat()": {
-                        "text": "배치 서버 생존 신호",
-                        "index": 17
-                      },
-                      "DailyJobScheduler.takeOverStale()": {
-                        "text": "멈춘 작업 이어받기",
-                        "index": 18
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "마지막 성공 뒤 지난 시간"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "성공 기한"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "300": {
-                        "text": "5분",
-                        "index": 0
-                      },
-                      "1800": {
-                        "text": "30분",
-                        "index": 1
-                      },
-                      "90000": {
-                        "text": "25시간",
-                        "index": 2
-                      },
-                      "180000": {
-                        "text": "50시간",
-                        "index": 3
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "기한 대비"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percentunit"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background",
-                  "mode": "basic"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "transparent",
-                      "value": null
-                    },
-                    {
-                      "color": "red",
-                      "value": 1
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "가장 오래 걸린 실행 (24시간)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          }
-        ]
-      }
     }
   ]
 }
