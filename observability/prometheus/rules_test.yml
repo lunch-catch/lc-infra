@@ -47,6 +47,33 @@ tests:
         alertname: DailyBundleFailed
         exp_alerts: []
 
+  # 묶음 밖 작업의 실패(lc-infra #328). 두 서버가 같은 값을 내도 작업마다 하나만 울리고, 다시 돌려 성공하면 해소된다
+  - interval: 1m
+    input_series:
+      - series: 'batch_execution_failed{job="batch", instance="b1", job_name="COUPON_PREPARE"}'
+        values: '0x9 1x79 0x20'
+      - series: 'batch_execution_failed{job="batch", instance="b2", job_name="COUPON_PREPARE"}'
+        values: '0x9 1x79 0x20'
+      - series: 'batch_execution_failed{job="batch", instance="b1", job_name="COUPON_VERIFY"}'
+        values: '0x110'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: BatchExecutionFailed
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: BatchExecutionFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, job_name: COUPON_PREPARE}
+            exp_annotations: {description: "배치 작업 COUPON_PREPARE 의 가장 최근 실행이 실패한 채 남아 있다. 원인을 고치고 관리자 재실행으로 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#batchexecutionfailed"}
+      - eval_time: 85m
+        alertname: BatchExecutionFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, job_name: COUPON_PREPARE}
+            exp_annotations: {description: "배치 작업 COUPON_PREPARE 의 가장 최근 실행이 실패한 채 남아 있다. 원인을 고치고 관리자 재실행으로 다시 돌려라", runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#batchexecutionfailed"}
+      - eval_time: 95m
+        alertname: BatchExecutionFailed
+        exp_alerts: []
+
   # 게이지가 없으면(앱이 이 지표를 내기 전 버전) 울리지 않는다
   - interval: 1m
     input_series:
@@ -55,6 +82,9 @@ tests:
     alert_rule_test:
       - eval_time: 10m
         alertname: DailyBundleFailed
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: BatchExecutionFailed
         exp_alerts: []
 
   - interval: 1m
