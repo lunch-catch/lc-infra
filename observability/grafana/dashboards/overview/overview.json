@@ -1624,7 +1624,7 @@
     {
       "type": "stat",
       "title": "예약 작업",
-      "description": "기준 시간을 넘긴 cron 작업 수, 오늘 00:00 묶음의 상태, 가장 최근 실행이 실패한 채 남은 묶음 밖 작업 수다. 묶음은 실패했거나 00:10 까지 끝나지 못하면 실패로 보인다. 다시 돌려 성공하면 묶음은 정상으로 돌아오고 작업 수는 줄어든다. 경보: DailyBundleFailed, BatchExecutionFailed",
+      "description": "기준보다 오래 걸린 cron 작업 수, 오늘 00:00 묶음의 상태, 실패한 채 남은 작업 수다. 경보: DailyBundleFailed, BatchExecutionFailed",
       "gridPos": {
         "w": 6,
         "h": 5,
