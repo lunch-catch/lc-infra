@@ -160,7 +160,7 @@
     {
       "type": "timeseries",
       "title": "RDS CPU 사용률",
-      "description": "RDS 의 CPU 사용률이다. 10분 남짓 늦다",
+      "description": "RDS 의 CPU 사용률이다. 붉은 선은 90% 다. 10분 남짓 늦다. 경보: RdsCpuHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -172,9 +172,25 @@
           "custom": {
             "lineWidth": 1,
             "fillOpacity": 6,
-            "showPoints": "never"
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
           },
-          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)"
+          "noValue": "CloudWatch 지표 없음 (로컬에는 없다)",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
         },
         "overrides": []
       },
@@ -201,7 +217,7 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 8,
+        "w": 6,
         "h": 8
       },
       "id": 12
@@ -211,9 +227,9 @@
       "title": "MySQL 연결 수",
       "description": "연결 수와 쿼리를 실행 중인 스레드 수다. 붉은 점선은 상한의 90% 다. 경보: MysqlConnectionsHigh",
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 1,
-        "w": 8,
+        "w": 6,
         "h": 8
       },
       "datasource": {
@@ -314,12 +330,65 @@
     },
     {
       "type": "timeseries",
+      "title": "MySQL 이 거절한 연결 수 (분당)",
+      "description": "연결이 상한(max_connections)에 닿아 MySQL 이 거절한 수다. 0 이 정상이다",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(mysql_global_status_connection_errors_total{error=\"max_connections\"}[$__rate_interval])) * 60",
+          "legendFormat": "거절한 연결",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 13
+    },
+    {
+      "type": "timeseries",
       "title": "느린 쿼리 수 (분당)",
       "description": "1초를 넘긴 쿼리 수다(운영 RDS 기준). 쿼리 원문은 CloudWatch Logs 의 slowquery 로그에서 본다",
       "gridPos": {
-        "x": 16,
+        "x": 18,
         "y": 1,
-        "w": 8,
+        "w": 6,
         "h": 8
       },
       "datasource": {

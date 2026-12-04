@@ -238,6 +238,17 @@ groups:
           runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#nodememoryhigh"
           description: "{{ $labels.instance }} 의 메모리 사용률이 15분 넘게 90% 를 넘었다. 컨테이너 메모리와 OOM 로그를 확인하라"
 
+      # RDS 의 CPU 가 거의 다 찼다(lc-infra #339). 이어지면 쿼리가 느려지고 시간 제한에 걸린다.
+      # 값은 AWS 권장 경보의 CPUUtilization 기준인 90%, 1분 간격 5번(5분)이다
+      - alert: RdsCpuHigh
+        expr: aws_rds_cpuutilization_average > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook_url: "https://github.com/lunch-catch/lc-infra/blob/main/docs/runbook/%EA%B2%BD%EB%B3%B4_%EB%8C%80%EC%9D%91.md#rdscpuhigh"
+          description: "RDS 의 CPU 가 5분 넘게 90% 를 넘었다. 느린 쿼리와 초당 쿼리 수를 확인하라"
+
       # RDS 의 남은 저장 공간이 적다(lc-infra #171). 자동 확장을 켜지 않아 다 차면 쓰기가 멈춘다.
       # 값은 AWS 권장 경보의 FreeStorageSpace 기준인 할당량의 10% 다. 할당량 20GiB(modules/data/rds.tf 의 allocated_storage)의 10% 인 2GiB 이고, 할당량을 고치면 여기도 같이 고친다
       - alert: RdsStorageLow
