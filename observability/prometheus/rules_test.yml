@@ -984,6 +984,16 @@ tests:
         alertname: RdsCpuHigh
         exp_alerts: []
 
+  # RDS CPU 시리즈가 없으면 울리지 않는다(lc-infra #339). 익스포터가 아직 값을 못 가져온 때다
+  - interval: 1m
+    input_series:
+      - series: 'aws_rds_free_storage_space_average{dimension_DBInstanceIdentifier="lunchcatch"}'
+        values: '5000000000x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: RdsCpuHigh
+        exp_alerts: []
+
   # 디스크 사용률(lc-infra #171). 쓰는 디스크가 5분에 85% 가 되고, 읽기 전용 디스크는 처음부터 100% 다.
   # 10분을 기다려 쓰는 디스크만 울리고 읽기 전용 디스크는 울리지 않는다
   - interval: 1m
