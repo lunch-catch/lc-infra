@@ -265,8 +265,8 @@
     },
     {
       "type": "timeseries",
-      "title": "정합성 위반 (마지막으로 집계한 서버)",
-      "description": "집계 결과의 정합성 검사가 찾은 위반 수다. 다른 서버에 남은 옛 값이 섞이지 않게 마지막으로 집계에 성공한 서버의 값만 그린다. 0 이 아니면 경보 AnalyticsConsistencyViolation 이 울린다.",
+      "title": "정합성 위반",
+      "description": "집계 결과의 정합성 검사가 찾은 위반 수다. 위반은 그 날짜를 집계한 서버에만 남아 모든 배치 서버의 최댓값을 그린다. 0 이 아니면 경보 AnalyticsConsistencyViolation 이 울린다.",
       "gridPos": {
         "x": 0,
         "y": 8,
@@ -307,7 +307,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (check) (analytics_consistency_violations{job=\"batch\"} and on (instance_id) topk(1, batch_job_last_success_timestamp_seconds{job=\"batch\", scheduler=~\".*DailyAggregationJob\\\\.run\\\\(\\\\).*\"}))",
+          "expr": "max by (check) (analytics_consistency_violations{job=\"batch\"})",
           "legendFormat": "{{check}}",
           "datasource": {
             "type": "prometheus",
