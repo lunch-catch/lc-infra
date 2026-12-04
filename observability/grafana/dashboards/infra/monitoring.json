@@ -146,17 +146,33 @@
   "panels": [
     {
       "type": "timeseries",
-      "title": "서버별 지표 수집 시간",
+      "title": "모니터링 구성 요소의 수집 상태",
+      "description": "종류마다 모든 대상의 지표를 받으면 1, 하나라도 받지 못하면 0 이다. 선이 끊기면 수집 대상에서 빠진 것이다. 경보: TargetDown",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Prometheus 가 서버의 지표를 한 번 받는 데 걸린 시간이다. 붉은 점선 15초를 넘으면 그때의 지표가 빈다",
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 8
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never"
+          },
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
       },
       "targets": [
         {
@@ -165,34 +181,34 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (job, instance, instance_id) (scrape_duration_seconds{job=~\"app|batch\"})",
-          "legendFormat": "{{instance}} {{instance_id}}"
+          "expr": "min by (job) (up{job=~\"prometheus|alertmanager|loki|tempo|alloy|node|cadvisor|mysqld|redis|cloudwatch\"})",
+          "legendFormat": "{{job}}"
         }
       ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "Prometheus 규칙 평가 실패 횟수 (분당)",
+      "description": "0 이 아니면 그동안 일부 경보가 울리지 않았을 수 있다. 경보: PrometheusRuleEvaluationFailures",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "short",
           "min": 0,
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 0,
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "dashed"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 15
-              }
-            ]
+            "fillOpacity": 6,
+            "showPoints": "never"
           }
         },
         "overrides": []
@@ -206,30 +222,24 @@
           "mode": "multi"
         }
       },
-      "id": 1,
-      "transformations": [
+      "targets": [
         {
-          "id": "renameByRegex",
-          "options": {
-            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1API 서버 $2$3"
-          }
-        },
-        {
-          "id": "renameByRegex",
-          "options": {
-            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1batch 서버 $2$3"
-          }
-        },
-        {
-          "id": "renameByRegex",
-          "options": {
-            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
-            "renamePattern": "$1모니터링 서버 $2$3"
-          }
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (rule_group) (rate(prometheus_rule_evaluation_failures_total[$__rate_interval])) * 60",
+          "legendFormat": "{{rule_group}}"
         }
-      ]
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 4
     },
     {
       "type": "stat",
@@ -240,10 +250,10 @@
       },
       "description": "수집 실패는 서버가 답하지 않은 횟수, 표본 없음은 기록이 아예 남지 않은 횟수의 추정치다. 0 이 아니면 그동안의 그래프가 비어 있다. 중간에 뜨거나 내려간 서버는 표본 없음으로 잡힌다",
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 8,
-        "h": 8
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
       },
       "targets": [
         {
@@ -327,33 +337,17 @@
     },
     {
       "type": "timeseries",
-      "title": "모니터링 구성 요소의 수집 상태",
-      "description": "종류마다 모든 대상의 지표를 받으면 1, 하나라도 받지 못하면 0 이다. 선이 끊기면 수집 대상에서 빠진 것이다. 경보: TargetDown",
+      "title": "서버별 지표 수집 시간",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
-          },
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
+      "description": "Prometheus 가 서버의 지표를 한 번 받는 데 걸린 시간이다. 붉은 점선 15초를 넘으면 그때의 지표가 빈다",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
       },
       "targets": [
         {
@@ -362,34 +356,34 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min by (job) (up{job=~\"prometheus|alertmanager|loki|tempo|alloy|node|cadvisor|mysqld|redis|cloudwatch\"})",
-          "legendFormat": "{{job}}"
+          "expr": "max by (job, instance, instance_id) (scrape_duration_seconds{job=~\"app|batch\"})",
+          "legendFormat": "{{instance}} {{instance_id}}"
         }
       ],
-      "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "id": 3
-    },
-    {
-      "type": "timeseries",
-      "title": "Prometheus 규칙 평가 실패 횟수 (분당)",
-      "description": "0 이 아니면 그동안 일부 경보가 울리지 않았을 수 있다. 경보: PrometheusRuleEvaluationFailures",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "s",
           "min": 0,
           "custom": {
             "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never"
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 15
+              }
+            ]
           }
         },
         "overrides": []
@@ -403,24 +397,30 @@
           "mode": "multi"
         }
       },
-      "targets": [
+      "id": 1,
+      "transformations": [
         {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (rule_group) (rate(prometheus_rule_evaluation_failures_total[$__rate_interval])) * 60",
-          "legendFormat": "{{rule_group}}"
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-app i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1API 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-batch i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1batch 서버 $2$3"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)\\S*-monitoring i-[0-9a-f]+([0-9a-f]{4})(.*)$",
+            "renamePattern": "$1모니터링 서버 $2$3"
+          }
         }
-      ],
-      "gridPos": {
-        "x": 12,
-        "y": 8,
-        "w": 12,
-        "h": 8
-      },
-      "id": 4
+      ]
     },
     {
       "type": "timeseries",
@@ -463,10 +463,10 @@
         }
       ],
       "gridPos": {
-        "x": 0,
-        "y": 16,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 0,
+        "y": 16
       },
       "id": 5,
       "transformations": [
@@ -534,10 +534,10 @@
         }
       ],
       "gridPos": {
-        "x": 8,
-        "y": 16,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 8,
+        "y": 16
       },
       "id": 6,
       "transformations": [
@@ -605,10 +605,10 @@
         }
       ],
       "gridPos": {
-        "x": 16,
-        "y": 16,
+        "h": 8,
         "w": 8,
-        "h": 8
+        "x": 16,
+        "y": 16
       },
       "id": 7
     }
