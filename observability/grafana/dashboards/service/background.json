@@ -925,8 +925,8 @@
     {
       "type": "state-timeline",
       "id": 135,
-      "title": "작업별 실패한 채 남은 구간",
-      "description": "작업마다 가장 최근 실행이 실패로 남은 동안을 빨강으로 그린다. 다시 돌려 성공하면 초록으로 돌아온다. 이어받거나 다시 돌린 실행도 든다. DAILY_0000 은 00:00 묶음이고 00:10 까지 끝나지 못해도 빨강이다. 실행 이력을 남기지 않는 짧은 주기의 작업은 아래 표로 본다. 최근 24시간을 보인다. 기간을 직접 정하면 그 기간을 보인다. 경보: DailyBundleFailed, BatchExecutionFailed",
+      "title": "작업별 실패한 채 남은 구간과 이어받은 시각",
+      "description": "작업마다 가장 최근 실행이 실패로 남은 동안을 빨강으로 그린다. 다시 돌려 성공하면 초록으로 돌아온다. 이어받거나 다시 돌린 실행도 든다. 서버가 이어받은 작업은 맨 아래에 줄이 생기고 이어받은 때를 파랑으로 그린다. DAILY_0000 은 00:00 묶음이고 00:10 까지 끝나지 못해도 빨강이다. 실행 이력을 남기지 않는 짧은 주기의 작업은 아래 표로 본다. 최근 24시간을 보인다. 기간을 직접 정하면 그 기간을 보인다. 경보: DailyBundleFailed, BatchExecutionFailed",
       "gridPos": {
         "w": 24,
         "h": 11,
@@ -934,8 +934,8 @@
         "y": 35
       },
       "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "type": "datasource",
+        "uid": "-- Mixed --"
       },
       "timeFrom": "24h",
       "fieldConfig": {
@@ -976,7 +976,45 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "blue",
+                      "value": null
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "이어받음"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.insertNulls",
+                "value": 600000
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "showValue": "never",
@@ -1009,6 +1047,17 @@
             "type": "prometheus",
             "uid": "prometheus"
           }
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "range",
+          "step": "10m",
+          "expr": "sum by (job) (count_over_time({container=~\"lunchcatch.*\", role=\"batch\"} |= \"event=BATCH_JOB_TAKEN_OVER\" | json | line_format \"{{.message}}\" | logfmt job [10m] offset -10m)) > bool 0",
+          "legendFormat": "{{job}} 이어받음"
         }
       ]
     },
