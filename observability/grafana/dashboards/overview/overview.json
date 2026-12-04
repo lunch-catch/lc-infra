@@ -670,10 +670,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(aws_applicationelb_request_count_sum{target_group=\"\"})",
+          "expr": "(sum(aws_applicationelb_request_count_sum{target_group=\"\"})) or vector(NaN)",
           "legendFormat": "요청 수 (분당)",
-          "instant": true,
-          "range": false
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -684,25 +684,38 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "transparent",
+                "color": "blue",
                 "value": null
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "지표 없음",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
-        "graphMode": "none",
+        "colorMode": "none",
+        "graphMode": "area",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -806,10 +819,10 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(aws_applicationelb_target_response_time_p99{target_group=\"\"})",
+          "expr": "(max(aws_applicationelb_target_response_time_p99{target_group=\"\"})) or vector(NaN)",
           "legendFormat": "서버 응답 p99",
-          "instant": true,
-          "range": false
+          "instant": false,
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -828,20 +841,33 @@
                 "value": 0.5
               }
             ]
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "지표 없음",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "min": 0
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "fields": "",
           "values": false
         },
         "colorMode": "background",
-        "graphMode": "none",
+        "graphMode": "area",
         "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
@@ -1071,11 +1097,24 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "transparent",
+                "color": "blue",
                 "value": null
               }
             ]
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "요청 없음",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "min": 0
         },
         "overrides": [
           {
@@ -1099,7 +1138,7 @@
                   "steps": [
                     {
                       "value": null,
-                      "color": "transparent"
+                      "color": "blue"
                     }
                   ]
                 }
@@ -1111,28 +1150,28 @@
       "options": {
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "area",
+        "textMode": "value",
         "justifyMode": "auto",
         "wideLayout": true
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(rate(adserving_served_cards_total[$__rate_interval])) or vector(0)) / (sum(rate(http_server_requests_seconds_count{job=\"app\", uri=\"/v1/feed\", status=\"200\"}[$__rate_interval])) > 0)",
+          "expr": "((sum(rate(adserving_served_cards_total[$__rate_interval])) or vector(0)) / (sum(rate(http_server_requests_seconds_count{job=\"app\", uri=\"/v1/feed\", status=\"200\"}[$__rate_interval])) > 0)) or vector(NaN)",
           "legendFormat": "카드 수",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "instant": true,
-          "range": false
+          "instant": false,
+          "range": true
         }
       ],
       "id": 41
@@ -1233,8 +1272,8 @@
     },
     {
       "type": "stat",
-      "title": "사람이 확정할 결제 (24시간)",
-      "description": "최근 24시간에 PG 에 다시 물어도 결과를 알 수 없던 결제 수다. 0 이 정상이다. 경보: BillingRecheckExhausted",
+      "title": "사람이 처리할 결제 (24시간)",
+      "description": "최근 24시간에 생긴, 손으로 확정하거나 맞춰야 하는 결제 수다. 0 이 정상이다. 경보: BillingRecheckExhausted, BillingPgReconMismatch",
       "gridPos": {
         "w": 6,
         "h": 5,
@@ -1298,6 +1337,38 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "green"
+                    },
+                    {
+                      "value": 1,
+                      "color": "red"
+                    }
+                  ]
+                }
+              }
+            ]
           }
         ]
       },
@@ -1319,7 +1390,18 @@
         {
           "refId": "A",
           "expr": "sum(increase(billing_payment_recheck_exhausted_total[24h]))",
-          "legendFormat": "결제",
+          "legendFormat": "승인 결과 모름",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(billing_pg_recon_total{result=\"mismatch\"}[24h]))",
+          "legendFormat": "PG 대사 어긋남",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1967,7 +2049,7 @@
       }
     },
     {
-      "type": "stat",
+      "type": "bargauge",
       "title": "서버, RDB, 캐시의 CPU",
       "description": "CPU 사용률이다. 서버가 여러 대면 가장 바쁜 서버의 값이다. RDB 와 캐시는 10분 남짓 늦다",
       "gridPos": {
@@ -2007,6 +2089,12 @@
                 "value": null
               }
             ]
+          },
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
           }
         },
         "overrides": []
@@ -2019,11 +2107,15 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "auto",
-        "wideLayout": true
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "namePlacement": "left",
+        "showUnfilled": true,
+        "sizing": "auto",
+        "legend": {
+          "showLegend": false
+        }
       },
       "targets": [
         {
@@ -2586,7 +2678,7 @@
     {
       "type": "stat",
       "title": "지표 수집 실패 횟수",
-      "description": "선택한 기간에 API 서버와 batch 서버가 지표를 내주지 않은 횟수다. 0 이 아니면 그동안 그 서버의 값이 빠져 다른 패널이 실제와 다를 수 있다",
+      "description": "API 서버와 batch 서버의 지표를 받지 못한 횟수다. 0 이 아니면 그동안 다른 패널의 값이 실제와 다를 수 있다",
       "gridPos": {
         "w": 24,
         "h": 3,
