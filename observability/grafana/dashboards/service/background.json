@@ -923,10 +923,100 @@
       "timeFrom": "24h"
     },
     {
+      "type": "state-timeline",
+      "id": 135,
+      "title": "작업별 실패한 채 남은 구간",
+      "description": "작업마다 가장 최근 실행이 실패로 남은 동안을 빨강으로 그린다. 다시 돌려 성공하면 초록으로 돌아온다. 이어받거나 다시 돌린 실행도 든다. DAILY_0000 은 00:00 묶음이고 00:10 까지 끝나지 못해도 빨강이다. 실행 이력을 남기지 않는 짧은 주기의 작업은 아래 표로 본다. 최근 24시간을 보인다. 기간을 직접 정하면 그 기간을 보인다",
+      "gridPos": {
+        "w": 24,
+        "h": 11,
+        "x": 0,
+        "y": 35
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "timeFrom": "24h",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "정상",
+                  "index": 0
+                },
+                "1": {
+                  "text": "실패",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(batch_daily_bundle_failed{job=\"batch\"})",
+          "legendFormat": "DAILY_0000",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max by (job_name) (batch_execution_failed{job=\"batch\"})",
+          "legendFormat": "{{job_name}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
       "type": "table",
       "id": 6,
       "title": "예약 작업별 마지막 성공과 실행 시간",
-      "description": "마지막 성공 뒤 지난 시간이 작업별 기준의 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치는 실패해도 성공으로 남으니 실패는 위의 로그로 본다. 실패한 00:00 묶음은 다시 돌려 성공해도 다음 00:00 까지 이 시각이 갱신되지 않는다. 경보: BatchNotRun",
+      "description": "마지막 성공 뒤 지난 시간이 작업별 기준의 100% 를 넘으면 제때 돌지 않은 것이다. 쿠폰 배치는 실패해도 성공으로 남으니 실패는 위의 막대와 로그로 본다. 실패한 00:00 묶음은 다시 돌려 성공해도 다음 00:00 까지 이 시각이 갱신되지 않는다. 경보: BatchNotRun",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -935,7 +1025,7 @@
         "w": 24,
         "h": 21,
         "x": 0,
-        "y": 35
+        "y": 46
       },
       "targets": [
         {
