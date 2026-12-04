@@ -316,7 +316,7 @@
       "id": 1,
       "type": "timeseries",
       "title": "API별 응답 시간 p99",
-      "description": "로드밸런서가 잰 API별 응답 시간 p99 다. 점선은 같은 색 API 의 목표이고, 선이 자기 색 점선을 넘으면 늦은 것이다. 붉은 점선은 목표를 따로 정하지 않은 나머지 API 의 기본 목표다. 선의 점을 누르면 그 API 의 트레이스로 가는 링크 둘이 나온다. 목표보다 느린 요청만 여는 것과 모두 여는 것이다. 경보: ApiLatencyHigh, AlbLatencyHigh",
+      "description": "로드밸런서가 잰 API별 응답 시간 p99 다. 점선은 같은 색 API 의 목표이고, 선이 자기 색 점선을 넘으면 늦은 것이다. 붉은 점선은 목표를 따로 정하지 않은 나머지 API 의 기본 목표다. 선의 점을 누르면 그 API 에서 목표보다 느린 요청의 트레이스가 열린다. 느린 요청이 없으면 빈 목록이 열린다. 경보: ApiLatencyHigh, AlbLatencyHigh",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -457,11 +457,6 @@
                     "title": "이 API 에서 목표보다 느린 요청 트레이스 (보고 있는 구간)",
                     "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22%2C%20%22queries%22:%20%5B{%22refId%22:%20%22A%22%2C%20%22datasource%22:%20{%22type%22:%20%22tempo%22%2C%20%22uid%22:%20%22tempo%22}%2C%20%22queryType%22:%20%22traceql%22%2C%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%3D%20%5C%22${__field.labels.uri:percentencode}%5C%22%20%26%26%20duration%20%3E%20${__field.labels.target}s%20}%22%2C%20%22limit%22:%20100%2C%20%22tableType%22:%20%22traces%22}%5D%2C%20%22range%22:%20{%22from%22:%20%22${__from}%22%2C%20%22to%22:%20%22${__to}%22}}}",
                     "targetBlank": true
-                  },
-                  {
-                    "title": "이 API 의 요청 트레이스 모두 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22%2C%20%22queries%22:%20%5B{%22refId%22:%20%22A%22%2C%20%22datasource%22:%20{%22type%22:%20%22tempo%22%2C%20%22uid%22:%20%22tempo%22}%2C%20%22queryType%22:%20%22traceql%22%2C%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%3D%20%5C%22${__field.labels.uri:percentencode}%5C%22%20}%22%2C%20%22limit%22:%20100%2C%20%22tableType%22:%20%22traces%22}%5D%2C%20%22range%22:%20{%22from%22:%20%22${__from}%22%2C%20%22to%22:%20%22${__to}%22}}}",
-                    "targetBlank": true
                   }
                 ]
               }
@@ -479,11 +474,6 @@
                   {
                     "title": "목표가 없는 API 에서 0.5초보다 느린 요청 트레이스 (보고 있는 구간)",
                     "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20%26%26%20duration%20%3E%200.5s%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
-                    "targetBlank": true
-                  },
-                  {
-                    "title": "목표가 없는 API 의 요청 트레이스 모두 (보고 있는 구간)",
-                    "url": "/explore?schemaVersion=1&orgId=1&panes={%22a%22:%20{%22datasource%22:%20%22tempo%22,%20%22queries%22:%20%5B{%22refId%22:%20%22A%22,%20%22datasource%22:%20{%22type%22:%20%22tempo%22,%20%22uid%22:%20%22tempo%22},%20%22queryType%22:%20%22traceql%22,%20%22query%22:%20%22{%20nestedSetParent%20%3D%20-1%20%26%26%20span.http.route%20%21~%20%5C%22%2Fv1%2Ffeed%7C%2Fv1%2Fwishlist%7C%2Fv1%2Fswipes%7C%2Fv1%2Fimpressions%7C%2Fv1%2Fcoupons%5C%22%20}%22,%20%22limit%22:%20100,%20%22tableType%22:%20%22traces%22}%5D,%20%22range%22:%20{%22from%22:%20%22${__from}%22,%20%22to%22:%20%22${__to}%22}}}",
                     "targetBlank": true
                   }
                 ]
