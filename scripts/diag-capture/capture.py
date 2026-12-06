@@ -57,7 +57,9 @@ PROFILES = {
 OPTIONAL_PROFILES = {"alloc"}
 # Call Tree 의 표는 보이는 높이만큼의 줄만 그린다(가상 목록). 높이 제한을 풀어도 나머지 줄은 그려지지 않는다.
 # 그래서 표를 한 화면씩 내리며 찍어 한 장으로 잇는다. 표를 담은 상자에 표시를 달아 찾는다
+# 표시는 달 때마다 앞의 것을 지운다. 스팬을 펼쳐 더 큰 상자가 생기면 표시가 두 상자에 붙어 찾지 못했다(#344)
 MARK_TABLE = """() => {
+  document.querySelectorAll('[data-capture=table]').forEach(e => e.removeAttribute('data-capture'));
   const boxes = Array.from(document.querySelectorAll('div')).filter(e => e.clientHeight > 200 && e.scrollHeight > e.clientHeight + 20);
   boxes.sort((a, b) => b.scrollHeight - a.scrollHeight);
   if (!boxes.length) return null;
@@ -114,13 +116,14 @@ def main():
             traces.write_list(out / "traces.txt", chosen, note)
             print(f"traces.txt  {len(chosen)} 개" + (f"  {note}" if note else ""))
             targets = [(t["trace_id"], t["slug"]) for t in chosen]
+        done = 0
         for n, (trace_id, slug) in enumerate(targets, start=1):
             folder = out / "traces" / f"{n:02d}-{slug}"
             folder.mkdir(parents=True, exist_ok=True)
-            capture_trace(page, args.grafana, trace_id, args.frm, args.to, folder / "trace.png")
-            capture_logs(page, args.grafana, trace_id, args.frm, args.to, folder / "logs.png")
-            lines = traces.write_logs(folder / "logs.txt", api, trace_id, args.frm, args.to)
-            print(f"traces/{folder.name}  {trace_id}  로그 {lines} 줄")
+            done += capture_trace_folder(page, api, args, trace_id, folder)
+        # 한 장도 찍지 못했으면 화면이나 연결이 통째로 잘못된 것이라 캡처를 실패로 끝낸다
+        if targets and not done:
+            raise SystemExit(f"트레이스 {len(targets)} 개를 하나도 찍지 못했다. traces/*/failed.txt 를 본다")
         if args.baseline:
             # 기준 회차에도 그 서비스가 있어야 견준다. 배치 프로파일링 전에 잰 기준이면 앱만 견준다
             base_services = present_services(api_base, auth, args.baseline, args.baseline_from, args.baseline_to, keep_app=False)
@@ -735,6 +738,59 @@ def stitch_diff_tree(page, path, expand, fixed):
     print(f"  {len(ordered) - len(kept)} 줄을 뺐다(변한 폭이 진입점 몫의 {DIFF_FLOOR_SHARE:.0%} 미만, 진입점 바깥, 사슬의 가운데)", flush=True)
 
 
+def capture_trace_folder(page, api, args, trace_id, folder):
+    """
+    트레이스 하나의 화면, 로그 화면, 로그 글을 그 폴더에 찍고 찍었으면 1, 건너뛰었으면 0 을 돌려준다(#344).
+    한 장이 실패해도 회차의 나머지는 쓸 수 있어 캡처 전체를 실패로 만들지 않는다. 실패하면 한 번 다시 연다.
+    두 번 다 실패하면 그 순간의 화면(failed.png)과 까닭(failed.txt)을 남긴다. 결과 문서는 없는 그림을 - 로 적는다.
+    """
+    for attempt in (1, 2):
+        try:
+            capture_trace(page, args.grafana, trace_id, args.frm, args.to, folder / "trace.png")
+            capture_logs(page, args.grafana, trace_id, args.frm, args.to, folder / "logs.png")
+            lines = traces.write_logs(folder / "logs.txt", api, trace_id, args.frm, args.to)
+            print(f"traces/{folder.name}  {trace_id}  로그 {lines} 줄")
+            return 1
+        except Exception as e:
+            reason = str(e).splitlines()[0][:300] if str(e) else type(e).__name__
+            if attempt == 1:
+                print(f"traces/{folder.name}  {trace_id}  화면 실패, 다시 연다: {reason}", flush=True)
+                continue
+            # 다시 연 그림이 반쯤 남지 않게 지운다. 이 트레이스의 칸은 비고 failed.txt 가 까닭을 갖는다
+            for name in ("trace.png", "logs.png", "logs.txt"):
+                (folder / name).unlink(missing_ok=True)
+            failed_evidence(page, folder, reason)
+            print(f"traces/{folder.name}  {trace_id}  화면 실패(건너뜀): {reason}", flush=True)
+    return 0
+
+
+def failed_evidence(page, folder, reason):
+    # 실패한 순간에 화면이 무엇을 보였는지 남긴다. 트레이스를 찾지 못했는지, 늦게 그렸는지를 다음에 가른다
+    text = ""
+    try:
+        page.screenshot(path=str(folder / "failed.png"), full_page=True)
+        text = page.evaluate("() => document.body.innerText")[:4000]
+    except Exception as e:
+        text = f"화면을 남기지 못했다: {str(e).splitlines()[0][:200]}"
+    (folder / "failed.txt").write_text(f"{reason}\n\n{text}\n", encoding="utf-8")
+
+
+# 트레이스 화면의 패널이다. 이것이 뜨기 전에는 Critical path 단추도 없다
+TRACE_PANEL = '[data-testid="data-testid Panel header Trace"]'
+
+
+def wait_trace_panel(page):
+    """
+    트레이스 패널이 뜰 때까지 기다린다. 뜨지 않으면 화면의 경고 글을 까닭에 담아 실패로 넘긴다(#344).
+    전에는 Critical path 단추를 30초 기다리다 끝나 화면이 무엇을 보였는지 알 수 없었다.
+    """
+    try:
+        page.locator(TRACE_PANEL).first.wait_for(state="visible", timeout=60000)
+    except Exception:
+        alerts = [t.strip() for t in page.get_by_role("alert").all_inner_texts() if t.strip()]
+        raise RuntimeError("트레이스 패널이 60초 안에 뜨지 않았다" + (f": {' / '.join(alerts)[:200]}" if alerts else ""))
+
+
 def capture_trace(page, grafana, trace_id, frm, to, path):
     page.set_viewport_size(dict(VIEWPORT))
     panes = {"a": {"datasource": "tempo", "queries": [{"refId": "A", "datasource": {"type": "tempo", "uid": "tempo"},
@@ -744,6 +800,7 @@ def capture_trace(page, grafana, trace_id, frm, to, path):
               wait_until="networkidle", timeout=60000)
     page.wait_for_timeout(1500)
     hide_menu(page)
+    wait_trace_panel(page)
     page.get_by_test_id("data-testid explore-toolbar-content-outline-button").click()
     page.evaluate(HIDE_ABOVE_TRACE)
     # 임계 경로는 끝나는 시각을 실제로 늦춘 스팬의 사슬이다. 사람이 처음 보는 자리라 강조한다. 다른 스팬은 숨기지 않는다
