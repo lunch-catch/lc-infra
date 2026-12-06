@@ -524,7 +524,8 @@ def iso(ms):
 def capture_diff(page, grafana, service, base_run, base_from, base_to, run, frm, to, metric, expand, fixed, path):
     """
     고치기 전 회차(기준)와 고친 뒤 회차(비교)의 Diff flame graph 를 찍는다. 늘어난 함수는 빨강, 줄어든 함수는 초록이다.
-    두 쪽의 회차와 구간은 URL 로 주고, 견줄 구간은 화면의 Auto-select 로 고른다. 두 쪽의 시계열이 다 그려진 뒤에야 그 단추가 구간을 잡는다.
+    두 쪽의 회차와 구간, 견줄 구간을 모두 URL 로 준다. 견줄 구간은 두 회차의 구간 전체다.
+    화면의 Auto-select 는 기준 회차의 앞 1/4 과 비교 회차의 뒤 1/4 만 골라, 회차 끝에 돈 작업이 그림에서 빠졌다(#347).
     두 회차의 조건(부하, 데이터 규모, 구간 길이)이 같아야 견줄 수 있다. 비율로 견주므로 전체 크기보다 몫의 변화를 본다.
     expand 를 주면 나눈 보기 대신 Single 보기(전체 폭)의 Call Tree 를 그 함수부터 몫이 많이 변한 갈래만 펼쳐 찍는다.
     나눈 보기의 반쪽 폭에서는 깊은 줄의 함수 이름이 들여쓰기에 밀려 잘리고, 펼친 Call Tree 가 오른쪽 반의 내용을 모두 담는다.
@@ -535,12 +536,12 @@ def capture_diff(page, grafana, service, base_run, base_from, base_to, run, frm,
     query = {"explorationType": "diff-flame-graph", "var-dataSource": "pyroscope", "var-serviceName": service,
              "var-profileMetricId": metric,
              "from": iso(base_from), "to": iso(base_to), "var-filtersBaseline": f"run|=|{base_run}",
-             "comparisonFrom": iso(frm), "comparisonTo": iso(to), "var-filtersComparison": f"run|=|{run}"}
+             "comparisonFrom": iso(frm), "comparisonTo": iso(to), "var-filtersComparison": f"run|=|{run}",
+             "diffFrom": iso(base_from), "diffTo": iso(base_to), "diffFrom-2": iso(frm), "diffTo-2": iso(to)}
     page.goto(f"{grafana}/a/grafana-pyroscope-app/explore?{urllib.parse.urlencode(query)}",
               wait_until="networkidle", timeout=60000)
     page.wait_for_function("() => (document.body.innerText.match(/avg = /g) || []).length >= 2", timeout=60000)
     hide_menu(page)
-    page.get_by_role("button", name="Auto-select").click()
     page.wait_for_function("() => !document.body.innerText.includes('Select both the baseline')", timeout=60000)
     page.wait_for_load_state("networkidle")
     # 두 쪽으로 나뉜 보기의 오른쪽을 Call Tree 로 둔다. 왼쪽 표는 함수마다 기준과 비교의 몫을, 오른쪽은 그 차이를 호출 경로로 보여 준다(작성자가 2026-11-09 대화에서 정했다).
