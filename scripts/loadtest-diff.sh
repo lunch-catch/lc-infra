@@ -71,18 +71,23 @@ log "2. 두 회차의 프로파일을 올린다"
 for d in "$base_dir" "$run_dir"; do
   python3 -I "$ROOT/scripts/diag-capture/profiles.py" restore --pyroscope "$pyro" --archive "$(archive "$d")" >&2
 done
-# 지난 시각으로 올린 프로파일은 보이기까지 1 ~ 2분 걸리고 cpu 와 wall 이 따로 보이기 시작한다. 두 회차의 앱 wall 과 cpu 가 다 보일 때까지 기다린다.
+# 지난 시각으로 올린 프로파일은 보이기까지 1 ~ 2분 걸리고 cpu 와 wall 이 따로 보이기 시작한다. 두 회차에 다 있는 서비스의 wall 과 cpu 가 다 보일 때까지 기다린다.
 # 앱은 바꾸기 전의 이름(lunchcatch)으로 뜬 회차도 profiles.py restore 가 lunchcatch-api 로 올린다(#247)
+# API 서버의 프로파일이 없는 회차가 있어 늘 lunchcatch-api 를 기다리면 끝나지 않는다(#350). 둘 다에 있으면 lunchcatch-api 를, 없으면 다른 공통 서비스를 본다
+services_of() { tar -xzOf "$(archive "$1")" manifest.json | python3 -I -c 'import json, sys; print(" ".join(sorted(json.load(sys.stdin)["services"])))'; }
+svc=$(python3 -I -c 'import sys; a, b = set(sys.argv[1].split()), set(sys.argv[2].split()); c = a & b; print("lunchcatch-api" if "lunchcatch-api" in c else (sorted(c) or [""])[0])' \
+  "$(services_of "$base_dir")" "$(services_of "$run_dir")")
+[ -n "$svc" ] || die "두 회차에 다 있는 서비스가 없어 Diff 를 찍을 수 없다"
 visible() {
   local r="$1" from="$2" to="$3" id
   for id in wall:wall:nanoseconds:cpu:nanoseconds process_cpu:cpu:nanoseconds:cpu:nanoseconds; do
     curl -sf -u "admin:$GRAFANA_PASSWORD" -X POST "$pyro/querier.v1.QuerierService/SelectMergeStacktraces" -H 'Content-Type: application/json' \
-      -d "{\"profileTypeID\":\"$id\",\"labelSelector\":\"{service_name=\\\"lunchcatch-api\\\",run=\\\"$r\\\"}\",\"start\":$from,\"end\":$to}" \
+      -d "{\"profileTypeID\":\"$id\",\"labelSelector\":\"{service_name=\\\"$svc\\\",run=\\\"$r\\\"}\",\"start\":$from,\"end\":$to}" \
       | python3 -I -c 'import json,sys; sys.exit(0 if int((json.load(sys.stdin).get("flamegraph") or {}).get("total") or 0) > 0 else 1)' || return 1
   done
   # Diff 화면은 그 구간의 프로파일 종류 목록으로 종류를 고른다. 목록은 데이터보다 늦게 잡혀, 목록에 wall 과 cpu 가 다 나올 때까지 기다린다
   curl -sf -u "admin:$GRAFANA_PASSWORD" -X POST "$pyro/querier.v1.QuerierService/LabelValues" -H 'Content-Type: application/json' \
-    -d "{\"name\":\"__profile_type__\",\"matchers\":[\"{service_name=\\\"lunchcatch-api\\\",run=\\\"$r\\\"}\"],\"start\":$from,\"end\":$to}" \
+    -d "{\"name\":\"__profile_type__\",\"matchers\":[\"{service_name=\\\"$svc\\\",run=\\\"$r\\\"}\"],\"start\":$from,\"end\":$to}" \
     | python3 -I -c 'import json,sys; n=set(json.load(sys.stdin).get("names",[])); sys.exit(0 if {"wall:wall:nanoseconds:cpu:nanoseconds","process_cpu:cpu:nanoseconds:cpu:nanoseconds"} <= n else 1)'
 }
 bf=$(window "$base_dir" from); bt=$(window "$base_dir" to); rf=$(window "$run_dir" from); rt=$(window "$run_dir" to)
