@@ -142,6 +142,10 @@ def main():
                 expand = args.expand or (top_entries(api_base, auth, service, args.run, args.frm, args.to) if args.fixed else [])
                 kinds = present_kinds(api_base, auth, service, args.run, args.frm, args.to) & \
                     present_kinds(api_base, auth, service, args.baseline, args.baseline_from, args.baseline_to)
+                # 비교 회차에 그 서비스가 없으면 빈 화면을 기다리다 실패한다. 견줄 종류가 하나도 없으면 건너뛴다
+                if not kinds:
+                    print(f"diff {service}: 이 회차 {args.run} 나 기준 회차 {args.baseline} 에 프로파일이 없어 건너뛴다")
+                    continue
                 for kind, metric in PROFILES.items():
                     if kind in OPTIONAL_PROFILES and metric not in kinds:
                         print(f"diff {service} {kind}: 이 회차나 기준 회차 {args.baseline} 에 없어 건너뛴다")
