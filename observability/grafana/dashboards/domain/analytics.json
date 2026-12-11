@@ -145,67 +145,165 @@
   ],
   "panels": [
     {
-      "type": "timeseries",
-      "title": "일 집계 결과 (1시간 증가)",
-      "description": "01:00 일 집계의 결과다. failed 는 경보 AnalyticsAggregationFailed 가 알린다. source_not_ready 는 원천 데이터가 아직 준비되지 않아 다음 실행으로 미룬 것이다.",
+      "type": "row",
+      "id": 300,
+      "title": "일 집계 결과",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
+        "h": 1,
+        "w": 24,
         "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 8
-      },
+        "y": 0
+      }
+    },
+    {
+      "type": "stat",
+      "id": 1,
+      "title": "일 집계 결과별 횟수 (최근 24시간)",
+      "description": "01:00 에 영업일마다 집계한 결과다. 성공이 0 이거나 실패가 있으면 통계가 비거나 옛 값이다. 경보: AnalyticsAggregationFailed",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+      "gridPos": {
+        "w": 8,
+        "h": 8,
+        "x": 0,
+        "y": 1
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (result) (increase(analytics_aggregation_total[1h]))",
-          "legendFormat": "{{result}}",
+          "expr": "sum(increase(analytics_aggregation_total{job=\"batch\", result=\"success\"}[24h]))",
+          "legendFormat": "성공",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(analytics_aggregation_total{job=\"batch\", result=\"failed\"}[24h]))",
+          "legendFormat": "실패",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "sum(increase(analytics_aggregation_total{job=\"batch\", result=\"source_not_ready\"}[24h]))",
+          "legendFormat": "원천 데이터가 준비되지 않음",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "expr": "sum(increase(analytics_aggregation_total{job=\"batch\", result=\"lease_lost\"}[24h]))",
+          "legendFormat": "실행 권한을 잃음",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": true
         }
       ],
-      "id": 1
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "성공"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.5
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "실패"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 0.5
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "type": "timeseries",
-      "title": "밀린 날짜",
-      "description": "집계하지 못하고 밀린 날짜 수다. 배치 서버만 본다. 붉은 선은 3일이다. 3일 이상인 상태가 10분 이어지면 경보 AnalyticsPendingDatesHigh 가 울린다",
+      "title": "집계하지 못하고 밀린 영업일 수",
+      "description": "01:00 집계가 끝날 때 센 값이라 다시 집계해도 다음 01:00 에 바뀐다. 붉은 선은 3일이다. 경보: AnalyticsPendingDatesHigh",
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 8
+        "w": 8,
+        "h": 8,
+        "x": 8,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -253,8 +351,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(analytics_aggregation_pending_dates{job=\"batch\"})",
-          "legendFormat": "밀린 날짜",
+          "expr": "max(analytics_aggregation_pending_dates{job=\"batch\"} and on (instance_id) topk(1, batch_job_last_success_timestamp_seconds{job=\"batch\", scheduler=~\".*DailyAggregationJob\\\\.run\\\\(\\\\).*\"}))",
+          "legendFormat": "밀린 영업일",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -265,13 +363,13 @@
     },
     {
       "type": "timeseries",
-      "title": "정합성 위반",
-      "description": "집계 결과의 정합성 검사가 찾은 위반 수다. 위반은 그 날짜를 집계한 서버에만 남아 모든 배치 서버의 최댓값을 그린다. 0 이 아니면 경보 AnalyticsConsistencyViolation 이 울린다.",
+      "title": "집계 결과의 정합성 위반 수",
+      "description": "집계한 금액과 노출 수가 원천과 어긋난 수다. 0 이 정상이다. 어긋난 날짜는 아래 로그에서 본다. 경보: AnalyticsConsistencyViolation",
       "gridPos": {
-        "x": 0,
-        "y": 8,
-        "w": 12,
-        "h": 8
+        "w": 8,
+        "h": 8,
+        "x": 16,
+        "y": 1
       },
       "datasource": {
         "type": "prometheus",
@@ -291,7 +389,56 @@
           },
           "noValue": "일 집계가 돈 뒤에 나온다"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "V-2"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "차감이 예약보다 많은 캠페인 (V-2)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "V-3"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "반환액이 맞지 않는 캠페인 (V-3)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "V-7"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "플랫폼 소진액 합계 불일치 (V-7)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAMPAIGN_REPORT_VALID_IMPRESSION"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "리포트의 유효 노출 수가 다른 캠페인"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -318,14 +465,226 @@
       "id": 3
     },
     {
-      "type": "timeseries",
-      "title": "집계 단계별 시간 (하루 평균)",
-      "description": "일 집계의 단계마다 걸린 시간이다. 하루 한 번 돌아 하루 창으로 평균을 낸다.",
+      "type": "row",
+      "id": 301,
+      "title": "퍼널 이벤트 저장",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
-        "x": 12,
-        "y": 8,
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "저장하지 못한 퍼널 이벤트 수 (분당)",
+      "description": "노출, 스와이프, 쿠폰 이벤트 가운데 잃은 수다. 0 이 정상이다. 퍼널 통계만 줄고 과금에는 영향이 없다",
+      "gridPos": {
         "w": 12,
-        "h": 8
+        "h": 8,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "대기열이 차거나 서버가 내려가 버림"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "저장에 실패해 버림"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(analytics_funnel_event_total{result=\"rejected\"}[$__rate_interval])) * 60",
+          "legendFormat": "대기열이 차거나 서버가 내려가 버림",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(analytics_funnel_event_total{result=\"failed\"}[$__rate_interval])) * 60",
+          "legendFormat": "저장에 실패해 버림",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "저장한 퍼널 이벤트 수 (분당)",
+      "description": "새로 저장한 수와 이미 있어 넣지 않은 중복 수다. 요청이 있는데 0 이면 이벤트가 들어오지 않는 것이다",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "저장함"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "중복"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(analytics_funnel_event_total{result=\"recorded\"}[$__rate_interval])) * 60",
+          "legendFormat": "저장함",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(analytics_funnel_event_total{result=\"duplicate\"}[$__rate_interval])) * 60",
+          "legendFormat": "중복",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "id": 6
+    },
+    {
+      "type": "row",
+      "id": 302,
+      "title": "집계가 느리거나 실패한 원인",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "일 집계 단계별 데이터를 모은 시간 (평균)",
+      "description": "집계가 느릴 때 어느 단계가 오래 걸리는지 본다. 서버가 뜬 뒤의 평균이고 저장 시간은 들지 않는다",
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 19
       },
       "datasource": {
         "type": "prometheus",
@@ -345,7 +704,128 @@
           },
           "noValue": "일 집계가 돈 뒤에 나온다"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MemberMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "회원 지표"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "StoreMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "가게 지표"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FunnelMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "퍼널"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "InvalidMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "무효 노출"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NotBilledMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "미과금 노출"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FraudMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "부정 경고"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CampaignReportStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "캠페인 리포트"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MemberUsageStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "회원 사용 통계"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SettlementMetricsStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "정산 지표"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SettlementConsistencyStep"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "정산 정합성 확인"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -361,7 +841,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (step) (increase(analytics_aggregation_step_seconds_sum[1d])) / sum by (step) (increase(analytics_aggregation_step_seconds_count[1d]))",
+          "expr": "sum by (step) (analytics_aggregation_step_seconds_sum{job=\"batch\"}) / sum by (step) (analytics_aggregation_step_seconds_count{job=\"batch\"})",
           "legendFormat": "{{step}}",
           "datasource": {
             "type": "prometheus",
@@ -372,57 +852,36 @@
       "id": 4
     },
     {
-      "type": "timeseries",
-      "title": "퍼널 이벤트 기록 결과 (분당)",
-      "description": "사용자 행동 이벤트를 기록한 결과다. rejected 와 failed 가 늘면 이벤트가 유실되고 있다.",
+      "type": "logs",
+      "title": "분석 경고와 오류 로그",
+      "description": "분석의 WARN 과 ERROR 로그다. 실패한 영업일과 원인, 어긋난 검사와 캠페인을 본다",
+      "id": 7,
       "gridPos": {
+        "w": 24,
+        "h": 8,
         "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
+        "y": 27
       },
       "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 6,
-            "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          }
-        },
-        "overrides": []
+        "type": "loki",
+        "uid": "loki"
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (result) (rate(analytics_funnel_event_total[$__rate_interval])) * 60",
-          "legendFormat": "{{result}}",
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{container=~\"lunchcatch.*\", role=~\"app|batch\"} |~ \"event=ANALYTICS_\" | json | level=~\"WARN|ERROR\" | line_format \"{{.message}}\""
         }
-      ],
-      "id": 5
+      ]
     }
   ]
 }
